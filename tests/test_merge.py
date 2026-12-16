@@ -54,12 +54,15 @@ def test_merge_merges_claimant_green_pr(monkeypatch):
         raise AssertionError(url)
 
     monkeypatch.setattr(merge, "gh_get", fake_get)
-    posts = []
+    posts, patches = [], []
     monkeypatch.setattr(merge.gh, "post_json", lambda url, headers, payload: posts.append((url, payload)) or Resp())
+    monkeypatch.setattr(merge.gh, "patch_json", lambda url, headers, payload: patches.append((url, payload)) or Resp())
 
     assert merge.main() == [16]
     assert posts[0][0].endswith("/graphql")
     assert posts[0][1]["variables"] == {"id": "PR_16"}
+    assert patches[0][0].endswith("/issues/4")
+    assert patches[0][1]["state"] == "closed"
     assert any("mergée" in p["body"] for _, p in posts[1:])
 
 
