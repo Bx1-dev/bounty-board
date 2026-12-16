@@ -24,7 +24,11 @@
     "score": 925.0,
     "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4431",
     "at": "2026-12-16T00:11:52.261705+00:00",
-    "notified": true
+    "notified": true,
+    "commission": 92.5,
+    "commission_dev": "raoroni",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-16T12:12:17Z"
   },
   "6930616486": {
     "board": 4,
@@ -33,7 +37,11 @@
     "score": 1000.0,
     "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4428",
     "at": "2026-12-16T00:11:54.699825+00:00",
-    "notified": true
+    "notified": true,
+    "commission": 300.0,
+    "commission_dev": "laikhlas009-maker",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-16T00:58:51Z"
   },
   "6916373218": {
     "board": 5,
@@ -42,7 +50,11 @@
     "score": 750.0,
     "url": "https://github.com/alfrexo95/bounty-bot/issues/132",
     "at": "2026-12-16T00:11:57.063439+00:00",
-    "notified": true
+    "notified": true,
+    "commission": 300.0,
+    "commission_dev": "laikhlas009-maker",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-16T13:49:42Z"
   },
   "6912919778": {
     "board": 6,
@@ -51,7 +63,11 @@
     "score": 1500.0,
     "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4426",
     "at": "2026-12-16T00:11:58.860695+00:00",
-    "notified": true
+    "notified": true,
+    "commission": 300.0,
+    "commission_dev": "laikhlas009-maker",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-16T00:59:31Z"
   },
   "7043549884": {
     "board": 19,
@@ -60,7 +76,11 @@
     "score": 1830.7,
     "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4440",
     "at": "2026-12-16T05:06:36.940023+00:00",
-    "notified": true
+    "notified": true,
+    "commission": 92.5,
+    "commission_dev": "raoroni",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-16T12:13:44Z"
   },
   "7043549774": {
     "board": 20,
@@ -69,7 +89,11 @@
     "score": 1830.7,
     "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4439",
     "at": "2026-12-16T05:06:38.670465+00:00",
-    "notified": true
+    "notified": true,
+    "commission": 92.5,
+    "commission_dev": "bhandarimanish1-art",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-16T09:12:10Z"
   },
   "7043549668": {
     "board": 21,
@@ -105,6 +129,10 @@
     "score": 5937.5,
     "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4435",
     "at": "2026-12-16T05:06:45.915556+00:00",
-    "notified": true
+    "notified": true,
+    "commission": 300.0,
+    "commission_dev": "laikhlas009-maker",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-16T08:15:33Z"
   }
 }
