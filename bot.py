@@ -332,7 +332,11 @@ def reopen_unsettled():
             continue
         if original.get("state") == "closed":
             continue
-        gh_patch(f"{API}/repos/{BOARD_REPO}/issues/{board_issue['number']}", {"state": "open"})
+        try:
+            gh_patch(f"{API}/repos/{BOARD_REPO}/issues/{board_issue['number']}", {"state": "open"})
+        except requests.HTTPError as exc:
+            print(f"reopen: #{board_issue['number']} non rouverte — {exc}")
+            continue
         reopened += 1
     return reopened
 
