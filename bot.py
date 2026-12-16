@@ -110,7 +110,7 @@ def gh_patch(url, payload):
 def search_bounties():
     issues = []
     for query in CFG["queries"]:
-        data = gh_get(f"{API}/search/issues", {"q": query, "sort": "created", "order": "desc", "per_page": 50})
+        data = gh_get(f"{API}/search/issues", {"q": query, "sort": "created", "order": "desc", "per_page": 100})
         issues.extend(data.get("items", []))
         time.sleep(2)  # limite search : 30 requêtes/min
     return issues
