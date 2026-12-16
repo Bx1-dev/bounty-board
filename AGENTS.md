@@ -34,6 +34,14 @@ Faire tourner le pipeline de courtage de primes dans `D:\BOUNTY-BROKER` sans int
 - Ne demander une décision à Dima que si elle change le business : changer de niche, changer le taux, changer de plateforme.
 - Réponse toujours en français, courte, factuelle, sans préambule.
 
+## Outils (D:\CHERRY STUDIO\tools, détail dans docs/TOOLING.md)
+
+- MCP Cherry : `github-mcp` (issues/PR/reviews), `playwright-mcp` (UI GitHub), `serena` (symboles de code), `context7` (docs), `git-mcp`, `fetch-mcp`, `time-mcp`, `memory-mcp`, `sequential-thinking`.
+- Skills : `systematic-debugging`, `test-driven-development`, `verification-before-completion`, `requesting-code-review`, `receiving-code-review`, `writing-plans`, `executing-plans`, `finishing-a-development-branch`, `mcp-builder`, `webapp-testing`.
+- CLI : `pr-agent` (relire notre PR avant publication), `sweagent` (premier jet sur une issue), `ast-grep` (patch structurel), `bounty-radar` (nouvelles sources de primes), `reviewdog`, `danger`, `swebench`.
+- Workflow : `stale.yml` (actions/stale) nettoie les issues/PR inactives.
+- Ordre : trouver (bounty-radar) → comprendre (serena, context7, github-mcp) → coder (ast-grep, TDD) → vérifier (pr-agent, verification-before-completion) → publier (playwright-mcp) → suivre (github-mcp, time-mcp).
+
 ## Format de rapport
 
 ```
