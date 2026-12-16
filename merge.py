@@ -77,11 +77,16 @@ def main():
             continue
         if not tests_green(pr["head"]["sha"]):
             continue
-        response = gh.put_json(
-            f"{API}/repos/{BOARD_REPO}/pulls/{pr['number']}/merge",
-            HEADERS,
-            {"merge_method": "squash"},
-        )
+        try:
+            response = gh.put_json(
+                f"{API}/repos/{BOARD_REPO}/pulls/{pr['number']}/merge",
+                HEADERS,
+                {"merge_method": "squash"},
+            )
+        except requests.HTTPError as exc:
+            detail = (getattr(exc.response, "text", "") or "")[:300]
+            print(f"merge: PR #{pr['number']} refusée — {exc} {detail}")
+            continue
         if response.status_code in (200, 201):
             merged.append(pr["number"])
             gh.post_json(
