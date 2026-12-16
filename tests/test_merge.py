@@ -18,11 +18,15 @@ def load_merge(monkeypatch):
 class Resp:
     status_code = 200
 
+    def json(self):
+        return {"data": {"mergePullRequest": {"pullRequest": {"merged": True}}}}
+
 
 def test_merge_merges_claimant_green_pr(monkeypatch):
     merge = load_merge(monkeypatch)
     pr = {
         "number": 16,
+        "node_id": "PR_16",
         "draft": False,
         "user": {"login": "dev1"},
         "body": "Closes #4 /claim #4",
@@ -50,13 +54,13 @@ def test_merge_merges_claimant_green_pr(monkeypatch):
         raise AssertionError(url)
 
     monkeypatch.setattr(merge, "gh_get", fake_get)
-    puts, posts = [], []
-    monkeypatch.setattr(merge.gh, "put_json", lambda url, headers, payload: puts.append((url, payload)) or Resp())
+    posts = []
     monkeypatch.setattr(merge.gh, "post_json", lambda url, headers, payload: posts.append((url, payload)) or Resp())
 
     assert merge.main() == [16]
-    assert puts[0][0].endswith("/pulls/16/merge")
-    assert any("mergée" in p["body"] for _, p in posts)
+    assert posts[0][0].endswith("/graphql")
+    assert posts[0][1]["variables"] == {"id": "PR_16"}
+    assert any("mergée" in p["body"] for _, p in posts[1:])
 
 
 def test_merge_skips_non_claimant(monkeypatch):
@@ -79,7 +83,7 @@ def test_merge_skips_non_claimant(monkeypatch):
         raise AssertionError(url)
 
     monkeypatch.setattr(merge, "gh_get", fake_get)
-    monkeypatch.setattr(merge.gh, "put_json", lambda *a, **k: (_ for _ in ()).throw(AssertionError("merge")))
+    monkeypatch.setattr(merge.gh, "post_json", lambda *a, **k: (_ for _ in ()).throw(AssertionError("merge")))
     assert merge.main() == []
 
 
@@ -104,5 +108,5 @@ def test_merge_skips_red_or_draft(monkeypatch):
         raise AssertionError(url)
 
     monkeypatch.setattr(merge, "gh_get", fake_get)
-    monkeypatch.setattr(merge.gh, "put_json", lambda *a, **k: (_ for _ in ()).throw(AssertionError("merge")))
+    monkeypatch.setattr(merge.gh, "post_json", lambda *a, **k: (_ for _ in ()).throw(AssertionError("merge")))
     assert merge.main() == []
