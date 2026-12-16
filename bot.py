@@ -254,10 +254,17 @@ def ensure_labels():
 def sync_claimed(seen):
     """Ferme les issues du board dont l'issue d'origine est fermée (prime réglée)."""
     board_issues = gh_get(f"{API}/repos/{BOARD_REPO}/issues", {"labels": "claimed", "state": "all", "per_page": 100})
+    known = {issue["number"] for issue in board_issues}
+    for issue in gh_get(f"{API}/repos/{BOARD_REPO}/issues", {"state": "open", "per_page": 100}):
+        if issue["number"] in known or issue.get("pull_request"):
+            continue
+        if (issue.get("title") or "").startswith("[BOUNTY"):
+            board_issues.append(issue)
     rate = float(CFG.get("commission_rate", 0.10))
     solved = 0
     for board_issue in board_issues:
-        if "solved" in {label["name"] for label in board_issue.get("labels", [])}:
+        labels = {label["name"] for label in board_issue.get("labels", [])}
+        if "solved" in labels:
             continue
         match = re.search(r"https://github\.com/[^\s]+/issues/\d+", board_issue.get("body") or "")
         if not match:
@@ -276,6 +283,7 @@ def sync_claimed(seen):
         except requests.HTTPError:
             comments = []
         evidence = payment_evidence(comments)
+        claimed = "claimed" in labels
         amount = 0.0
         for entry in seen.values():
             if entry.get("board") == board_issue["number"]:
@@ -283,11 +291,14 @@ def sync_claimed(seen):
                 entry["solved"] = True
                 entry["paid"] = bool(evidence)
                 entry["paid_evidence"] = evidence
-                entry["commission"] = round(amount * rate, 2)
+                if claimed:
+                    entry["commission"] = round(amount * rate, 2)
                 entry["solved_at"] = datetime.now(timezone.utc).isoformat()
                 break
         commission = round(amount * rate, 2)
-        if evidence:
+        if not claimed:
+            body = "⏹️ Issue source fermée — prime réglée (non réclamée)."
+        elif evidence:
             body = f"✅ Prime réglée — paiement confirmé ({evidence}) — commission due : ${commission:g}. Merci !"
         else:
             body = (
