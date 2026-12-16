@@ -184,7 +184,8 @@
     "commission": 200.0,
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
-    "commission_due_at": "2026-12-16T16:55:48Z"
+    "commission_due_at": "2026-12-16T16:55:48Z",
+    "reminded_at": "2026-12-16T22:56:37.161814+00:00"
   },
   "6253833549": {
     "board": 39,
@@ -228,7 +229,8 @@
     "commission": 200.0,
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
-    "commission_due_at": "2026-12-16T16:55:48Z"
+    "commission_due_at": "2026-12-16T16:55:48Z",
+    "reminded_at": "2026-12-16T22:56:37.161814+00:00"
   },
   "7063595845": {
     "board": 37,
