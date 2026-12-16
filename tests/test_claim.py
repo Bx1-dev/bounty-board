@@ -1,125 +1,219 @@
+import importlib
 import json
-import os
-import unittest
-from unittest.mock import patch, MagicMock
-
-# Ensure the module can find the claim script relative to project root
 import sys
-sys.path.append(os.path.abspath('.'))
+from pathlib import Path
 
-import claim
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
-class TestClaimLogic(unittest.TestCase):
-    def setUp(self):
-        # Prepare a base event structure
-        self.base_event = {
-            "issue": {
-                "number": 123,
-                "labels": [{"name": "bounty"}],
-                "assignee": None,
-            },
-            "comment": {
-                "body": "/claim",
-                "user": {"login": "testuser"},
-            },
-        }
-        # Write the event to a temporary file path expected by claim.py
-        self.event_path = "temp_event.json"
-        os.environ["GITHUB_EVENT_PATH"] = self.event_path
-        with open(self.event_path, "w", encoding="utf-8") as f:
-            json.dump(self.base_event, f)
-        # Mock environment variables required by claim.py
-        os.environ["GITHUB_TOKEN"] = "dummy-token"
-        os.environ["BOARD_REPO"] = "owner/repo"
-        os.environ["PAYMENT_LINK"] = "https://pay.example.com"
 
-    def tearDown(self):
-        if os.path.exists(self.event_path):
-            os.remove(self.event_path)
-        # Clean up env vars
-        for var in ["GITHUB_EVENT_PATH", "GITHUB_TOKEN", "BOARD_REPO", "PAYMENT_LINK"]:
-            os.environ.pop(var, None)
+def load_claim(monkeypatch, tmp_path, event):
+    ev = tmp_path / "event.json"
+    ev.write_text(json.dumps(event))
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+    monkeypatch.setenv("BOARD_REPO", "owner/board")
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(ev))
+    monkeypatch.setenv("PAYMENT_LINK", "https://pay.example/x")
+    monkeypatch.chdir(ROOT)
+    import claim
 
-    @patch('requests.post')
-    def test_successful_claim_assigns_user_and_labels(self, mock_post):
-        # Mock successful POST responses (GitHub returns 200 OK)
-        mock_response = MagicMock()
-        mock_response.status_code = 200
-        mock_post.return_value = mock_response
+    importlib.reload(claim)
+    return claim
 
-        # Run main logic
-        claim.main()
 
-        # Expect three POST calls: assignees, labels, comment (payment link)
-        self.assertEqual(mock_post.call_count, 3)
-        calls = [c[0][0] for c in mock_post.call_args_list]
-        self.assertIn(f"{claim.API}/repos/{claim.BOARD_REPO}/issues/123/assignees", calls)
-        self.assertIn(f"{claim.API}/repos/{claim.BOARD_REPO}/issues/123/labels", calls)
-        self.assertIn(f"{claim.API}/repos/{claim.BOARD_REPO}/issues/123/comments", calls)
+def make_event(body="/claim", labels=("bounty",), assignee=None, user="dev1", number=4):
+    return {
+        "issue": {
+            "number": number,
+            "title": "[BOUNTY $3000] repo#1 — x",
+            "labels": [{"name": name} for name in labels],
+            "assignee": {"login": assignee} if assignee else None,
+        },
+        "comment": {"body": body, "user": {"login": user}},
+    }
 
-        # Verify payloads contain correct data
-        assignee_payload = mock_post.call_args_list[0][1]['json']
-        self.assertEqual(assignee_payload, {"assignees": ["testuser"]})
-        label_payload = mock_post.call_args_list[1][1]['json']
-        self.assertIn("claimed", label_payload["labels"])
-        comment_body = mock_post.call_args_list[2][1]['json']['body']
-        self.assertIn("✅ Claim enregistré", comment_body)
-        self.assertIn("https://pay.example.com", comment_body)
 
-    @patch('requests.post')
-    def test_claim_already_claimed_returns_warning(self, mock_post):
-        # Modify event to simulate already claimed issue
-        event = self.base_event.copy()
-        event["issue"]["labels"].append({"name": "claimed"})
-        event["issue"]["assignee"] = {"login": "otheruser"}
-        with open(self.event_path, "w", encoding="utf-8") as f:
-            json.dump(event, f)
+def capture_posts(claim):
+    calls = []
 
-        claim.main()
+    class Resp:
+        ok = True
 
-        # Only one comment should be posted warning about existing claim
-        mock_post.assert_called_once()
-        url = mock_post.call_args[0][0]
-        self.assertTrue(url.endswith(f"/issues/123/comments"))
-        body = mock_post.call_args[1]['json']['body']
-        self.assertIn("Déjà réclamée", body)
-        self.assertIn("otheruser", body)
+    def fake_post(url, headers=None, json=None, timeout=None):
+        calls.append((url, json))
+        return Resp()
 
-    @patch('requests.post')
-    def test_non_bounty_label_ignored(self, mock_post):
-        # Issue without 'bounty' label should result in no action
-        event = self.base_event.copy()
-        event["issue"]["labels"] = []
-        with open(self.event_path, "w", encoding="utf-8") as f:
-            json.dump(event, f)
+    claim.requests.post = fake_post
+    return calls
 
-        claim.main()
-        mock_post.assert_not_called()
 
-    @patch('requests.post')
-    def test_comment_not_starting_with_claim_ignored(self, mock_post):
-        # Comment body not starting with /claim should be ignored
-        event = self.base_event.copy()
-        event["comment"]["body"] = "Nice work!"
-        with open(self.event_path, "w", encoding="utf-8") as f:
-            json.dump(event, f)
+def test_claim_assigns_labels_and_comments(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, make_event())
+    calls = capture_posts(claim)
 
-        claim.main()
-        mock_post.assert_not_called()
+    claim.main()
 
-    @patch('requests.post')
-    def test_missing_payment_link_uses_default_message(self, mock_post):
-        # Remove PAYMENT_LINK env var to test fallback message
-        os.environ.pop("PAYMENT_LINK", None)
-        mock_response = MagicMock()
-        mock_response.status_code = 200
-        mock_post.return_value = mock_response
+    urls = [c[0] for c in calls]
+    assert any(u.endswith("/assignees") and p == {"assignees": ["dev1"]} for u, p in calls)
+    assert any(u.endswith("/labels") and p == {"labels": ["claimed"]} for u, p in calls)
+    comment = [c[1]["body"] for c in calls if c[0].endswith("/comments")][0]
+    assert "@dev1" in comment
+    assert "$300" in comment
+    assert "https://pay.example/x" in comment
+    assert "USDT BEP20" in comment
+    assert len(urls) == 3
 
-        claim.main()
-        # Verify comment contains fallback text (no link)
-        comment_body = mock_post.call_args_list[2][1]['json']['body']
-        self.assertIn("✅ Claim enregistré", comment_body)
-        self.assertNotIn("https://", comment_body)
 
-if __name__ == '__main__':
-    unittest.main()
+def test_claim_ignores_non_bounty_issue(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, make_event(labels=()))
+    calls = capture_posts(claim)
+
+    claim.main()
+
+    assert calls == []
+
+
+def test_claim_ignores_other_comments(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, make_event(body="hello"))
+    calls = capture_posts(claim)
+
+    claim.main()
+
+    assert calls == []
+
+
+def test_claim_already_claimed(monkeypatch, tmp_path):
+    claim = load_claim(
+        monkeypatch, tmp_path, make_event(labels=("bounty", "claimed"), assignee="other")
+    )
+    calls = capture_posts(claim)
+
+    claim.main()
+
+    assert len(calls) == 1
+    assert calls[0][0].endswith("/comments")
+    assert "Déjà réclamée" in calls[0][1]["body"]
+    assert "@other" in calls[0][1]["body"]
+
+
+def make_pr_event(body="Closes #4\n/claim #4", user="dev1", number=16):
+    return {"pull_request": {"number": number, "body": body, "user": {"login": user}}}
+
+
+class FakeResp:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def raise_for_status(self):
+        return None
+
+    def json(self):
+        return self.payload
+
+
+def test_claim_from_pr_body(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, make_pr_event())
+    calls = capture_posts(claim)
+    issue = {
+        "number": 4,
+        "title": "[BOUNTY $3000] repo#1 — x",
+        "labels": [{"name": "bounty"}],
+        "assignee": None,
+    }
+    monkeypatch.setattr(claim.requests, "get", lambda url, headers=None, params=None, timeout=None: FakeResp(issue))
+
+    claim.main()
+
+    assert any(u.endswith("/issues/4/assignees") and p == {"assignees": ["dev1"]} for u, p in calls)
+    assert any(u.endswith("/issues/4/labels") and p == {"labels": ["claimed"]} for u, p in calls)
+    comment = [c[1]["body"] for c in calls if c[0].endswith("/comments")][0]
+    assert "@dev1" in comment
+    assert "PR #16" in comment
+
+
+def test_pr_without_claim_does_nothing(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, make_pr_event(body="Just a fix"))
+    calls = capture_posts(claim)
+
+    claim.main()
+
+    assert calls == []
+
+
+def test_claim_idempotent_when_already_assigned(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, make_event(labels=("bounty", "claimed"), assignee="dev1"))
+    calls = capture_posts(claim)
+
+    claim.main()
+
+    assert calls == []
+
+
+def test_claim_assigns_when_claimed_label_without_assignee(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, make_event(labels=("bounty", "claimed"), assignee=None))
+    calls = capture_posts(claim)
+
+    claim.main()
+
+    assert len(calls) == 1
+    assert calls[0][0].endswith("/assignees")
+    assert calls[0][1] == {"assignees": ["dev1"]}
+
+
+def test_claim_accepts_leading_space(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, make_event(body=" /claim"))
+    calls = capture_posts(claim)
+
+    claim.main()
+
+    assert any(u.endswith("/labels") and p == {"labels": ["claimed"]} for u, p in calls)
+
+
+def test_bare_claim_comment_on_pr_uses_closes_ref(monkeypatch, tmp_path):
+    event = {
+        "issue": {
+            "number": 25,
+            "title": "Fix #20",
+            "body": "Closes #20\n\n### Summary",
+            "pull_request": {"url": "https://api.github.com/repos/owner/board/pulls/25"},
+        },
+        "comment": {"body": " /claim", "user": {"login": "dev2"}},
+    }
+    claim = load_claim(monkeypatch, tmp_path, event)
+    calls = capture_posts(claim)
+    issue = {
+        "number": 20,
+        "title": "[BOUNTY $925] repo#1 — x",
+        "labels": [{"name": "bounty"}],
+        "assignee": None,
+    }
+    monkeypatch.setattr(claim.requests, "get", lambda url, headers=None, params=None, timeout=None: FakeResp(issue))
+
+    claim.main()
+
+    assert any(u.endswith("/issues/20/assignees") and p == {"assignees": ["dev2"]} for u, p in calls)
+    assert any(u.endswith("/issues/20/labels") and p == {"labels": ["claimed"]} for u, p in calls)
+
+
+def test_reconcile_processes_pr_comment_claim(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, {"ref": "refs/heads/main"})
+    calls = capture_posts(claim)
+    prs = [{"number": 25, "body": "Closes #20", "user": {"login": "dev2"}}]
+    comments = [{"body": " /claim", "user": {"login": "dev2"}}]
+    issue = {"number": 20, "title": "[BOUNTY $925] repo#1 — x", "labels": [{"name": "bounty"}], "assignee": None}
+
+    def fake_get(url, headers=None, params=None, timeout=None):
+        if url.endswith("/pulls"):
+            return FakeResp(prs)
+        if url.endswith("/issues/25/comments"):
+            return FakeResp(comments)
+        return FakeResp(issue)
+
+    monkeypatch.setattr(claim.requests, "get", fake_get)
+
+    claim.main()
+
+    assert any(u.endswith("/issues/20/labels") and p == {"labels": ["claimed"]} for u, p in calls)
+    comment = [c[1]["body"] for c in calls if c[0].endswith("/issues/20/comments")][0]
+    assert "@dev2" in comment
+    assert "PR #25" in comment
