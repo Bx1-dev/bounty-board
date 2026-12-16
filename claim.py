@@ -8,6 +8,7 @@ from pathlib import Path
 import requests  # noqa: F401 — exposé pour les tests (monkeypatch claim.requests)
 
 import gh
+import notify
 
 API = "https://api.github.com"
 TOKEN = os.environ["GITHUB_TOKEN"]
@@ -105,6 +106,7 @@ def claim_issue(issue, user, source=""):
         + "The bounty is yours once the PR is merged."
     )
     comment(issue["number"], message)
+    notify.telegram(f"Claim #{issue['number']}: @{user} took the ${amount:g} bounty (fee ${commission:g}).")
 
 
 def reconcile_assignees():

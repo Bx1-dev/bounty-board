@@ -7,6 +7,7 @@ Objectif : être **le premier** à ouvrir une PR propre sur une prime réelle, p
 - `watchdog` : alerte Telegram si aucun scan réussi depuis **25 min**.
 - Réveil Cherry : toutes les **5 min** (fast lane, timeout 15 min) → rapport + suivi des PR externes.
 - Veille continue : chaque scan rejoue toutes les requêtes de `config.json`, dont la requête large `"bounty" in:title state:open is:issue` (celle de bounty-radar) → une prime sans label est vue en ≤ 5 min.
+- Telegram : uniquement les vraies assignations (`/claim` → `notify.telegram`) et le travail livré (PR mergée) + alertes d'échec ; les nouvelles primes ne sont plus annoncées (`telegram_new_bounties: false` dans `config.json`).
 
 ## 2. Choix de la cible (ordre strict)
 1. Prime **ouverte**, **non assignée**, **0 PR ouverte** liée (vérifier `linked PR` / `Fixes #N`).

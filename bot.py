@@ -207,6 +207,8 @@ def telegram_post(issue, amount, language, sc, board_number):
 
 def notify_pending(seen):
     """Poste sur Telegram les primes déjà publiées sur le board mais pas encore annoncées."""
+    if not CFG.get("telegram_new_bounties", False):
+        return 0
     if not (TELEGRAM_TOKEN and TELEGRAM_CHAT_ID):
         return 0
     posted = 0
@@ -542,7 +544,9 @@ def main():
             continue
         sc = round(score(amount, issue.get("comments", 0), issue["created_at"]) * trust_factor(info), 1)
         board_number = create_board_issue(issue, amount, language, sc)
-        telegram_post(issue, amount, language, sc, board_number)
+        announce = bool(CFG.get("telegram_new_bounties", False))
+        if announce:
+            telegram_post(issue, amount, language, sc, board_number)
         seen[key] = {
             "board": board_number,
             "amount": amount,
@@ -550,7 +554,7 @@ def main():
             "score": sc,
             "url": issue["html_url"],
             "at": datetime.now(timezone.utc).isoformat(),
-            "notified": bool(TELEGRAM_TOKEN and TELEGRAM_CHAT_ID),
+            "notified": bool(TELEGRAM_TOKEN and TELEGRAM_CHAT_ID) if announce else True,
         }
         created += 1
         time.sleep(1)

@@ -10,6 +10,7 @@ from pathlib import Path
 import requests
 
 import gh
+import notify
 
 API = "https://api.github.com"
 TOKEN = os.environ["GITHUB_TOKEN"]
@@ -153,6 +154,7 @@ def main():
             continue
         if ok:
             merged.append(pr["number"])
+            notify.telegram(f"Merged: PR #{pr['number']} on #{number} (@{author}).")
             try:
                 gh.patch_json(
                     f"{API}/repos/{BOARD_REPO}/issues/{number}",
