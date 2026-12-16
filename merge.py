@@ -80,6 +80,15 @@ def commission_entry(number):
     return None
 
 
+def _binance_pay_id():
+    """Binance Pay ID (config.json) — moyen de paiement alternatif de la commission."""
+    try:
+        cfg = json.loads(Path("config.json").read_text())
+    except (OSError, ValueError):
+        return ""
+    return cfg.get("binance_pay_id", "")
+
+
 def remind_commission(number, entry):
     """Verrou de merge : demande la commission (10 %) une seule fois sur l'issue."""
     comments = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{number}/comments", {"per_page": 100})
@@ -87,9 +96,12 @@ def remind_commission(number, entry):
         return
     commission = entry.get("commission") or 0
     dev = entry.get("commission_dev") or ""
+    binance_id = _binance_pay_id()
+    pay_alt = f" (ou via Binance Pay ID `{binance_id}`)" if binance_id else ""
     body = (
         f"💸 Commission courtier de **${commission:g}** à régler pour valider le merge : "
-        f"envoyez {commission:g} USDT (BEP20) à `{PAYMENT_LINK}` puis commentez le hash de la transaction (0x…). "
+        f"envoyez {commission:g} USDT (BEP20) à `{PAYMENT_LINK}`{pay_alt} "
+        f"puis commentez le hash de la transaction (0x…). "
         f"Le merge sera automatique dès vérification on-chain. @{dev}"
     )
     gh.post_json(f"{API}/repos/{BOARD_REPO}/issues/{number}/comments", HEADERS, {"body": body})

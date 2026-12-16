@@ -28,6 +28,7 @@ HEADERS = {
 }
 
 CFG = json.loads(Path("config.json").read_text())
+BINANCE_PAY_ID = CFG.get("binance_pay_id", "")
 STATE_DIR = Path("state")
 SEEN_FILE = STATE_DIR / "seen.json"
 REPOS_FILE = STATE_DIR / "repos.json"
@@ -470,11 +471,12 @@ def sync_commissions(seen):
                 and (now - due_at).total_seconds() >= REMIND_AFTER_HOURS * 3600
                 and (not reminded or (now - reminded).total_seconds() >= REMIND_EVERY_HOURS * 3600)
             ):
+                pay_alt = f" (ou Binance Pay ID `{BINANCE_PAY_ID}`)" if BINANCE_PAY_ID else ""
                 gh_post(
                     f"{API}/repos/{BOARD_REPO}/issues/{board}/comments",
                     {
                         "body": f"⏰ Rappel @{dev} : commission courtier de ${commission:g} due "
-                        f"— USDT BEP20 → `{PAYMENT_LINK}`."
+                        f"— USDT BEP20 → `{PAYMENT_LINK}`{pay_alt}."
                     },
                 )
                 entry["reminded_at"] = now.isoformat()

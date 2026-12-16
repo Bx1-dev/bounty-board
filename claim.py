@@ -96,10 +96,12 @@ def claim_issue(issue, user, source=""):
     commission = round(amount * rate, 2)
     network = cfg.get("payment_network", "")
     pay_label = f"Payer la commission ({network})" if network else "Payer la commission"
+    binance_id = cfg.get("binance_pay_id", "")
     message = (
         f"✅ **@{user}** a réclamé cette prime" + (f" ({source})" if source else "") + ".\n"
         f"Commission courtier : **${commission:g}** ({int(rate * 100)} %).\n"
         + (f"{pay_label} → `{PAYMENT_LINK}`\n" if PAYMENT_LINK else "")
+        + (f"ou Binance Pay ID → `{binance_id}`\n" if binance_id else "")
         + "La prime est à toi quand la PR est mergée."
     )
     comment(issue["number"], message)
