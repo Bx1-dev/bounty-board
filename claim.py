@@ -19,6 +19,7 @@ HEADERS = {
 }
 CLAIM_RX = re.compile(r"/claim\s+#?(\d+)", re.I)
 CLOSES_RX = re.compile(r"(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)", re.I)
+CLAIMED_RX = re.compile(r"✅\s*\*\*@([\w-]+)\*\*\s+a réclamé cette prime")
 
 
 def comment(issue_number, body):
@@ -36,6 +37,32 @@ def gh_get(url, params=None):
     return response.json()
 
 
+def assign(issue_number, user):
+    requests.post(
+        f"{API}/repos/{BOARD_REPO}/issues/{issue_number}/assignees",
+        headers=HEADERS,
+        json={"assignees": [user]},
+        timeout=30,
+    )
+
+
+def issue_comments(issue_number):
+    return gh_get(f"{API}/repos/{BOARD_REPO}/issues/{issue_number}/comments", params={"per_page": 100})
+
+
+def original_claimant(issue_number):
+    """Premier réclamant enregistré par le bot sur l'issue, sinon None."""
+    for item in issue_comments(issue_number):
+        match = CLAIMED_RX.search(item.get("body") or "")
+        if match:
+            return match.group(1)
+    return None
+
+
+def has_comment(issue_number, needle):
+    return any(needle in (item.get("body") or "") for item in issue_comments(issue_number))
+
+
 def claim_issue(issue, user, source=""):
     """Assigne la prime à `user`, pose le label claimed et réclame la commission."""
     labels = [label["name"] for label in issue.get("labels", [])]
@@ -43,26 +70,21 @@ def claim_issue(issue, user, source=""):
         return
     assignee = (issue.get("assignee") or {}).get("login")
     if "claimed" in labels:
-        if assignee and assignee.lower() == user.lower():
+        owner = original_claimant(issue["number"]) or assignee
+        if owner and owner.lower() == user.lower():
+            if not assignee:
+                assign(issue["number"], user)  # répare l'assignation manquante
             return  # idempotent : déjà réclamée par ce dev
-        if not assignee:
-            # label claimed sans assigné (ex. claim via PR) → on assigne le réclamant
-            requests.post(
-                f"{API}/repos/{BOARD_REPO}/issues/{issue['number']}/assignees",
-                headers=HEADERS,
-                json={"assignees": [user]},
-                timeout=30,
-            )
+        if not owner:
+            # label claimed sans assigné ni historique → on assigne le réclamant
+            assign(issue["number"], user)
             return
-        comment(issue["number"], f"⛔ Déjà réclamée par @{assignee}.")
+        if not assignee:
+            assign(issue["number"], owner)
+        comment(issue["number"], f"⛔ Déjà réclamée par @{owner}.")
         return
 
-    requests.post(
-        f"{API}/repos/{BOARD_REPO}/issues/{issue['number']}/assignees",
-        headers=HEADERS,
-        json={"assignees": [user]},
-        timeout=30,
-    )
+    assign(issue["number"], user)
     requests.post(
         f"{API}/repos/{BOARD_REPO}/issues/{issue['number']}/labels",
         headers=HEADERS,
@@ -86,8 +108,39 @@ def claim_issue(issue, user, source=""):
     comment(issue["number"], message)
 
 
+def reconcile_assignees():
+    """Répare les assignations : une prime claimed doit être assignée à son premier réclamant."""
+    issues = gh_get(f"{API}/repos/{BOARD_REPO}/issues", params={"state": "open", "per_page": 100})
+    for issue in issues:
+        if issue.get("pull_request"):
+            continue
+        labels = [label["name"] for label in issue.get("labels", [])]
+        if "bounty" not in labels or "claimed" not in labels:
+            continue
+        owner = original_claimant(issue["number"])
+        if not owner:
+            continue
+        assignee = (issue.get("assignee") or {}).get("login")
+        if assignee and assignee.lower() == owner.lower():
+            continue
+        assign(issue["number"], owner)
+        updated = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{issue['number']}")
+        new_assignee = (updated.get("assignee") or {}).get("login")
+        if new_assignee and new_assignee.lower() == owner.lower():
+            if assignee and not has_comment(issue["number"], "Assignation corrigée"):
+                comment(issue["number"], f"♻️ Assignation corrigée : @{owner} (premier réclamant).")
+        elif not has_comment(issue["number"], "premier réclamant"):
+            comment(
+                issue["number"],
+                f"⚠️ @{owner} est le premier réclamant de cette prime mais n'est pas encore "
+                "assignable (invitation en attente) — assignation corrigée dès qu'il aura "
+                "accepté l'invitation ou commenté l'issue.",
+            )
+
+
 def reconcile():
     """Rattrape les /claim non traités (corps de PR ou commentaires de PR) — idempotent."""
+    reconcile_assignees()
     prs = gh_get(f"{API}/repos/{BOARD_REPO}/pulls", params={"state": "open", "per_page": 100})
     for pr in prs:
         body = pr.get("body") or ""
@@ -96,8 +149,7 @@ def reconcile():
             issue = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{match.group(1)}")
             claim_issue(issue, pr["user"]["login"], source=f"PR #{pr['number']}")
             continue
-        comments = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{pr['number']}/comments", params={"per_page": 100})
-        for item in comments:
+        for item in issue_comments(pr["number"]):
             cbody = (item.get("body") or "").strip()
             if not cbody.lower().startswith("/claim"):
                 continue
