@@ -41,6 +41,7 @@ Les skills sont dans `Data\Skills` (Cherry) et activées pour l'agent.
 | `danger` | `D:\npm\danger` | Règles de PR (« tu as oublié… ») |
 | `ast-grep` | `D:\npm\ast-grep` (alias `sg`) | Recherche/remplacement structurel de code |
 | `bounty-radar` | `node D:\CHERRY STUDIO\tools\repos\bounty-radar\dist\cli.js --min 50 --json` | Agrège les primes GitHub (Algora, labels, titres) ; ses requêtes sont aussi dans `config.json` → tournent toutes les 5 min via le ticker |
+| `tg_decisions.py` | `python tools/tg_decisions.py ask "question" "opt1" "opt2"` / `poll` / `list` | Questions à boutons à Dima sur Telegram ; `poll` lit la réponse (bouton ou texte) et la stocke dans `state/decisions.json` |
 
 ## 4. GitHub Actions
 

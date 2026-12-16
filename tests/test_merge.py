@@ -10,8 +10,10 @@ def load_merge(monkeypatch):
     monkeypatch.setenv("GITHUB_TOKEN", "test-token")
     monkeypatch.setenv("BOARD_REPO", "owner/board")
     import merge
+    import notify
 
     importlib.reload(merge)
+    monkeypatch.setattr(notify, "ENV_FILE", Path("/nonexistent/.env"))
     return merge
 
 
