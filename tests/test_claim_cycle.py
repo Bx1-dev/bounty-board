@@ -9,6 +9,7 @@ import requests
 # Import the module under test
 from claim import main as claim_main
 
+
 # Helper to build a minimal GitHub event payload
 def make_event(issue_labels, assignee=None, comment_body="/claim", user_login="test_user"):
     issue = {

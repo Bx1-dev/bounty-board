@@ -1,5 +1,7 @@
 import unittest
+
 from ttnn.linear import linear
+
 
 class TestLinearBounty(unittest.TestCase):
     def test_linear_dram_width_sharded(self):
