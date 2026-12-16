@@ -120,6 +120,39 @@ def discord_post(issue, amount, language, sc, board_number):
     requests.post(DISCORD, json={"content": content}, timeout=30)
 
 
+def ensure_labels():
+    """Répare les labels manquants sur les issues du board (ex. création via token restreint)."""
+    issues = gh_get(f"{API}/repos/{BOARD_REPO}/issues", {"state": "open", "per_page": 100})
+    fixed = 0
+    for issue in issues:
+        if issue.get("pull_request"):
+            continue
+        title = issue.get("title") or ""
+        if not title.startswith("[BOUNTY"):
+            continue
+        names = {label["name"] for label in issue.get("labels", [])}
+        wanted = []
+        if "bounty" not in names:
+            wanted.append("bounty")
+        if "open" not in names:
+            wanted.append("open")
+        match = re.search(r"Langage\s*:\s*\**\s*([A-Za-z+#]+)", issue.get("body") or "")
+        if match:
+            lang_label = f"lang:{match.group(1).lower()}"
+            if lang_label not in names:
+                wanted.append(lang_label)
+        if wanted:
+            response = requests.post(
+                f"{API}/repos/{BOARD_REPO}/issues/{issue['number']}/labels",
+                headers=HEADERS,
+                json={"labels": wanted},
+                timeout=30,
+            )
+            if response.ok:
+                fixed += 1
+    return fixed
+
+
 def sync_claimed(seen):
     """Ferme les issues du board dont l'issue d'origine est fermée (prime réglée)."""
     board_issues = gh_get(f"{API}/repos/{BOARD_REPO}/issues", {"labels": "claimed", "state": "open", "per_page": 50})
@@ -199,10 +232,11 @@ def main():
         created += 1
         time.sleep(1)
 
+    labels_fixed = ensure_labels()
     solved = sync_claimed(seen)
     save(SEEN_FILE, seen)
     save(REPOS_FILE, repos)
-    print(f"{created} nouvelle(s) bounty(ies) publiée(s), {solved} réglée(s), {len(seen)} au total")
+    print(f"{created} nouvelle(s) bounty(ies) publiée(s), {labels_fixed} label(s) réparé(s), {solved} réglée(s), {len(seen)} au total")
 
 
 if __name__ == "__main__":
