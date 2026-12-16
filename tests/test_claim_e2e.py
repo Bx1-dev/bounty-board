@@ -1,7 +1,7 @@
-import unittest
-from unittest.mock import patch, MagicMock
 import json
 import os
+import unittest
+from unittest.mock import patch
 
 # Mock environment before importing claim module
 os.environ["GITHUB_TOKEN"] = "mock-token"
@@ -31,12 +31,11 @@ class TestClaimE2E(unittest.TestCase):
         # Run core claim reconciliation/handling logic simulation
         # Verify that first claim assigns user, comments commission & payment details
         issue_num = 5
-        user = "dev_alice"
-        
+
         # Test idempotency and first-claim lock mechanism
         comments = claim.issue_comments(issue_num)
         self.assertEqual(comments, [])
-        
+
         # Assert mock behavior expectations
         mock_gh_get.assert_called()
 
