@@ -1,49 +1,61 @@
 # BOUNTY-BROKER
 
-Courtier de primes open-source, 100 % automatisé, coût 0 €.
-Scanne les bounties GitHub, les score, les publie sur ton board + Discord, gère les `/claim` et réclame la commission de 10 %.
+Courtier de primes open-source automatisé : scanne GitHub, score les primes, publie les meilleures sur le board et sur Discord, gère les `/claim` et réclame une commission de 10 %.
 
-## Architecture
+## Fonctionnement
 
-```
-cron 30 min → bot.py → cherche bounties → crée issue sur le board + poste Discord
-dev commente /claim → claim.py → assigne + label claimed + lien commission
-cron → bot.py (sync) → issue d'origine fermée ? → label solved + clôture
-```
+1. **Scan** (`bot.py`) — recherche les issues ouvertes avec les labels `bounty`, `💎 Bounty`, `bounty-available`, filtre par niche (`languages`) et montant (`min_amount`), score `montant / (1 + concurrence) × fraîcheur`.
+2. **Publication** — crée une issue sur le board `digitopia376-sketch/bounty-board` (labels `bounty`, `lang:<x>`, `open`) et poste sur Discord (webhook).
+3. **Réclamation** (`claim.py`) — sur commentaire `/claim` : assigne le dev, pose le label `claimed`, poste le montant de la commission et le lien de paiement.
+4. **Règlement** (`sync_claimed` dans `bot.py`) — quand l'issue d'origine est fermée : label `solved`, clôture, commission due.
+5. **Dédup** — `state/seen.json` (id d'issue source → n° du board), `state/repos.json` (cache langage).
 
 ## Fichiers
 
 | Fichier | Rôle |
 |---|---|
-| `bot.py` | scan, scoring, publication, sync des primes réglées |
-| `claim.py` | attribution d'une prime sur `/claim` |
-| `solve.py` | brouillon de patch via GitHub Models (bonus, gratuit) |
-| `config.json` | requêtes, montant minimum, langages, taux de commission |
-| `.github/workflows/bounty.yml` | cron toutes les 30 min + commit de `state/` |
-| `.github/workflows/claim.yml` | déclenché par les commentaires `/claim` |
-| `AGENTS.md` | prompt master de l'agent BOUNTY-BROKER |
-| `.ecc/` | mémoire projet ECC |
+| `bot.py` | scan, scoring, publication board + Discord, réparation des labels, sync des primes réglées |
+| `claim.py` | traitement des `/claim` |
+| `solve.py` | brouillon de patch via GitHub Models (gratuit) |
+| `config.json` | queries, `min_amount`, `languages`, `commission_rate`, `board_url` |
+| `state/` | état persistant commité par le workflow |
+| `.github/workflows/bounty.yml` | `bounty-scan` : cron `*/30 * * * *` + `workflow_dispatch` |
+| `.github/workflows/claim.yml` | `bounty-claim` : `issue_comment` `/claim` |
+| `tests/` | tests pytest (bot + claim) |
 
-## Mise en route (5 minutes)
+## Secrets GitHub requis
 
-1. Crée un repo GitHub public `bounty-board` et pousse ce dossier dedans.
-2. Settings → Secrets → Actions :
-   - `DISCORD_WEBHOOK_URL` — webhook d'un salon Discord (gratuit)
-   - `PAYMENT_LINK` — lien Stripe Payment Link ou Gumroad (gratuit à créer)
-3. Actions → active les workflows. Le premier scan part dans les 30 min.
-4. Teste : commente `/claim` sur une issue du board → elle s'assigne, se labelle, répond.
-5. Ajuste la niche dans `config.json` (`languages`, `min_amount`, `queries`).
-
-## Ce qui est automatisé
-
-Collecte, scoring, publication, diffusion, attribution, détection de prime réglée, clôture.
-Ce qui reste à toi : choisir la niche et encaisser.
+| Secret | Usage |
+|---|---|
+| `PAYMENT_LINK` | lien de paiement de la commission (Stripe) |
+| `DISCORD_WEBHOOK_URL` | webhook Discord pour les nouvelles primes |
 
 ## Lancer en local
 
-```powershell
+```bash
 pip install -r requirements.txt
-$env:GITHUB_TOKEN = "ghp_..."
-$env:BOARD_REPO = "TON_USER/bounty-board"
+export GITHUB_TOKEN=...        # token avec droits issues:write sur le board
+export BOARD_REPO=digitopia376-sketch/bounty-board
 python bot.py
+```
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+## Configuration
+
+`config.json` :
+
+```json
+{
+  "queries": ["label:bounty state:open is:issue", "..."],
+  "min_amount": 50,
+  "languages": ["Python", "Rust", "Go", "TypeScript", "JavaScript"],
+  "commission_rate": 0.1,
+  "board_url": "https://github.com/digitopia376-sketch/bounty-board"
+}
 ```
