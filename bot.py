@@ -93,12 +93,18 @@ def is_fresh(issue, now=None):
 
 
 CLAIM_TEMPLATE_RX = re.compile(r"comment\s+`?/claim`?\s+on this issue to claim it", re.I)
+LISTING_TITLE_RX = re.compile(r"^\[BOUNTY\s+\$[\d.,]+k?\]\s+\S+/\S+#\d+", re.I)
 
 
 def is_mirror(issue):
     """Issue qui pointe vers notre board ou qui recopie le gabarit d'un autre board (boucle de miroirs)."""
     body = issue.get("body") or ""
-    return BOARD_REPO.lower() in body.lower() or bool(CLAIM_TEMPLATE_RX.search(body))
+    title = issue.get("title") or ""
+    return (
+        BOARD_REPO.lower() in body.lower()
+        or bool(CLAIM_TEMPLATE_RX.search(body))
+        or bool(LISTING_TITLE_RX.match(title))
+    )
 
 
 def gh_get(url, params=None):
