@@ -3,6 +3,7 @@
 
 import os
 import re
+import time
 
 import requests
 
@@ -46,8 +47,16 @@ def claimant(issue_number):
 
 
 def mergeable(pr_number):
-    pr = gh_get(f"{API}/repos/{BOARD_REPO}/pulls/{pr_number}")
-    return pr.get("mergeable_state")
+    """État de mergeabilité ; GitHub répond « unknown » juste après un merge → petite attente."""
+    state = None
+    for attempt in range(3):
+        pr = gh_get(f"{API}/repos/{BOARD_REPO}/pulls/{pr_number}")
+        state = pr.get("mergeable_state")
+        if state != "unknown":
+            break
+        if attempt < 2:
+            time.sleep(2)
+    return state
 
 
 def main():
@@ -89,11 +98,14 @@ def main():
             continue
         if response.status_code in (200, 201):
             merged.append(pr["number"])
-            gh.post_json(
-                f"{API}/repos/{BOARD_REPO}/issues/{number}/comments",
-                HEADERS,
-                {"body": f"✅ PR #{pr['number']} mergée — solution de @{author} acceptée."},
-            )
+            try:
+                gh.post_json(
+                    f"{API}/repos/{BOARD_REPO}/issues/{number}/comments",
+                    HEADERS,
+                    {"body": f"✅ PR #{pr['number']} mergée — solution de @{author} acceptée."},
+                )
+            except requests.HTTPError as exc:
+                print(f"merge: commentaire impossible sur #{number} — {exc}")
     print(f"{len(merged)} PR mergée(s) : {merged}")
     return merged
 
