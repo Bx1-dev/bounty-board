@@ -60,10 +60,12 @@ def main():
     match = re.search(r"\$([\d.]+)", issue["title"])
     amount = float(match.group(1)) if match else 0.0
     commission = round(amount * rate, 2)
+    network = cfg.get("payment_network", "")
+    pay_label = f"Payer la commission ({network})" if network else "Payer la commission"
     message = (
         f"✅ **@{user}** a réclamé cette prime.\n"
         f"Commission courtier : **${commission:g}** ({int(rate * 100)} %).\n"
-        + (f"Payer la commission → {PAYMENT_LINK}\n" if PAYMENT_LINK else "")
+        + (f"{pay_label} → `{PAYMENT_LINK}`\n" if PAYMENT_LINK else "")
         + "La prime est à toi quand la PR est mergée."
     )
     comment(issue["number"], message)
