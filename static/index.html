@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bounty Board</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@3.3.2/dist/tailwind.min.css">
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body class="bg-gray-100 p-4">
+<div class="max-w-2xl mx-auto bg-white shadow rounded p-6">
+<h1 class="text-2xl font-bold mb-4">Bounty Board</h1>
+<div id="issue" class="border p-4 rounded mb-4">
+  <h2 class="text-xl font-semibold" id="issue-title">Loading...</h2>
+  <p id="issue-body"></p>
+  <div class="mt-4">
+    <button id="claim-btn" class="bg-blue-600 text-white px-4 py-2 rounded disabled:opacity-50" disabled>Claim</button>
+    <span id="status" class="ml-4 text-gray-600"></span>
+  </div>
+</div>
+</div>
+<script>
+const GITHUB_TOKEN = '{{GITHUB_TOKEN}}'; // injected by deployment
+const BOARD_REPO = '{{BOARD_REPO}}';
+const ISSUE_NUMBER = {{ISSUE_NUMBER}};
+const API = 'https://api.github.com';
+const HEADERS = {
+  Authorization: `Bearer ${GITHUB_TOKEN}`,
+  Accept: 'application/vnd.github+json',
+  'X-GitHub-Api-Version': '2022-11-28',
+};
+
+async function loadIssue(){
+  const res = await axios.get(`${API}/repos/${BOARD_REPO}/issues/${ISSUE_NUMBER}`,{headers:HEADERS});
+  const issue = res.data;
+  document.getElementById('issue-title').textContent = issue.title;
+  document.getElementById('issue-body').textContent = issue.body;
+  const labels = issue.labels.map(l=>l.name);
+  const claimed = labels.includes('claimed');
+  const claimBtn = document.getElementById('claim-btn');
+  claimBtn.disabled = claimed;
+  document.getElementById('status').textContent = claimed ? 'Claimed by '+(issue.assignee?.login||'someone') : 'Unclaimed';
+}
+
+async function claim(){
+  const res = await axios.post(`${API}/repos/${BOARD_REPO}/issues/${ISSUE_NUMBER}/comments`,{body:'/claim'},{headers:HEADERS});
+  alert('Claim request sent.');
+  loadIssue();
+}
+
+document.getElementById('claim-btn').addEventListener('click',claim);
+loadIssue();
+</script>
+</body>
+</html>
