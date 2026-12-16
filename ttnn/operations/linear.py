@@ -1,5 +1,5 @@
-import tt_lib as ttl
 import ttnn
+
 
 def handle_fused_bias_for_dram_sharding(bias, memory_config, device):
     """
@@ -12,7 +12,7 @@ def handle_fused_bias_for_dram_sharding(bias, memory_config, device):
     if not isinstance(bias, ttnn.Tensor):
         bias = ttnn.from_torch(bias, layout=ttnn.ROW_MAJOR_LAYOUT)
         bias = ttnn.to_device(bias, device, memory_config=ttnn.DRAM_MEMORY_CONFIG)
-    
+
     return bias
 
 def linear(
@@ -28,7 +28,7 @@ def linear(
     Linear layer with fix for DRAM width-sharded fused-bias reads.
     """
     device = input_tensor.device()
-    
+
     # Pre-process bias for DRAM sharding compatibility
     processed_bias = handle_fused_bias_for_dram_sharding(bias, memory_config, device)
 
