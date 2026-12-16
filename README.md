@@ -9,7 +9,7 @@ Courtier de primes open-source automatisé : scanne GitHub, score les primes, pu
 3. **Réclamation** (`claim.py`) — sur commentaire `/claim` (espaces en tête tolérés) **ou depuis le corps d'une PR** (`/claim #N`, événement `pull_request_target`) : assigne le dev, pose le label `claimed`, poste le montant de la commission et l'adresse de paiement crypto (USDT BEP20). Un `/claim` nu en commentaire de PR retombe sur la référence `Closes #N` du corps. Premier réclamant = propriétaire : un `/claim` ultérieur ne vole jamais une prime déjà réclamée (le bot retrouve le premier réclamant dans ses commentaires). Mode **reconcile** (push sur `claim.py`/`claim.yml` + `workflow_dispatch`) : rattrape les `/claim` manqués (corps de PR ou commentaires de PR) et répare les assignations manquantes ou erronées, idempotent.
 4. **Règlement** (`sync_claimed` dans `bot.py`) — quand l'issue d'origine est fermée : vérifie la **preuve de paiement** dans les commentaires de l'issue source (`paid`, `tx`, `0x…`, `✅`…), label `solved`, clôture, commission due (ou alerte « preuve non détectée »).
 5. **Commission** (`sync_commissions` dans `bot.py`) — suit la commission courtier : `due` → `declared` (tx postée en commentaire) → `verified` (transfert USDT BEP20 vérifié on-chain via JSON-RPC BSC, sans clé) ; rappel automatique à J+1 puis toutes les 48 h tant que la commission est due.
-6. **Auto-merge** (`merge.py`) — fusionne la PR du réclamant dès qu'elle est non-draft, `mergeable clean`, avec les tests `tests` verts ; commente l'issue (« PR mergée — solution acceptée »).
+6. **Auto-merge** (`merge.py`) — fusionne la PR du réclamant dès qu'elle est non-draft, `mergeable clean`, avec les tests `tests` verts **et la commission réglée** (déclarée par tx ou vérifiée on-chain ; sinon commentaire « 💸 Commission courtier » et merge en attente) ; commente l'issue (« PR mergée — solution acceptée »).
 7. **Watchdog** (`watchdog.py`, dans `ticker`) — alerte Discord si aucun run `bounty-scan` réussi depuis plus de 45 min.
 8. **Dédup** — `state/seen.json` (id d'issue source → n° du board), `state/repos.json` (cache langage).
 
@@ -38,7 +38,7 @@ Courtier de primes open-source automatisé : scanne GitHub, score les primes, pu
 ## Qualité & monitoring
 
 - **Lint** : `ruff check .` (config `ruff.toml`) — bloquant en CI.
-- **Tests** : `python -m pytest -q tests/test_bot.py tests/test_claim.py tests/test_merge.py tests/test_watchdog.py` — 31 tests (scan, scoring, dédup, `/claim` commentaire + PR, premier réclamant, reconcile, preuve de paiement, commissions on-chain, auto-merge, watchdog).
+- **Tests** : `python -m pytest -q tests/test_bot.py tests/test_claim.py tests/test_merge.py tests/test_watchdog.py` — 41 tests (scan, scoring, filtre fraîcheur, dédup, `/claim` commentaire + PR, premier réclamant, reconcile, preuve de paiement, commissions on-chain, auto-merge, watchdog).
 - **Alerte échec** : chaque workflow (`bounty-scan`, `bounty-claim`, `tests`, `auto-merge`) poste sur Discord en cas d'échec.
 - **Watchdog** : `ticker` vérifie toutes les 30 min que le dernier `bounty-scan` réussi a moins de 45 min.
 - **Sécurité** : actions épinglées par SHA, permissions minimales, `persist-credentials: false`, timeouts, concurrency, SHA pinning obligatoire, push protection.
