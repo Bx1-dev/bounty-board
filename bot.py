@@ -134,6 +134,32 @@ def discord_post(issue, amount, language, sc, board_number):
     requests.post(DISCORD, json={"content": content}, timeout=30)
 
 
+def notify_pending(seen):
+    """Poste sur Discord les primes déjà publiées sur le board mais pas encore annoncées."""
+    if not DISCORD:
+        return 0
+    posted = 0
+    for entry in seen.values():
+        if entry.get("notified") or entry.get("solved") or not entry.get("board"):
+            continue
+        url = entry.get("url") or ""
+        try:
+            issue = gh_get(url.replace("https://github.com/", f"{API}/repos/"))
+        except requests.HTTPError:
+            continue
+        discord_post(
+            issue,
+            float(entry.get("amount", 0.0)),
+            entry.get("lang", "unknown"),
+            entry.get("score", 0),
+            entry["board"],
+        )
+        entry["notified"] = True
+        posted += 1
+        time.sleep(1)
+    return posted
+
+
 def ensure_labels():
     """Répare les labels manquants sur les issues du board (ex. création via token restreint)."""
     issues = gh_get(f"{API}/repos/{BOARD_REPO}/issues", {"state": "open", "per_page": 100})
@@ -264,17 +290,19 @@ def main():
             "score": sc,
             "url": issue["html_url"],
             "at": datetime.now(timezone.utc).isoformat(),
+            "notified": bool(DISCORD),
         }
         created += 1
         time.sleep(1)
 
     labels_fixed = ensure_labels()
     solved = sync_claimed(seen)
+    notified = notify_pending(seen)
     save(SEEN_FILE, seen)
     save(REPOS_FILE, repos)
     print(
         f"{created} nouvelle(s) bounty(ies) publiée(s), {labels_fixed} label(s) réparé(s), "
-        f"{solved} réglée(s), {len(seen)} au total"
+        f"{solved} réglée(s), {notified} annoncée(s) sur Discord, {len(seen)} au total"
     )
 
 
