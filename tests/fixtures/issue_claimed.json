@@ -1,0 +1,6 @@
+{
+  "number": 124,
+  "labels": [{"name": "bounty"}, {"name": "claimed"}],
+  "assignee": {"login": "alice"},
+  "html_url": "https://github.com/digitopia376-sketch/bounty-board/issues/124"
+}
