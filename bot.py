@@ -336,7 +336,7 @@ def resolve_source_url(url, cache):
             data = gh_get(url.replace("https://github.com/", f"{API}/repos/"))
         except requests.HTTPError:
             data = {}
-        if isinstance(data, dict) and is_mirror({"body": data.get("body") or ""}):
+        if isinstance(data, dict) and CLAIM_TEMPLATE_RX.search(data.get("body") or ""):
             match = re.search(r"https://github\.com/[^\s]+/issues/\d+", data.get("body") or "")
             if match:
                 resolved = match.group(0)
