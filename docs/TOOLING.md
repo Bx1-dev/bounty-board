@@ -40,7 +40,7 @@ Les skills sont dans `Data\Skills` (Cherry) et activées pour l'agent.
 | `reviewdog` | `tools\bin\reviewdog\reviewdog.exe` | Review automatique via linters |
 | `danger` | `D:\npm\danger` | Règles de PR (« tu as oublié… ») |
 | `ast-grep` | `D:\npm\ast-grep` (alias `sg`) | Recherche/remplacement structurel de code |
-| `bounty-radar` | `node D:\CHERRY STUDIO\tools\repos\bounty-radar\dist\cli.js --min 50 --json` | Agrège les primes GitHub (Algora, labels, titres) |
+| `bounty-radar` | `node D:\CHERRY STUDIO\tools\repos\bounty-radar\dist\cli.js --min 50 --json` | Agrège les primes GitHub (Algora, labels, titres) ; ses requêtes sont aussi dans `config.json` → tournent toutes les 5 min via le ticker |
 
 ## 4. GitHub Actions
 
