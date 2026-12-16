@@ -1,5 +1,7 @@
-import ttnn
 from typing import Optional
+
+import ttnn
+
 
 def linear(
     input_tensor: ttnn.Tensor,
@@ -14,18 +16,18 @@ def linear(
     Linear operation with fused bias support for Tenstorrent AI Accelerators.
     """
     device = input_tensor.device()
-    
+
     # 1. Validate and Prepare Weight Tensor
     if weight_tensor.layout != ttnn.TILE_LAYOUT:
         weight_tensor = ttnn.to_layout(weight_tensor, ttnn.TILE_LAYOUT)
-    
+
     # 2. Handle Fused Bias Logic
     fused_bias = None
     if bias is not None:
         # Ensure bias is on the same device
         if ttnn.get_device(bias) != device:
             bias = ttnn.to_device(bias, device)
-            
+
         # The hardware kernel requires bias in TILE_LAYOUT for fusion
         if bias.layout != ttnn.TILE_LAYOUT:
             # We must pad the bias to tile boundaries (32) before converting to TILE_LAYOUT
@@ -37,7 +39,7 @@ def linear(
                 padding[-(2 * 1) + 1] = padded_width - width
                 bias = ttnn.pad(bias, padding, 0.0)
             bias = ttnn.to_layout(bias, ttnn.TILE_LAYOUT)
-        
+
         if use_fused_bias:
             fused_bias = bias
             bias = None # Set to None so it's not applied as a separate op later
