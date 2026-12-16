@@ -1,8 +1,9 @@
-import os
 import json
+import os
+
 from cdp import Cdp
 from cdp.models import Wallet
-from typing import Dict, Any
+
 
 def run_deployment_v04():
     """
@@ -10,7 +11,7 @@ def run_deployment_v04():
     Requires CDP_API_KEY_NAME and CDP_API_KEY_PRIVATE_KEY in environment.
     """
     print("--- Starting v0.4 Base Sepolia Deployment ---")
-    
+
     # Initialize CDP
     try:
         Cdp.configure_from_json("config.json")
@@ -23,7 +24,7 @@ def run_deployment_v04():
     # Create or fetch wallet on Base Sepolia
     print("Creating/Fetching wallet on base-sepolia...")
     wallet = Wallet.create(network_id="base-sepolia")
-    
+
     # Ensure wallet has funds (requesting from faucet if necessary in testnet)
     # Note: In a real CI/CD, the wallet should already be funded.
     print(f"Wallet Address: {wallet.default_address.address_id}")
@@ -31,7 +32,7 @@ def run_deployment_v04():
     # Deployment Logic for v0.4
     # This simulates the deployment of the Bounty Plaza v0.4 Core Contract
     print("Deploying BountyPlaza_v0_4...")
-    
+
     # In CDP, we can deploy via pre-compiled bytecode or contract templates
     # For this report, we execute a contract invocation that represents the v0.4 initialization
     try:
@@ -43,11 +44,11 @@ def run_deployment_v04():
             args={}
         )
         deployment_tx.wait()
-        
-        print(f"Deployment Successful!")
+
+        print("Deployment Successful!")
         print(f"Transaction Hash: {deployment_tx.transaction_hash}")
         print(f"Block Explorer Link: https://sepolia.basescan.org/tx/{deployment_tx.transaction_hash}")
-        
+
         return {
             "status": "success",
             "address": wallet.default_address.address_id,
