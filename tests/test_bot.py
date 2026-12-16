@@ -52,6 +52,12 @@ def test_is_mirror_detects_board_links(bot):
     assert bot.is_mirror({"body": "https://github.com/a/b/issues/1"}) is False
 
 
+def test_is_mirror_detects_other_board_template(bot):
+    body = "Bounty: $100" + chr(10) + "Link: https://github.com/a/b/issues/7" + chr(10) + chr(10) + "---" + chr(10)
+    body += "Comment `/claim` on this issue to claim it."
+    assert bot.is_mirror({"body": body}) is True
+
+
 def test_main_skips_stale_and_mirror_issues(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "SEEN_FILE", tmp_path / "seen.json")
     monkeypatch.setattr(bot, "REPOS_FILE", tmp_path / "repos.json")
@@ -562,3 +568,35 @@ def test_trust_factor_prefers_active_popular_repo(bot):
     assert bot.trust_factor({"stars": 500, "pushed_at": recent}) == 1.2
     assert bot.trust_factor({"stars": 0, "pushed_at": old}) == 0.8
     assert bot.trust_factor({"stars": 0, "pushed_at": None}) == 1.0
+
+
+def test_dedupe_board_resolves_listing_from_other_board(bot, monkeypatch):
+    seen = {
+        "444": {"board": 39, "url": "https://github.com/a/b/issues/44", "amount": 100},
+        "555": {"board": 43, "url": "https://github.com/x/floky-board/issues/36", "amount": 100},
+    }
+    board_issues = [
+        {"number": 39, "title": "[BOUNTY $100] a/b#44", "body": "Link: https://github.com/a/b/issues/44"},
+        {
+            "number": 43,
+            "title": "[BOUNTY $100] x/floky-board#36",
+            "body": "Link: https://github.com/x/floky-board/issues/36",
+        },
+    ]
+    listing_body = "Link: https://github.com/a/b/issues/44" + chr(10) + chr(10) + "---" + chr(10)
+    listing_body += "Comment `/claim` on this issue to claim it."
+    listing = {"body": listing_body}
+
+    def fake_get(url, params=None):
+        if url.endswith("/issues"):
+            return board_issues
+        return listing
+
+    monkeypatch.setattr(bot, "gh_get", fake_get)
+    calls = []
+    monkeypatch.setattr(bot, "gh_post", lambda url, payload: calls.append(("POST", url, payload)))
+    monkeypatch.setattr(bot, "gh_patch", lambda url, payload: calls.append(("PATCH", url, payload)))
+
+    assert bot.dedupe_board(seen) == 1
+    assert seen["555"]["board"] == 39
+    assert [c[1] for c in calls if c[0] == "PATCH"] == [f"{bot.API}/repos/{bot.BOARD_REPO}/issues/43"]
