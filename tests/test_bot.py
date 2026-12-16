@@ -279,7 +279,15 @@ def test_sync_claimed_marks_solved(bot, monkeypatch):
 
     def fake_gh_get(url, params=None):
         if url.endswith("/issues") and params and params.get("labels") == "claimed":
-            return [{"number": 42, "body": "**Lien :** https://github.com/a/b/issues/3"}]
+            return [
+                {
+                    "number": 42,
+                    "body": "**Lien :** https://github.com/a/b/issues/3",
+                    "labels": [{"name": "claimed"}],
+                }
+            ]
+        if url.endswith("/issues") and params and params.get("state") == "open":
+            return []
         if url.endswith("/repos/a/b/issues/3"):
             return {"state": "closed"}
         if url.endswith("/repos/a/b/issues/3/comments"):
@@ -331,7 +339,15 @@ def test_sync_claimed_flags_missing_payment_evidence(bot, monkeypatch):
 
     def fake_gh_get(url, params=None):
         if url.endswith("/issues") and params and params.get("labels") == "claimed":
-            return [{"number": 42, "body": "**Lien :** https://github.com/a/b/issues/3"}]
+            return [
+                {
+                    "number": 42,
+                    "body": "**Lien :** https://github.com/a/b/issues/3",
+                    "labels": [{"name": "claimed"}],
+                }
+            ]
+        if url.endswith("/issues") and params and params.get("state") == "open":
+            return []
         if url.endswith("/repos/a/b/issues/3"):
             return {"state": "closed"}
         if url.endswith("/repos/a/b/issues/3/comments"):
@@ -358,6 +374,61 @@ def test_sync_claimed_flags_missing_payment_evidence(bot, monkeypatch):
     assert seen["333"]["paid"] is False
     comment = [c[2]["body"] for c in calls if c[0] == "POST" and c[1].endswith("/comments")][0]
     assert "preuve de paiement non détectée" in comment
+
+
+def test_sync_claimed_closes_unclaimed_board_issue(bot, monkeypatch):
+    seen = {
+        "333": {
+            "board": 40,
+            "amount": 750,
+            "lang": "Python",
+            "score": 750,
+            "url": "https://github.com/a/b/issues/3",
+            "at": "x",
+        }
+    }
+    calls = []
+
+    def fake_gh_get(url, params=None):
+        if url.endswith("/issues") and params and params.get("labels") == "claimed":
+            return []
+        if url.endswith("/issues") and params and params.get("state") == "open":
+            return [
+                {
+                    "number": 40,
+                    "title": "[BOUNTY $750] a/b#3",
+                    "body": "**Lien :** https://github.com/a/b/issues/3",
+                    "labels": [{"name": "bounty"}, {"name": "open"}],
+                }
+            ]
+        if url.endswith("/repos/a/b/issues/3"):
+            return {"state": "closed"}
+        if url.endswith("/repos/a/b/issues/3/comments"):
+            return []
+        raise AssertionError(url)
+
+    monkeypatch.setattr(bot, "gh_get", fake_gh_get)
+
+    class Resp:
+        ok = True
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        calls.append(("POST", url, json))
+        return Resp()
+
+    def fake_patch(url, headers=None, json=None, timeout=None):
+        calls.append(("PATCH", url, json))
+        return Resp()
+
+    monkeypatch.setattr(bot.requests, "post", fake_post)
+    monkeypatch.setattr(bot.requests, "patch", fake_patch)
+
+    assert bot.sync_claimed(seen) == 1
+    assert seen["333"]["solved"] is True
+    assert "commission" not in seen["333"]
+    comment = [c[2]["body"] for c in calls if c[0] == "POST" and c[1].endswith("/comments")][0]
+    assert "non réclamée" in comment
+    assert any(c[0] == "PATCH" and c[2] == {"state": "closed"} for c in calls)
 
 
 def test_notify_pending_posts_unannounced_once(bot, monkeypatch):
