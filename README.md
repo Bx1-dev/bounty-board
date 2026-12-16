@@ -27,11 +27,11 @@ Courtier de primes open-source automatisé : scanne GitHub, score les primes, pu
 | `config.json` | queries, `min_amount`, `languages`, `commission_rate`, `payment_network`, `board_url` |
 | `state/` | état persistant commité par le workflow |
 | `.github/workflows/bounty.yml` | `bounty-scan` : cron `7,37 * * * *` + `workflow_dispatch` + push (`state/**`, `bot.py`, `config.json`) |
-| `.github/workflows/ticker.yml` | `ticker` : horloge de secours auto-entretenue (sleep 10 min → `workflow_dispatch` de `bounty-scan` + ré-armement) — le scheduler GitHub `schedule` ne déclenche rien sur ce dépôt (0 run constaté le 2026-12-16) |
+| `.github/workflows/ticker.yml` | `ticker` : horloge de secours auto-entretenue (sleep 5 min → `workflow_dispatch` de `bounty-scan` + ré-armement) — le scheduler GitHub `schedule` ne déclenche rien sur ce dépôt (0 run constaté le 2026-12-16) |
 | `.github/workflows/claim.yml` | `bounty-claim` : `issue_comment` `/claim` + `pull_request_target` (corps de PR) + push (reconcile) + dispatch |
 | `.github/workflows/tests.yml` | `tests` : lint `ruff` + `pytest` (push main, PR, dispatch) |
 | `.github/workflows/merge.yml` | `auto-merge` : `workflow_run` (tests) + dispatch → `merge.py` |
-| `.github/workflows/ticker.yml` | `ticker` : watchdog + sleep 10 min → dispatch `bounty-scan` + `auto-merge` + ré-armement |
+| `.github/workflows/ticker.yml` | `ticker` : watchdog + sleep 5 min → dispatch `bounty-scan` + `auto-merge` + ré-armement |
 | `tests/` | tests pytest (bot, claim, merge, watchdog) |
 | `ruff.toml` | configuration du lint |
 
@@ -40,7 +40,7 @@ Courtier de primes open-source automatisé : scanne GitHub, score les primes, pu
 - **Lint** : `ruff check .` (config `ruff.toml`) — bloquant en CI.
 - **Tests** : `python -m pytest -q tests/test_bot.py tests/test_claim.py tests/test_merge.py tests/test_watchdog.py` — 41 tests (scan, scoring, filtre fraîcheur, dédup, `/claim` commentaire + PR, premier réclamant, reconcile, preuve de paiement, commissions on-chain, auto-merge, watchdog).
 - **Alerte échec** : chaque workflow (`bounty-scan`, `bounty-claim`, `tests`, `auto-merge`) poste sur Discord en cas d'échec.
-- **Watchdog** : `ticker` vérifie toutes les 10 min que le dernier `bounty-scan` réussi a moins de 25 min.
+- **Watchdog** : `ticker` vérifie toutes les 5 min que le dernier `bounty-scan` réussi a moins de 25 min.
 - **Sécurité** : actions épinglées par SHA, permissions minimales, `persist-credentials: false`, timeouts, concurrency, SHA pinning obligatoire, push protection.
 - **Politique Actions** : `pull_request_target` est bloqué par défaut sur les dépôts publics → politique `Allow pull_request_target (bounty-claim)` (Settings → Actions → Policies) autorisant les 36 événements.
 - **Approbation fork PR** : `first-time contributors` (les PR des contributeurs déjà fusionnés tournent sans approbation).
