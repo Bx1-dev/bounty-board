@@ -1,0 +1,17 @@
+{
+  "queries": [
+    "label:bounty state:open is:issue",
+    "label:\"💎 Bounty\" state:open is:issue",
+    "label:bounty-available state:open is:issue"
+  ],
+  "min_amount": 50,
+  "languages": [
+    "Python",
+    "Rust",
+    "Go",
+    "TypeScript",
+    "JavaScript"
+  ],
+  "commission_rate": 0.1,
+  "board_url": "https://github.com/digitopia376-sketch/bounty-board"
+}
