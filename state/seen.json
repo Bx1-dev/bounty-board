@@ -421,5 +421,41 @@
     "url": "https://github.com/saidanihocine063-lab/floky-board/issues/1",
     "at": "2026-12-16T21:40:34.751073+00:00",
     "notified": true
+  },
+  "7064796755": {
+    "board": 62,
+    "amount": 300.0,
+    "lang": "Python",
+    "score": 653.2,
+    "url": "https://github.com/bad-antics/lateralus-lang/issues/2089",
+    "at": "2026-12-16T22:49:48.640892+00:00",
+    "notified": true
+  },
+  "7063126564": {
+    "board": 63,
+    "amount": 300.0,
+    "lang": "Python",
+    "score": 216.3,
+    "url": "https://github.com/bad-antics/lateralus-lang/issues/2075",
+    "at": "2026-12-16T22:49:50.722146+00:00",
+    "notified": true
+  },
+  "7063126304": {
+    "board": 64,
+    "amount": 200.0,
+    "lang": "Python",
+    "score": 432.5,
+    "url": "https://github.com/bad-antics/lateralus-lang/issues/2074",
+    "at": "2026-12-16T22:49:52.785247+00:00",
+    "notified": true
+  },
+  "7063126083": {
+    "board": 65,
+    "amount": 150.0,
+    "lang": "Python",
+    "score": 324.4,
+    "url": "https://github.com/bad-antics/lateralus-lang/issues/2073",
+    "at": "2026-12-16T22:49:54.876320+00:00",
+    "notified": true
   }
 }
