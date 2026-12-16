@@ -62,6 +62,7 @@ def test_claim_assigns_labels_and_comments(monkeypatch, tmp_path):
     assert "@dev1" in comment
     assert "$300" in comment
     assert "https://pay.example/x" in comment
+    assert "USDT BEP20" in comment
     assert len(urls) == 3
 
 

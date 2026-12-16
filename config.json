@@ -13,5 +13,6 @@
     "JavaScript"
   ],
   "commission_rate": 0.1,
+  "payment_network": "USDT BEP20",
   "board_url": "https://github.com/digitopia376-sketch/bounty-board"
 }
