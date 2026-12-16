@@ -327,3 +327,17 @@ def test_reconcile_processes_pr_comment_claim(monkeypatch, tmp_path):
     comment = [c[1]["body"] for c in calls if c[0].endswith("/issues/20/comments")][0]
     assert "@dev2" in comment
     assert "PR #25" in comment
+
+
+def test_claim_envoie_alerte_telegram(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, make_event())
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:abc")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "42")
+    calls = capture_posts(claim)
+
+    claim.main()
+
+    tg = [c for c in calls if "api.telegram.org" in c[0]]
+    assert len(tg) == 1
+    assert "@dev1" in tg[0][1]["text"]
+    assert "300" in tg[0][1]["text"]

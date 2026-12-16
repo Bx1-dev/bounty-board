@@ -115,6 +115,7 @@ def test_score_fresh_vs_old(bot):
 
 
 def test_main_skips_board_and_seen_and_publishes_new(bot, tmp_path, monkeypatch):
+    monkeypatch.setitem(bot.CFG, "telegram_new_bounties", True)
     seen = {
         "111": {
             "board": 1,
@@ -438,6 +439,7 @@ def test_sync_claimed_closes_unclaimed_board_issue(bot, monkeypatch):
 
 
 def test_notify_pending_posts_unannounced_once(bot, monkeypatch):
+    monkeypatch.setitem(bot.CFG, "telegram_new_bounties", True)
     monkeypatch.setattr(bot, "TELEGRAM_TOKEN", "123:abc")
     monkeypatch.setattr(bot, "TELEGRAM_CHAT_ID", "42")
     seen = {
@@ -613,3 +615,53 @@ def test_config_couvre_les_requetes_radar(bot):
 def test_is_mirror_detects_listing_title(bot):
     assert bot.is_mirror({"title": "[BOUNTY $925] zhangjiayang6835-cyber/bounty-plaza#4477 — [Bounty] x"}) is True
     assert bot.is_mirror({"title": "[bounty] lsp-hover-signatures"}) is False
+
+
+def test_main_silencieux_sans_drapeau_telegram(bot, tmp_path, monkeypatch):
+    monkeypatch.setitem(bot.CFG, "telegram_new_bounties", False)
+    monkeypatch.setattr(bot, "SEEN_FILE", tmp_path / "seen.json")
+    monkeypatch.setattr(bot, "REPOS_FILE", tmp_path / "repos.json")
+    bot.save(bot.SEEN_FILE, {})
+    bot.save(bot.REPOS_FILE, {"a/b": "Python"})
+    issues = [
+        {
+            "id": 333,
+            "repository_url": "https://api.github.com/repos/a/b",
+            "html_url": "https://github.com/a/b/issues/3",
+            "title": "Fix [Bounty $800]",
+            "body": "",
+            "labels": [],
+            "comments": 0,
+            "created_at": "2026-12-16T00:00:00Z",
+            "number": 3,
+        }
+    ]
+    monkeypatch.setattr(bot, "search_bounties", lambda: issues)
+    monkeypatch.setattr(bot, "ensure_labels", lambda: 0)
+    monkeypatch.setattr(bot, "dedupe_board", lambda s: 0)
+    monkeypatch.setattr(bot, "reopen_unsettled", lambda: 0)
+    monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
+    monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
+    monkeypatch.setattr(
+        bot,
+        "gh_get",
+        lambda url, params=None: {"language": "Python", "stargazers_count": 0, "pushed_at": None},
+    )
+    monkeypatch.setattr(bot, "create_board_issue", lambda i, a, lang, s: 42)
+    posted = []
+    monkeypatch.setattr(bot, "telegram_post", lambda i, a, lang, s, n: posted.append(n))
+
+    bot.main()
+
+    assert posted == []
+    saved = json.loads(bot.SEEN_FILE.read_text())
+    assert saved["333"]["notified"] is True
+
+
+def test_notify_pending_desactive_par_defaut(bot, monkeypatch):
+    monkeypatch.setitem(bot.CFG, "telegram_new_bounties", False)
+    monkeypatch.setattr(bot, "TELEGRAM_TOKEN", "123:abc")
+    monkeypatch.setattr(bot, "TELEGRAM_CHAT_ID", "42")
+    seen = {"2": {"board": 2, "amount": 800, "lang": "Python", "score": 800, "url": "https://github.com/a/b/issues/2"}}
+    assert bot.notify_pending(seen) == 0
+    assert "notified" not in seen["2"]
