@@ -327,16 +327,21 @@
     "notified": true
   },
   "7063588370": {
-    "board": 53,
+    "board": 24,
     "amount": 3000.0,
     "lang": "Python",
     "score": 6531.3,
     "url": "https://github.com/saidanihocine063-lab/floky-board/issues/20",
     "at": "2026-12-16T21:40:17.825744+00:00",
-    "notified": true
+    "notified": true,
+    "commission": 300.0,
+    "commission_dev": "laikhlas009-maker",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-16T08:15:33Z",
+    "reminded_at": "2026-12-16T22:05:51.864494+00:00"
   },
   "7063587861": {
-    "board": 54,
+    "board": 22,
     "amount": 3000.0,
     "lang": "Python",
     "score": 6531.3,
@@ -345,7 +350,7 @@
     "notified": true
   },
   "7063587404": {
-    "board": 55,
+    "board": 23,
     "amount": 3000.0,
     "lang": "Python",
     "score": 6531.3,
@@ -354,16 +359,21 @@
     "notified": true
   },
   "7063586901": {
-    "board": 56,
+    "board": 20,
     "amount": 925.0,
     "lang": "Python",
     "score": 2013.8,
     "url": "https://github.com/saidanihocine063-lab/floky-board/issues/17",
     "at": "2026-12-16T21:40:24.053676+00:00",
-    "notified": true
+    "notified": true,
+    "commission": 92.5,
+    "commission_dev": "bhandarimanish1-art",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-16T09:12:10Z",
+    "reminded_at": "2026-12-16T22:05:51.864494+00:00"
   },
   "7063586392": {
-    "board": 57,
+    "board": 21,
     "amount": 925.0,
     "lang": "Python",
     "score": 2013.8,
@@ -372,16 +382,21 @@
     "notified": true
   },
   "7063585882": {
-    "board": 58,
+    "board": 19,
     "amount": 925.0,
     "lang": "Python",
     "score": 2013.8,
     "url": "https://github.com/saidanihocine063-lab/floky-board/issues/15",
     "at": "2026-12-16T21:40:28.208185+00:00",
-    "notified": true
+    "notified": true,
+    "commission": 92.5,
+    "commission_dev": "raoroni",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-16T12:13:44Z",
+    "reminded_at": "2026-12-16T22:05:51.864494+00:00"
   },
   "7063582141": {
-    "board": 59,
+    "board": 35,
     "amount": 3000.0,
     "lang": "Python",
     "score": 6531.3,
