@@ -29,7 +29,9 @@ def test_linear_bias_dram_width_sharded(device, batch_size, in_features, out_fea
     # 1024 / 8 = 128 (which is 4 tiles)
     num_cores_x = 8
     shard_grid = ttnn.CoreRangeSet({ttnn.CoreRange(ttnn.CoreCoord(0, 0), ttnn.CoreCoord(num_cores_x - 1, 0))})
-    shard_spec = ttnn.ShardSpec(shard_grid, [batch_size, out_features // num_cores_x], ttnn.ShardOrientation.ROW_MAJOR, False)
+    shard_spec = ttnn.ShardSpec(
+        shard_grid, [batch_size, out_features // num_cores_x], ttnn.ShardOrientation.ROW_MAJOR, False
+    )
 
     dram_sharded_config = ttnn.MemoryConfig(
         memory_layout=ttnn.TensorMemoryLayout.WIDTH_SHARDED,

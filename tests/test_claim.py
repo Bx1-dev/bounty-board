@@ -47,6 +47,23 @@ def capture_posts(claim):
     return calls
 
 
+def fake_get(claim, monkeypatch, comments=()):
+    """Simule GET .../issues/<n>/comments → `comments` (liste de dicts avec body)."""
+
+    class Resp:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return list(comments)
+
+    monkeypatch.setattr(claim.requests, "get", lambda url, headers=None, params=None, timeout=None: Resp())
+
+
+def claim_comment(user, source="PR #16"):
+    return {"body": f"✅ **@{user}** a réclamé cette prime ({source}).\nCommission courtier : **$300** (10 %)."}
+
+
 def test_claim_assigns_labels_and_comments(monkeypatch, tmp_path):
     claim = load_claim(monkeypatch, tmp_path, make_event())
     calls = capture_posts(claim)
@@ -87,6 +104,7 @@ def test_claim_already_claimed(monkeypatch, tmp_path):
         monkeypatch, tmp_path, make_event(labels=("bounty", "claimed"), assignee="other")
     )
     calls = capture_posts(claim)
+    fake_get(claim, monkeypatch)
 
     claim.main()
 
@@ -143,6 +161,7 @@ def test_pr_without_claim_does_nothing(monkeypatch, tmp_path):
 def test_claim_idempotent_when_already_assigned(monkeypatch, tmp_path):
     claim = load_claim(monkeypatch, tmp_path, make_event(labels=("bounty", "claimed"), assignee="dev1"))
     calls = capture_posts(claim)
+    fake_get(claim, monkeypatch)
 
     claim.main()
 
@@ -152,12 +171,99 @@ def test_claim_idempotent_when_already_assigned(monkeypatch, tmp_path):
 def test_claim_assigns_when_claimed_label_without_assignee(monkeypatch, tmp_path):
     claim = load_claim(monkeypatch, tmp_path, make_event(labels=("bounty", "claimed"), assignee=None))
     calls = capture_posts(claim)
+    fake_get(claim, monkeypatch)
 
     claim.main()
 
     assert len(calls) == 1
     assert calls[0][0].endswith("/assignees")
     assert calls[0][1] == {"assignees": ["dev1"]}
+
+
+def test_claim_claimed_without_assignee_keeps_original_claimant(monkeypatch, tmp_path):
+    claim = load_claim(
+        monkeypatch, tmp_path, make_event(labels=("bounty", "claimed"), assignee=None, user="dev2")
+    )
+    calls = capture_posts(claim)
+    fake_get(claim, monkeypatch, [claim_comment("dev1")])
+
+    claim.main()
+
+    assert any(u.endswith("/assignees") and p == {"assignees": ["dev1"]} for u, p in calls)
+    comment = [c[1]["body"] for c in calls if c[0].endswith("/comments")][0]
+    assert "Déjà réclamée par @dev1" in comment
+
+
+def test_claim_claimed_with_assignee_uses_original_claimant(monkeypatch, tmp_path):
+    claim = load_claim(
+        monkeypatch, tmp_path, make_event(labels=("bounty", "claimed"), assignee="dev2", user="dev3")
+    )
+    calls = capture_posts(claim)
+    fake_get(claim, monkeypatch, [claim_comment("dev1")])
+
+    claim.main()
+
+    assert len(calls) == 1
+    assert calls[0][0].endswith("/comments")
+    assert "Déjà réclamée par @dev1" in calls[0][1]["body"]
+
+
+def test_reconcile_assignees_fixes_wrong_assignee(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, {"ref": "refs/heads/main"})
+    calls = capture_posts(claim)
+    issue = {
+        "number": 4,
+        "title": "[BOUNTY $3000] repo#1 — x",
+        "labels": [{"name": "bounty"}, {"name": "claimed"}],
+        "assignee": {"login": "dev2"},
+    }
+    fixed = dict(issue, assignee={"login": "dev1"})
+
+    def fake_requests_get(url, headers=None, params=None, timeout=None):
+        if url.endswith("/issues"):
+            return FakeResp([issue])
+        if url.endswith("/issues/4/comments"):
+            return FakeResp([claim_comment("dev1")])
+        if url.endswith("/issues/4"):
+            return FakeResp(fixed)
+        return FakeResp([])
+
+    monkeypatch.setattr(claim.requests, "get", fake_requests_get)
+
+    claim.main()
+
+    assert any(u.endswith("/issues/4/assignees") and p == {"assignees": ["dev1"]} for u, p in calls)
+    comment = [c[1]["body"] for c in calls if c[0].endswith("/issues/4/comments")][0]
+    assert "Assignation corrigée" in comment
+    assert "@dev1" in comment
+
+
+def test_reconcile_assignees_assigns_missing_assignee(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, {"ref": "refs/heads/main"})
+    calls = capture_posts(claim)
+    issue = {
+        "number": 24,
+        "title": "[BOUNTY $3000] repo#1 — x",
+        "labels": [{"name": "bounty"}, {"name": "claimed"}],
+        "assignee": None,
+    }
+    fixed = dict(issue, assignee={"login": "dev1"})
+
+    def fake_requests_get(url, headers=None, params=None, timeout=None):
+        if url.endswith("/issues"):
+            return FakeResp([issue])
+        if url.endswith("/issues/24/comments"):
+            return FakeResp([claim_comment("dev1", "PR #26")])
+        if url.endswith("/issues/24"):
+            return FakeResp(fixed)
+        return FakeResp([])
+
+    monkeypatch.setattr(claim.requests, "get", fake_requests_get)
+
+    claim.main()
+
+    assert any(u.endswith("/issues/24/assignees") and p == {"assignees": ["dev1"]} for u, p in calls)
+    assert not any(u.endswith("/issues/24/comments") for u, _ in calls)
 
 
 def test_claim_accepts_leading_space(monkeypatch, tmp_path):
