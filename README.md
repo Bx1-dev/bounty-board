@@ -6,7 +6,7 @@ Courtier de primes open-source automatisé : scanne GitHub, score les primes, pu
 
 1. **Scan** (`bot.py`) — recherche les issues ouvertes avec les labels `bounty`, `💎 Bounty`, `bounty-available`, filtre par niche (`languages`) et montant (`min_amount`), score `montant / (1 + concurrence) × fraîcheur`.
 2. **Publication** — crée une issue sur le board `digitopia376-sketch/bounty-board` (labels `bounty`, `lang:<x>`, `open`) et poste sur Discord (webhook).
-3. **Réclamation** (`claim.py`) — sur commentaire `/claim` : assigne le dev, pose le label `claimed`, poste le montant de la commission et le lien de paiement.
+3. **Réclamation** (`claim.py`) — sur commentaire `/claim` : assigne le dev, pose le label `claimed`, poste le montant de la commission et l'adresse de paiement crypto (USDT BEP20).
 4. **Règlement** (`sync_claimed` dans `bot.py`) — quand l'issue d'origine est fermée : label `solved`, clôture, commission due.
 5. **Dédup** — `state/seen.json` (id d'issue source → n° du board), `state/repos.json` (cache langage).
 
@@ -17,7 +17,7 @@ Courtier de primes open-source automatisé : scanne GitHub, score les primes, pu
 | `bot.py` | scan, scoring, publication board + Discord, réparation des labels, sync des primes réglées |
 | `claim.py` | traitement des `/claim` |
 | `solve.py` | brouillon de patch via GitHub Models (gratuit) |
-| `config.json` | queries, `min_amount`, `languages`, `commission_rate`, `board_url` |
+| `config.json` | queries, `min_amount`, `languages`, `commission_rate`, `payment_network`, `board_url` |
 | `state/` | état persistant commité par le workflow |
 | `.github/workflows/bounty.yml` | `bounty-scan` : cron `*/30 * * * *` + `workflow_dispatch` |
 | `.github/workflows/claim.yml` | `bounty-claim` : `issue_comment` `/claim` |
@@ -27,7 +27,7 @@ Courtier de primes open-source automatisé : scanne GitHub, score les primes, pu
 
 | Secret | Usage |
 |---|---|
-| `PAYMENT_LINK` | lien de paiement de la commission (Stripe) |
+| `PAYMENT_LINK` | adresse de paiement de la commission (USDT BEP20) |
 | `DISCORD_WEBHOOK_URL` | webhook Discord pour les nouvelles primes |
 
 ## Lancer en local
