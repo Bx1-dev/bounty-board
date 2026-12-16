@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Auto-merge des PR du board : PR du réclamant, tests verts, mergeable clean, non-draft."""
+
+import os
+import re
+import time
+
+import requests
+
+import gh
+
+API = "https://api.github.com"
+TOKEN = os.environ["GITHUB_TOKEN"]
+BOARD_REPO = os.environ["BOARD_REPO"]
+HEADERS = {
+    "Authorization": f"Bearer {TOKEN}",
+    "Accept": "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+}
+CLAIM_RX = re.compile(r"/claim\s+#?(\d+)", re.I)
+CLOSES_RX = re.compile(r"(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)", re.I)
+CLAIMED_RX = re.compile(r"✅\s*\*\*@([\w-]+)\*\*\s+a réclamé cette prime")
+MERGE_MUTATION = (
+    "mutation($id: ID!) { mergePullRequest(input: {pullRequestId: $id, mergeMethod: SQUASH}) "
+    "{ pullRequest { merged } } }"
+)
+
+
+def gh_get(url, params=None):
+    return gh.get_json(url, HEADERS, params=params)
+
+
+def tests_green(head_sha):
+    """Vrai si le dernier run « tests » du commit de la PR est un succès."""
+    data = gh_get(f"{API}/repos/{BOARD_REPO}/actions/runs", {"event": "pull_request", "per_page": 100})
+    runs = [r for r in data.get("workflow_runs", []) if r.get("head_sha") == head_sha and r.get("name") == "tests"]
+    if not runs:
+        return False
+    runs.sort(key=lambda r: r.get("created_at") or "")
+    return runs[-1].get("conclusion") == "success"
+
+
+def claimant(issue_number):
+    """Premier réclamant enregistré par le bot sur l'issue, sinon None."""
+    comments = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{issue_number}/comments", {"per_page": 100})
+    for item in comments:
+        match = CLAIMED_RX.search(item.get("body") or "")
+        if match:
+            return match.group(1)
+    return None
+
+
+def mergeable(pr_number):
+    """État de mergeabilité ; GitHub répond « unknown » juste après un merge → petite attente."""
+    state = None
+    for attempt in range(3):
+        pr = gh_get(f"{API}/repos/{BOARD_REPO}/pulls/{pr_number}")
+        state = pr.get("mergeable_state")
+        if state != "unknown":
+            break
+        if attempt < 2:
+            time.sleep(2)
+    return state
+
+
+def merge_pr(node_id):
+    """Merge squash via GraphQL (l'API REST renvoie 403 « Resource not accessible by integration »)."""
+    response = gh.post_json(f"{API}/graphql", HEADERS, {"query": MERGE_MUTATION, "variables": {"id": node_id}})
+    data = response.json()
+    if data.get("errors"):
+        raise RuntimeError("; ".join(error.get("message", "") for error in data["errors"]))
+    return bool(data["data"]["mergePullRequest"]["pullRequest"]["merged"])
+
+
+def main():
+    merged = []
+    prs = gh_get(f"{API}/repos/{BOARD_REPO}/pulls", {"state": "open", "per_page": 100})
+    for pr in prs:
+        if pr.get("draft"):
+            continue
+        author = pr["user"]["login"]
+        if author.endswith("[bot]"):
+            continue
+        body = pr.get("body") or ""
+        match = CLAIM_RX.search(body) or CLOSES_RX.search(body)
+        if not match:
+            continue
+        number = int(match.group(1))
+        issue = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{number}")
+        if issue.get("state") != "open":
+            continue
+        labels = [label["name"] for label in issue.get("labels", [])]
+        if "claimed" not in labels:
+            continue
+        owner = claimant(number) or ((issue.get("assignee") or {}).get("login"))
+        if owner and owner.lower() != author.lower():
+            continue
+        if mergeable(pr["number"]) != "clean":
+            continue
+        if not tests_green(pr["head"]["sha"]):
+            continue
+        try:
+            ok = merge_pr(pr["node_id"])
+        except (requests.HTTPError, RuntimeError, KeyError) as exc:
+            print(f"merge: PR #{pr['number']} refusée — {exc}")
+            continue
+        if ok:
+            merged.append(pr["number"])
+            try:
+                gh.post_json(
+                    f"{API}/repos/{BOARD_REPO}/issues/{number}/comments",
+                    HEADERS,
+                    {"body": f"✅ PR #{pr['number']} mergée — solution de @{author} acceptée."},
+                )
+            except requests.HTTPError as exc:
+                print(f"merge: commentaire impossible sur #{number} — {exc}")
+    print(f"{len(merged)} PR mergée(s) : {merged}")
+    return merged
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except requests.HTTPError as exc:  # pragma: no cover - garde-fou CI
+        print(f"merge: erreur HTTP {exc}")
+        raise

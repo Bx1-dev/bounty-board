@@ -1,5 +1,13 @@
 {
-  "zhangjiayang6835-cyber/bounty-plaza": "Python",
-  "siccfo/sic-escrow": "Solidity",
+  "zhangjiayang6835-cyber/bounty-plaza": {
+    "lang": "Python",
+    "stars": 13,
+    "pushed_at": "2026-12-13T15:25:28Z"
+  },
+  "siccfo/sic-escrow": {
+    "lang": "Solidity",
+    "stars": 0,
+    "pushed_at": "2026-12-15T15:48:39Z"
+  },
   "alfrexo95/bounty-bot": "Python"
 }

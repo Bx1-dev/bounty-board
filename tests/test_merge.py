@@ -1,0 +1,112 @@
+import importlib
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+
+def load_merge(monkeypatch):
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+    monkeypatch.setenv("BOARD_REPO", "owner/board")
+    import merge
+
+    importlib.reload(merge)
+    return merge
+
+
+class Resp:
+    status_code = 200
+
+    def json(self):
+        return {"data": {"mergePullRequest": {"pullRequest": {"merged": True}}}}
+
+
+def test_merge_merges_claimant_green_pr(monkeypatch):
+    merge = load_merge(monkeypatch)
+    pr = {
+        "number": 16,
+        "node_id": "PR_16",
+        "draft": False,
+        "user": {"login": "dev1"},
+        "body": "Closes #4 /claim #4",
+        "head": {"sha": "abc"},
+    }
+    issue = {"number": 4, "state": "open", "labels": [{"name": "claimed"}], "assignee": None}
+    comments = [{"body": "✅ **@dev1** a réclamé cette prime (PR #16)."}]
+    runs = {
+        "workflow_runs": [
+            {"name": "tests", "head_sha": "abc", "conclusion": "success", "created_at": "2026-12-16T00:00:00Z"}
+        ]
+    }
+
+    def fake_get(url, params=None):
+        if url.endswith("/pulls"):
+            return [pr]
+        if url.endswith("/pulls/16"):
+            return {"mergeable_state": "clean"}
+        if url.endswith("/issues/4"):
+            return issue
+        if url.endswith("/issues/4/comments"):
+            return comments
+        if url.endswith("/actions/runs"):
+            return runs
+        raise AssertionError(url)
+
+    monkeypatch.setattr(merge, "gh_get", fake_get)
+    posts = []
+    monkeypatch.setattr(merge.gh, "post_json", lambda url, headers, payload: posts.append((url, payload)) or Resp())
+
+    assert merge.main() == [16]
+    assert posts[0][0].endswith("/graphql")
+    assert posts[0][1]["variables"] == {"id": "PR_16"}
+    assert any("mergée" in p["body"] for _, p in posts[1:])
+
+
+def test_merge_skips_non_claimant(monkeypatch):
+    merge = load_merge(monkeypatch)
+    pr = {"number": 32, "draft": False, "user": {"login": "dev2"}, "body": "Fixes #4", "head": {"sha": "abc"}}
+    issue = {"number": 4, "state": "open", "labels": [{"name": "claimed"}], "assignee": None}
+    comments = [{"body": "✅ **@dev1** a réclamé cette prime (PR #16)."}]
+
+    def fake_get(url, params=None):
+        if url.endswith("/pulls"):
+            return [pr]
+        if url.endswith("/pulls/32"):
+            return {"mergeable_state": "clean"}
+        if url.endswith("/issues/4"):
+            return issue
+        if url.endswith("/issues/4/comments"):
+            return comments
+        if url.endswith("/actions/runs"):
+            return {"workflow_runs": []}
+        raise AssertionError(url)
+
+    monkeypatch.setattr(merge, "gh_get", fake_get)
+    monkeypatch.setattr(merge.gh, "post_json", lambda *a, **k: (_ for _ in ()).throw(AssertionError("merge")))
+    assert merge.main() == []
+
+
+def test_merge_skips_red_or_draft(monkeypatch):
+    merge = load_merge(monkeypatch)
+    pr = {"number": 16, "draft": False, "user": {"login": "dev1"}, "body": "Closes #4", "head": {"sha": "abc"}}
+    issue = {"number": 4, "state": "open", "labels": [{"name": "claimed"}], "assignee": None}
+    comments = [{"body": "✅ **@dev1** a réclamé cette prime (PR #16)."}]
+    runs = {"workflow_runs": [{"name": "tests", "head_sha": "abc", "conclusion": "failure"}]}
+
+    def fake_get(url, params=None):
+        if url.endswith("/pulls"):
+            return [pr]
+        if url.endswith("/pulls/16"):
+            return {"mergeable_state": "clean"}
+        if url.endswith("/issues/4"):
+            return issue
+        if url.endswith("/issues/4/comments"):
+            return comments
+        if url.endswith("/actions/runs"):
+            return runs
+        raise AssertionError(url)
+
+    monkeypatch.setattr(merge, "gh_get", fake_get)
+    monkeypatch.setattr(merge.gh, "post_json", lambda *a, **k: (_ for _ in ()).throw(AssertionError("merge")))
+    assert merge.main() == []
