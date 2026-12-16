@@ -3,8 +3,6 @@ import json
 import sys
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
@@ -28,7 +26,7 @@ def make_event(body="/claim", labels=("bounty",), assignee=None, user="dev1", nu
         "issue": {
             "number": number,
             "title": "[BOUNTY $3000] repo#1 — x",
-            "labels": [{"name": l} for l in labels],
+            "labels": [{"name": name} for name in labels],
             "assignee": {"login": assignee} if assignee else None,
         },
         "comment": {"body": body, "user": {"login": user}},
@@ -96,3 +94,56 @@ def test_claim_already_claimed(monkeypatch, tmp_path):
     assert calls[0][0].endswith("/comments")
     assert "Déjà réclamée" in calls[0][1]["body"]
     assert "@other" in calls[0][1]["body"]
+
+
+def make_pr_event(body="Closes #4\n/claim #4", user="dev1", number=16):
+    return {"pull_request": {"number": number, "body": body, "user": {"login": user}}}
+
+
+class FakeResp:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def raise_for_status(self):
+        return None
+
+    def json(self):
+        return self.payload
+
+
+def test_claim_from_pr_body(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, make_pr_event())
+    calls = capture_posts(claim)
+    issue = {
+        "number": 4,
+        "title": "[BOUNTY $3000] repo#1 — x",
+        "labels": [{"name": "bounty"}],
+        "assignee": None,
+    }
+    monkeypatch.setattr(claim.requests, "get", lambda url, headers=None, params=None, timeout=None: FakeResp(issue))
+
+    claim.main()
+
+    assert any(u.endswith("/issues/4/assignees") and p == {"assignees": ["dev1"]} for u, p in calls)
+    assert any(u.endswith("/issues/4/labels") and p == {"labels": ["claimed"]} for u, p in calls)
+    comment = [c[1]["body"] for c in calls if c[0].endswith("/comments")][0]
+    assert "@dev1" in comment
+    assert "PR #16" in comment
+
+
+def test_pr_without_claim_does_nothing(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, make_pr_event(body="Just a fix"))
+    calls = capture_posts(claim)
+
+    claim.main()
+
+    assert calls == []
+
+
+def test_claim_idempotent_when_already_assigned(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, make_event(labels=("bounty", "claimed"), assignee="dev1"))
+    calls = capture_posts(claim)
+
+    claim.main()
+
+    assert calls == []

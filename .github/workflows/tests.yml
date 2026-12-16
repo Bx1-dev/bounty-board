@@ -1,4 +1,4 @@
-# tests — pytest (push main + PR + dispatch)
+# tests — lint (ruff) + pytest (push main + PR + dispatch)
 name: tests
 on:
   push:
@@ -19,4 +19,13 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt -r requirements-dev.txt
-      - run: python -m pytest -q
+      - name: Lint (ruff)
+        run: ruff check .
+      - name: Tests (pytest)
+        run: python -m pytest -q
+      - name: Notify failure
+        if: failure()
+        run: |
+          curl -s -X POST "$DISCORD_WEBHOOK_URL" -H "Content-Type: application/json" -d "{\"content\": \"⚠️ BOUNTY-BROKER — run tests en échec : ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}"
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

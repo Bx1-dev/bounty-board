@@ -2,11 +2,15 @@ name: bounty-claim
 on:
   issue_comment:
     types: [created]
+  pull_request_target:
+    types: [opened, edited, reopened]
 permissions:
   contents: read
 jobs:
   claim:
-    if: startsWith(github.event.comment.body, '/claim')
+    if: >
+      (github.event_name == 'issue_comment' && startsWith(github.event.comment.body, '/claim')) ||
+      (github.event_name == 'pull_request_target' && contains(github.event.pull_request.body, '/claim'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -24,3 +28,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BOARD_REPO: ${{ github.repository }}
           PAYMENT_LINK: ${{ secrets.PAYMENT_LINK }}
+      - name: Notify failure
+        if: failure()
+        run: |
+          curl -s -X POST "$DISCORD_WEBHOOK_URL" -H "Content-Type: application/json" -d "{\"content\": \"⚠️ BOUNTY-BROKER — run bounty-claim en échec : ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}"
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

@@ -13,7 +13,8 @@ c = CDP(p["webSocketDebuggerUrl"])
 def find_rect(expr: str):
     code = (
         "(() => { const el = " + expr + "; if(!el) return ''; const b = el.getBoundingClientRect();"
-        " return JSON.stringify({x: b.x + b.width/2, y: b.y + b.height/2, t: (el.innerText||el.getAttribute('aria-label')||'').slice(0,50)}); })()"
+        " return JSON.stringify({x: b.x + b.width/2, y: b.y + b.height/2,"
+        " t: (el.innerText||el.getAttribute('aria-label')||'').slice(0,50)}); })()"
     )
     r = c.eval(code)
     return json.loads(r) if r else None
@@ -30,12 +31,20 @@ def click(expr: str):
     return True
 
 
-SWITCHER = "Array.from(document.querySelectorAll('a,button')).find(e => (e.getAttribute('aria-label')||'').includes('commutateur'))"
-LEAVE = "Array.from(document.querySelectorAll('button,a,[role=menuitem]')).find(e => (e.innerText||'').trim().includes('Quitter l'))"
+SWITCHER = (
+    "Array.from(document.querySelectorAll('a,button'))"
+    ".find(e => (e.getAttribute('aria-label')||'').includes('commutateur'))"
+)
+LEAVE = (
+    "Array.from(document.querySelectorAll('button,a,[role=menuitem]'))"
+    ".find(e => (e.innerText||'').trim().includes('Quitter l'))"
+)
 
 click(SWITCHER)
 time.sleep(1.5)
 click(LEAVE)
 time.sleep(6)
-print(c.eval("document.title + ' || ' + location.href + ' || ' + document.body.innerText.slice(0,500).split('\\n').join(' | ')"))
+print(c.eval(
+    "document.title + ' || ' + location.href + ' || ' + document.body.innerText.slice(0,500).split('\\n').join(' | ')"
+))
 c.close()
