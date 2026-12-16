@@ -286,6 +286,57 @@ def sync_claimed(seen):
     return solved
 
 
+def dedupe_board(seen):
+    """Ferme les doublons d'issues du board (même prime source) et réaligne seen.json."""
+    issues = gh_get(f"{API}/repos/{BOARD_REPO}/issues", {"state": "open", "per_page": 100})
+    by_url = {}
+    for issue in issues:
+        if issue.get("pull_request") or not (issue.get("title") or "").startswith("[BOUNTY"):
+            continue
+        match = re.search(r"https://github\.com/[^\s]+/issues/\d+", issue.get("body") or "")
+        if match:
+            by_url.setdefault(match.group(0), []).append(issue)
+    closed = 0
+    for url, group in by_url.items():
+        if len(group) < 2:
+            continue
+        known = {entry.get("board") for entry in seen.values() if entry.get("url") == url}
+        group.sort(key=lambda item: (item["number"] not in known, item["number"]))
+        canonical = group[0]["number"]
+        for duplicate in group[1:]:
+            gh_post(
+                f"{API}/repos/{BOARD_REPO}/issues/{duplicate['number']}/comments",
+                {"body": f"⛔ Doublon de #{canonical} — fermé automatiquement."},
+            )
+            gh_patch(f"{API}/repos/{BOARD_REPO}/issues/{duplicate['number']}", {"state": "closed"})
+            closed += 1
+        for entry in seen.values():
+            if entry.get("url") == url and entry.get("board") != canonical:
+                entry["board"] = canonical
+    return closed
+
+
+def reopen_unsettled():
+    """Rouvre les issues claimed fermées par un merge de PR alors que la prime source est ouverte."""
+    board_issues = gh_get(f"{API}/repos/{BOARD_REPO}/issues", {"labels": "claimed", "state": "closed", "per_page": 100})
+    reopened = 0
+    for board_issue in board_issues:
+        if "solved" in {label["name"] for label in board_issue.get("labels", [])}:
+            continue
+        match = re.search(r"https://github\.com/[^\s]+/issues/\d+", board_issue.get("body") or "")
+        if not match:
+            continue
+        try:
+            original = gh_get(match.group(0).replace("https://github.com/", f"{API}/repos/"))
+        except requests.HTTPError:
+            continue
+        if original.get("state") == "closed":
+            continue
+        gh_patch(f"{API}/repos/{BOARD_REPO}/issues/{board_issue['number']}", {"state": "open"})
+        reopened += 1
+    return reopened
+
+
 def bsc_rpc(method, params):
     """Appel JSON-RPC BSC en lecture seule (sans clé)."""
     response = requests.post(
@@ -433,6 +484,8 @@ def main():
         time.sleep(1)
 
     labels_fixed = ensure_labels()
+    deduped = dedupe_board(seen)
+    reopened = reopen_unsettled()
     solved = sync_claimed(seen)
     commissions = sync_commissions(seen)
     notified = notify_pending(seen)
@@ -440,6 +493,7 @@ def main():
     save(REPOS_FILE, repos)
     print(
         f"{created} nouvelle(s) bounty(ies) publiée(s), {labels_fixed} label(s) réparé(s), "
+        f"{deduped} doublon(s) fermé(s), {reopened} rouverte(s), "
         f"{solved} réglée(s), {commissions} commission(s) mise(s) à jour, "
         f"{notified} annoncée(s) sur Discord, {len(seen)} au total"
     )

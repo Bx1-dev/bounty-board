@@ -96,6 +96,8 @@ def test_main_skips_board_and_seen_and_publishes_new(bot, tmp_path, monkeypatch)
     ]
     monkeypatch.setattr(bot, "search_bounties", lambda: issues)
     monkeypatch.setattr(bot, "ensure_labels", lambda: 0)
+    monkeypatch.setattr(bot, "dedupe_board", lambda s: 0)
+    monkeypatch.setattr(bot, "reopen_unsettled", lambda: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(
@@ -117,6 +119,63 @@ def test_main_skips_board_and_seen_and_publishes_new(bot, tmp_path, monkeypatch)
     assert posted == [42]
     saved = json.loads(bot.SEEN_FILE.read_text())
     assert "333" in saved and saved["333"]["board"] == 42
+
+
+def test_dedupe_board_closes_duplicate_and_realigns_seen(bot, monkeypatch):
+    seen = {
+        "444": {
+            "board": 35,
+            "amount": 3000,
+            "lang": "Python",
+            "score": 6531.3,
+            "url": "https://github.com/a/b/issues/44",
+            "at": "x",
+        }
+    }
+    board_issues = [
+        {"number": 34, "title": "[BOUNTY $3000] a/b#44", "body": "**Lien :** https://github.com/a/b/issues/44"},
+        {"number": 35, "title": "[BOUNTY $3000] a/b#44", "body": "**Lien :** https://github.com/a/b/issues/44"},
+        {"number": 36, "title": "[BOUNTY $925] a/b#45", "body": "**Lien :** https://github.com/a/b/issues/45"},
+    ]
+    monkeypatch.setattr(bot, "gh_get", lambda url, params=None: board_issues)
+    calls = []
+    monkeypatch.setattr(bot, "gh_post", lambda url, payload: calls.append(("POST", url, payload)))
+    monkeypatch.setattr(bot, "gh_patch", lambda url, payload: calls.append(("PATCH", url, payload)))
+
+    assert bot.dedupe_board(seen) == 1
+    assert seen["444"]["board"] == 35
+    patched = [c for c in calls if c[0] == "PATCH"]
+    assert patched == [("PATCH", f"{bot.API}/repos/{bot.BOARD_REPO}/issues/34", {"state": "closed"})]
+    comment = [c[2]["body"] for c in calls if c[0] == "POST"][0]
+    assert "Doublon de #35" in comment
+
+
+def test_reopen_unsettled_reopens_claimed_with_open_source(bot, monkeypatch):
+    board_issues = [
+        {"number": 4, "body": "**Lien :** https://github.com/a/b/issues/8", "labels": [{"name": "claimed"}]},
+        {"number": 9, "body": "**Lien :** https://github.com/a/b/issues/9", "labels": [{"name": "claimed"}]},
+        {
+            "number": 10,
+            "body": "**Lien :** https://github.com/a/b/issues/10",
+            "labels": [{"name": "claimed"}, {"name": "solved"}],
+        },
+    ]
+
+    def fake_gh_get(url, params=None):
+        if url.endswith("/issues"):
+            return board_issues
+        if url.endswith("/repos/a/b/issues/8"):
+            return {"state": "open"}
+        if url.endswith("/repos/a/b/issues/9"):
+            return {"state": "closed"}
+        raise AssertionError(url)
+
+    monkeypatch.setattr(bot, "gh_get", fake_gh_get)
+    patched = []
+    monkeypatch.setattr(bot, "gh_patch", lambda url, payload: patched.append((url, payload)))
+
+    assert bot.reopen_unsettled() == 1
+    assert patched == [(f"{bot.API}/repos/{bot.BOARD_REPO}/issues/4", {"state": "open"})]
 
 
 def test_sync_claimed_marks_solved(bot, monkeypatch):
