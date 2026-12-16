@@ -1,0 +1,40 @@
+# PLAYBOOK — course à la prime (senior, chirurgical, sécurisé)
+
+Objectif : être **le premier** à ouvrir une PR propre sur une prime réelle, puis la faire merger.
+
+## 1. Cadence (automatique)
+- `ticker` : toutes les **10 min** → `bounty-scan` + `auto-merge` + ré-armement.
+- `watchdog` : alerte Discord si aucun scan réussi depuis **25 min**.
+- Réveil Cherry : toutes les **15 min** (timeout 20 min) → rapport + suivi des PR externes.
+
+## 2. Choix de la cible (ordre strict)
+1. Prime **ouverte**, **non assignée**, **0 PR ouverte** liée (vérifier `linked PR` / `Fixes #N`).
+2. Fraîcheur : ≤ 48 h de préférence (le filtre board coupe à 45 jours).
+3. Difficulté `easy` / montant $50–$250 : moins de concurrence que les $2k–$5k.
+4. Prime **réelle** : repo actif, issue d'origine ouverte, pas un miroir de notre board.
+5. Si une PR concurrente existe déjà : ne l'attaquer que si elle est bloquée (changes requested, CI rouge, en retard sur main).
+
+## 3. Résolution (≤ 60 min)
+1. Lire l'issue en entier + le « Proposed Fix » s'il existe.
+2. Lire le code source concerné (fichiers complets, pas des extraits).
+3. Patch **minimal** : même idiome que le code voisin, pas de refactor.
+4. Écrire en **LF** (pas CRLF) — sinon diff de 500 lignes.
+5. Vérifier le diff (`+X −Y`, 1–3 fichiers) avant de pousser.
+
+## 4. PR (via l'UI GitHub, l'API PAT est 403 sur les repos externes)
+- Branche sur le fork `digitopia376-sketch/<repo>`, nom explicite `fix/<sujet>`.
+- Titre court et factuel ; corps : `Fixes #<issue>` + problème + changement + note CI.
+- Cocher « Allow edits by maintainers ».
+- Vérifier que l'issue affiche le lien vers la PR.
+
+## 5. Suivi (réveil 15 min)
+- Nouveau commentaire / review → répondre et appliquer la modif dans l'heure.
+- CI rouge → corriger immédiatement.
+- PR mergée → noter le montant gagné dans la mémoire ECC et le rapport.
+- PR fermée sans merge → passer à la cible suivante (étape 2).
+
+## 6. Sécurité (non négociable)
+- Jamais de secret dans un fichier suivi, un log, un commentaire ou un rapport.
+- Actions épinglées par SHA, permissions minimales, `persist-credentials: false`.
+- Ne jamais merger une PR du board sans commission déclarée ou vérifiée on-chain.
+- Dédup stricte : une prime = une issue board.
