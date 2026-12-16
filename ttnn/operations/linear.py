@@ -29,10 +29,13 @@ def linear(
         # The hardware kernel requires bias in TILE_LAYOUT for fusion
         if bias.layout != ttnn.TILE_LAYOUT:
             # We must pad the bias to tile boundaries (32) before converting to TILE_LAYOUT
-            *batch_dims, width = bias.shape
+            shape = list(bias.shape)
+            width = shape[-1]
             if width % 32 != 0:
                 padded_width = ((width + 31) // 32) * 32
-                bias = ttnn.pad(bias, (len(batch_dims) * [0]) + [padded_width], (len(batch_dims) * [0]) + [0], 0.0)
+                padding = [0] * (len(shape) * 2)
+                padding[-(2 * 1) + 1] = padded_width - width
+                bias = ttnn.pad(bias, padding, 0.0)
             bias = ttnn.to_layout(bias, ttnn.TILE_LAYOUT)
         
         if use_fused_bias:
