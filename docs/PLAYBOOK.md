@@ -3,9 +3,9 @@
 Objectif : être **le premier** à ouvrir une PR propre sur une prime réelle, puis la faire merger.
 
 ## 1. Cadence (automatique)
-- `ticker` : toutes les **10 min** → `bounty-scan` + `auto-merge` + ré-armement.
+- `ticker` : toutes les **5 min** → `bounty-scan` + `auto-merge` + ré-armement.
 - `watchdog` : alerte Telegram si aucun scan réussi depuis **25 min**.
-- Réveil Cherry : toutes les **15 min** (timeout 20 min) → rapport + suivi des PR externes.
+- Réveil Cherry : toutes les **5 min** (fast lane, timeout 15 min) → rapport + suivi des PR externes.
 
 ## 2. Choix de la cible (ordre strict)
 1. Prime **ouverte**, **non assignée**, **0 PR ouverte** liée (vérifier `linked PR` / `Fixes #N`).
@@ -27,7 +27,7 @@ Objectif : être **le premier** à ouvrir une PR propre sur une prime réelle, p
 - Cocher « Allow edits by maintainers ».
 - Vérifier que l'issue affiche le lien vers la PR.
 
-## 5. Suivi (réveil 15 min)
+## 5. Suivi (réveil 5 min)
 - Nouveau commentaire / review → répondre et appliquer la modif dans l'heure.
 - CI rouge → corriger immédiatement.
 - PR mergée → noter le montant gagné dans la mémoire ECC et le rapport.
