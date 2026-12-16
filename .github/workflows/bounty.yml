@@ -1,7 +1,8 @@
 name: bounty-scan
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    # toutes les 30 min, décalé de :00/:30 (heures de pointe GitHub Actions)
+    - cron: "7,37 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
