@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
+import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -176,6 +177,27 @@ def test_reopen_unsettled_reopens_claimed_with_open_source(bot, monkeypatch):
 
     assert bot.reopen_unsettled() == 1
     assert patched == [(f"{bot.API}/repos/{bot.BOARD_REPO}/issues/4", {"state": "open"})]
+
+
+def test_reopen_unsettled_tolere_un_refus_http(bot, monkeypatch):
+    board_issues = [
+        {"number": 4, "body": "**Lien :** https://github.com/a/b/issues/8", "labels": [{"name": "claimed"}]},
+        {"number": 5, "body": "**Lien :** https://github.com/a/b/issues/9", "labels": [{"name": "claimed"}]},
+    ]
+
+    def fake_gh_get(url, params=None):
+        if url.endswith("/issues"):
+            return board_issues
+        return {"state": "open"}
+
+    def fake_gh_patch(url, payload):
+        if url.endswith("/issues/4"):
+            raise requests.HTTPError("403 Forbidden")
+
+    monkeypatch.setattr(bot, "gh_get", fake_gh_get)
+    monkeypatch.setattr(bot, "gh_patch", fake_gh_patch)
+
+    assert bot.reopen_unsettled() == 1
 
 
 def test_sync_claimed_marks_solved(bot, monkeypatch):
