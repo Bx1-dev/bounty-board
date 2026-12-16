@@ -158,3 +158,38 @@ def test_claim_assigns_when_claimed_label_without_assignee(monkeypatch, tmp_path
     assert len(calls) == 1
     assert calls[0][0].endswith("/assignees")
     assert calls[0][1] == {"assignees": ["dev1"]}
+
+
+def test_claim_accepts_leading_space(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, make_event(body=" /claim"))
+    calls = capture_posts(claim)
+
+    claim.main()
+
+    assert any(u.endswith("/labels") and p == {"labels": ["claimed"]} for u, p in calls)
+
+
+def test_bare_claim_comment_on_pr_uses_closes_ref(monkeypatch, tmp_path):
+    event = {
+        "issue": {
+            "number": 25,
+            "title": "Fix #20",
+            "body": "Closes #20\n\n### Summary",
+            "pull_request": {"url": "https://api.github.com/repos/owner/board/pulls/25"},
+        },
+        "comment": {"body": " /claim", "user": {"login": "dev2"}},
+    }
+    claim = load_claim(monkeypatch, tmp_path, event)
+    calls = capture_posts(claim)
+    issue = {
+        "number": 20,
+        "title": "[BOUNTY $925] repo#1 — x",
+        "labels": [{"name": "bounty"}],
+        "assignee": None,
+    }
+    monkeypatch.setattr(claim.requests, "get", lambda url, headers=None, params=None, timeout=None: FakeResp(issue))
+
+    claim.main()
+
+    assert any(u.endswith("/issues/20/assignees") and p == {"assignees": ["dev2"]} for u, p in calls)
+    assert any(u.endswith("/issues/20/labels") and p == {"labels": ["claimed"]} for u, p in calls)

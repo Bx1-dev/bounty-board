@@ -18,6 +18,7 @@ HEADERS = {
     "X-GitHub-Api-Version": "2022-11-28",
 }
 CLAIM_RX = re.compile(r"/claim\s+#?(\d+)", re.I)
+CLOSES_RX = re.compile(r"(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)", re.I)
 
 
 def comment(issue_number, body):
@@ -93,8 +94,9 @@ def main():
         user = EVENT["comment"]["user"]["login"]
         issue = EVENT["issue"]
         if issue.get("pull_request"):
-            # commentaire posté sur une PR : /claim #N dans le commentaire ou dans le corps de la PR
-            match = CLAIM_RX.search(body) or CLAIM_RX.search(issue.get("body") or "")
+            # commentaire posté sur une PR : /claim #N dans le commentaire, le corps de la PR, ou « Closes #N »
+            pr_body = issue.get("body") or ""
+            match = CLAIM_RX.search(body) or CLAIM_RX.search(pr_body) or CLOSES_RX.search(pr_body)
             if not match:
                 return
             issue = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{match.group(1)}")
