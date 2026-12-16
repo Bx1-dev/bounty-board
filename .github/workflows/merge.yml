@@ -6,14 +6,16 @@ on:
     types: [completed]
   workflow_dispatch:
 permissions:
-  contents: write
-  pull-requests: write
-  issues: write
+  contents: read
 jobs:
   merge:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -22,19 +24,6 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
-      - name: Vérifier les permissions du token
-        run: |
-          curl -s -H "Authorization: Bearer $GITHUB_TOKEN" "https://api.github.com/repos/${{ github.repository }}" | python -c "import json,sys; d=json.load(sys.stdin); print('token permissions:', d.get('permissions'))"
-          echo '--- POST commentaire'
-          curl -s -o /tmp/c.json -w "comment:%{http_code}\n" -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/issues/16/comments" -d '{"body":"🔧 diagnostic auto-merge"}'
-          head -c 200 /tmp/c.json; echo
-          CID=$(python -c "import json; print(json.load(open('/tmp/c.json')).get('id',''))")
-          if [ -n "$CID" ]; then curl -s -o /dev/null -w "delete:%{http_code}\n" -X DELETE -H "Authorization: Bearer $GITHUB_TOKEN" "https://api.github.com/repos/${{ github.repository }}/issues/comments/$CID"; fi
-          echo '--- PUT merge (en-têtes)'
-          curl -s -D - -o /tmp/m.json -X PUT -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/pulls/16/merge" -d '{"merge_method":"squash"}' | grep -i -E "^HTTP|x-accepted|x-oauth|x-github" || true
-          head -c 300 /tmp/m.json; echo
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: python merge.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
