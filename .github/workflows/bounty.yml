@@ -4,6 +4,14 @@ on:
     # toutes les 30 min, décalé de :00/:30 (heures de pointe GitHub Actions)
     - cron: "7,37 * * * *"
   workflow_dispatch:
+  # Relance un scan (labels, Discord) après un scan local ou une modif du bot
+  push:
+    branches: [main]
+    paths:
+      - "state/**"
+      - "bot.py"
+      - "config.json"
+      - ".github/workflows/bounty.yml"
 permissions:
   contents: read
 concurrency:
