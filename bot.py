@@ -46,7 +46,7 @@ PAYMENT_RX = re.compile(
 )
 TX_RX = re.compile(r"0x[a-fA-F0-9]{64}")
 CLAIMED_RX = re.compile(r"✅\s*\*\*@([\w-]+)\*\*\s+a réclamé cette prime")
-REMIND_AFTER_HOURS = 24
+REMIND_AFTER_HOURS = 6
 REMIND_EVERY_HOURS = 48
 
 
