@@ -51,7 +51,8 @@ class CDP:
             {"expression": expr, "awaitPromise": await_promise, "returnByValue": True},
         )
         if "exceptionDetails" in r:
-            raise RuntimeError(r["exceptionDetails"].get("text", "js error") + " " + json.dumps(r["exceptionDetails"])[:300])
+            details = r["exceptionDetails"]
+            raise RuntimeError(details.get("text", "js error") + " " + json.dumps(details)[:300])
         return r.get("result", {}).get("value")
 
     def goto(self, url: str, wait: float = 4.0):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# bounty-broker/claim.py — gère /claim sur les issues du board
+# bounty-broker/claim.py — gère /claim sur les issues du board (commentaire ou corps de PR)
 import json
 import os
 import re
@@ -17,6 +17,7 @@ HEADERS = {
     "Accept": "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
 }
+CLAIM_RX = re.compile(r"/claim\s+#?(\d+)", re.I)
 
 
 def comment(issue_number, body):
@@ -28,20 +29,24 @@ def comment(issue_number, body):
     )
 
 
-def main():
-    issue = EVENT["issue"]
-    body = EVENT["comment"]["body"].strip().lower()
-    if not body.startswith("/claim"):
-        return
+def gh_get(url, params=None):
+    response = requests.get(url, headers=HEADERS, params=params, timeout=30)
+    response.raise_for_status()
+    return response.json()
+
+
+def claim_issue(issue, user, source=""):
+    """Assigne la prime à `user`, pose le label claimed et réclame la commission."""
     labels = [label["name"] for label in issue.get("labels", [])]
     if "bounty" not in labels:
         return
+    assignee = (issue.get("assignee") or {}).get("login")
     if "claimed" in labels:
-        assignee = issue.get("assignee") or {}
-        comment(issue["number"], f"⛔ Déjà réclamée par @{assignee.get('login', 'quelqu’un')}.")
+        if assignee and assignee.lower() == user.lower():
+            return  # idempotent : déjà réclamée par ce dev
+        comment(issue["number"], f"⛔ Déjà réclamée par @{assignee or 'quelqu’un'}.")
         return
 
-    user = EVENT["comment"]["user"]["login"]
     requests.post(
         f"{API}/repos/{BOARD_REPO}/issues/{issue['number']}/assignees",
         headers=HEADERS,
@@ -63,12 +68,37 @@ def main():
     network = cfg.get("payment_network", "")
     pay_label = f"Payer la commission ({network})" if network else "Payer la commission"
     message = (
-        f"✅ **@{user}** a réclamé cette prime.\n"
+        f"✅ **@{user}** a réclamé cette prime" + (f" ({source})" if source else "") + ".\n"
         f"Commission courtier : **${commission:g}** ({int(rate * 100)} %).\n"
         + (f"{pay_label} → `{PAYMENT_LINK}`\n" if PAYMENT_LINK else "")
         + "La prime est à toi quand la PR est mergée."
     )
     comment(issue["number"], message)
+
+
+def main():
+    if "comment" in EVENT:
+        body = (EVENT["comment"].get("body") or "").strip()
+        if not body.lower().startswith("/claim"):
+            return
+        user = EVENT["comment"]["user"]["login"]
+        issue = EVENT["issue"]
+        if issue.get("pull_request"):
+            # commentaire posté sur une PR : /claim #N dans le commentaire ou dans le corps de la PR
+            match = CLAIM_RX.search(body) or CLAIM_RX.search(issue.get("body") or "")
+            if not match:
+                return
+            issue = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{match.group(1)}")
+        claim_issue(issue, user)
+        return
+
+    if "pull_request" in EVENT:
+        pr = EVENT["pull_request"]
+        match = CLAIM_RX.search(pr.get("body") or "")
+        if not match:
+            return
+        issue = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{match.group(1)}")
+        claim_issue(issue, pr["user"]["login"], source=f"PR #{pr['number']}")
 
 
 if __name__ == "__main__":
