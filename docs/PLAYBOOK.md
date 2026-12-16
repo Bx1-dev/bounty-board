@@ -6,6 +6,7 @@ Objectif : être **le premier** à ouvrir une PR propre sur une prime réelle, p
 - `ticker` : toutes les **5 min** → `bounty-scan` + `auto-merge` + ré-armement.
 - `watchdog` : alerte Telegram si aucun scan réussi depuis **25 min**.
 - Réveil Cherry : toutes les **5 min** (fast lane, timeout 15 min) → rapport + suivi des PR externes.
+- Veille continue : chaque scan rejoue toutes les requêtes de `config.json`, dont la requête large `"bounty" in:title state:open is:issue` (celle de bounty-radar) → une prime sans label est vue en ≤ 5 min.
 
 ## 2. Choix de la cible (ordre strict)
 1. Prime **ouverte**, **non assignée**, **0 PR ouverte** liée (vérifier `linked PR` / `Fixes #N`).
@@ -47,5 +48,6 @@ Objectif : être **le premier** à ouvrir une PR propre sur une prime réelle, p
    **toutes** les PR liées sont inactives (> 7 j) ou en `changes requested` → ouvrir notre PR
    et ping le mainteneur en commentaire.
 3. **Sources élargies** : requête `org:tenstorrent label:bounty state:open is:issue`
-   (tout le org, pas seulement tt-metal) + labels `bounty`, `💎 Bounty` (Algora), `bounty-available`.
+   (tout le org, pas seulement tt-metal) + labels `bounty`, `💎 Bounty` (Algora), `bounty-available`
+   + titre large `"bounty" in:title state:open is:issue` (reprise de bounty-radar, exécutée à chaque scan).
    Huntr / opire : pas de listing GitHub exploitable aujourd'hui (vérifié le 2026-12-16).

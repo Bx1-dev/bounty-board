@@ -4,7 +4,8 @@
     "label:\"💎 Bounty\" state:open is:issue",
     "label:bounty-available state:open is:issue",
     "org:tenstorrent label:bounty state:open is:issue",
-    "repo:tenstorrent/tt-metal author:jberkowitzTT is:issue state:open \"Bounty\" in:title"
+    "repo:tenstorrent/tt-metal author:jberkowitzTT is:issue state:open \"Bounty\" in:title",
+    "\"bounty\" in:title state:open is:issue"
   ],
   "min_amount": 50,
   "max_age_days": 45,

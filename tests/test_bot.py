@@ -600,3 +600,11 @@ def test_dedupe_board_resolves_listing_from_other_board(bot, monkeypatch):
     assert bot.dedupe_board(seen) == 1
     assert seen["555"]["board"] == 39
     assert [c[1] for c in calls if c[0] == "PATCH"] == [f"{bot.API}/repos/{bot.BOARD_REPO}/issues/43"]
+
+
+def test_config_couvre_les_requetes_radar(bot):
+    """La veille continue doit couvrir les requêtes de bounty-radar (labels + titre large)."""
+    queries = " | ".join(bot.CFG["queries"]).lower()
+    assert "label:bounty" in queries
+    assert "💎 bounty" in queries
+    assert '"bounty" in:title' in queries
