@@ -28,3 +28,9 @@ jobs:
           git diff --cached --quiet || git commit -m "state: $(date -u +%FT%TZ)"
           git pull --rebase origin main
           git push
+      - name: Notify failure
+        if: failure()
+        run: |
+          curl -s -X POST "$DISCORD_WEBHOOK_URL" -H "Content-Type: application/json" -d "{\"content\": \"⚠️ BOUNTY-BROKER — run bounty-scan en échec : ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}"
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
