@@ -193,3 +193,27 @@ def test_bare_claim_comment_on_pr_uses_closes_ref(monkeypatch, tmp_path):
 
     assert any(u.endswith("/issues/20/assignees") and p == {"assignees": ["dev2"]} for u, p in calls)
     assert any(u.endswith("/issues/20/labels") and p == {"labels": ["claimed"]} for u, p in calls)
+
+
+def test_reconcile_processes_pr_comment_claim(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, {"ref": "refs/heads/main"})
+    calls = capture_posts(claim)
+    prs = [{"number": 25, "body": "Closes #20", "user": {"login": "dev2"}}]
+    comments = [{"body": " /claim", "user": {"login": "dev2"}}]
+    issue = {"number": 20, "title": "[BOUNTY $925] repo#1 — x", "labels": [{"name": "bounty"}], "assignee": None}
+
+    def fake_get(url, headers=None, params=None, timeout=None):
+        if url.endswith("/pulls"):
+            return FakeResp(prs)
+        if url.endswith("/issues/25/comments"):
+            return FakeResp(comments)
+        return FakeResp(issue)
+
+    monkeypatch.setattr(claim.requests, "get", fake_get)
+
+    claim.main()
+
+    assert any(u.endswith("/issues/20/labels") and p == {"labels": ["claimed"]} for u, p in calls)
+    comment = [c[1]["body"] for c in calls if c[0].endswith("/issues/20/comments")][0]
+    assert "@dev2" in comment
+    assert "PR #25" in comment
