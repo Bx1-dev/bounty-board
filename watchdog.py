@@ -38,8 +38,8 @@ def last_success_age_minutes():
 def main():
     age = last_success_age_minutes()
     if age is None or age > MAX_AGE_MIN:
-        detail = f"depuis {age:.0f} min" if age is not None else "aucun run réussi trouvé"
-        message = f"⚠️ BOUNTY-BROKER — aucun scan réussi {detail} (seuil {MAX_AGE_MIN} min)."
+        detail = f"in {age:.0f} min" if age is not None else "yet"
+        message = f"BOUNTY-BROKER: no successful scan {detail} (threshold {MAX_AGE_MIN} min)."
         if TELEGRAM_TOKEN and TELEGRAM_CHAT_ID:
             requests.post(
                 f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage",

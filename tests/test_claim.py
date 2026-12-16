@@ -61,7 +61,7 @@ def fake_get(claim, monkeypatch, comments=()):
 
 
 def claim_comment(user, source="PR #16"):
-    return {"body": f"✅ **@{user}** a réclamé cette prime ({source}).\nCommission courtier : **$300** (10 %)."}
+    return {"body": f"✅ **@{user}** claimed this bounty ({source}).\nBroker fee: **$300** (10%)."}
 
 
 def test_claim_assigns_labels_and_comments(monkeypatch, tmp_path):
@@ -112,7 +112,7 @@ def test_claim_already_claimed(monkeypatch, tmp_path):
 
     assert len(calls) == 1
     assert calls[0][0].endswith("/comments")
-    assert "Déjà réclamée" in calls[0][1]["body"]
+    assert "Already claimed" in calls[0][1]["body"]
     assert "@other" in calls[0][1]["body"]
 
 
@@ -193,7 +193,7 @@ def test_claim_claimed_without_assignee_keeps_original_claimant(monkeypatch, tmp
 
     assert any(u.endswith("/assignees") and p == {"assignees": ["dev1"]} for u, p in calls)
     comment = [c[1]["body"] for c in calls if c[0].endswith("/comments")][0]
-    assert "Déjà réclamée par @dev1" in comment
+    assert "Already claimed by @dev1" in comment
 
 
 def test_claim_claimed_with_assignee_uses_original_claimant(monkeypatch, tmp_path):
@@ -207,7 +207,7 @@ def test_claim_claimed_with_assignee_uses_original_claimant(monkeypatch, tmp_pat
 
     assert len(calls) == 1
     assert calls[0][0].endswith("/comments")
-    assert "Déjà réclamée par @dev1" in calls[0][1]["body"]
+    assert "Already claimed by @dev1" in calls[0][1]["body"]
 
 
 def test_reconcile_assignees_fixes_wrong_assignee(monkeypatch, tmp_path):
@@ -236,7 +236,7 @@ def test_reconcile_assignees_fixes_wrong_assignee(monkeypatch, tmp_path):
 
     assert any(u.endswith("/issues/4/assignees") and p == {"assignees": ["dev1"]} for u, p in calls)
     comment = [c[1]["body"] for c in calls if c[0].endswith("/issues/4/comments")][0]
-    assert "Assignation corrigée" in comment
+    assert "Assignee fixed" in comment
     assert "@dev1" in comment
 
 

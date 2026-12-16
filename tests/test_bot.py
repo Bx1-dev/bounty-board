@@ -212,7 +212,7 @@ def test_dedupe_board_closes_duplicate_and_realigns_seen(bot, monkeypatch):
     patched = [c for c in calls if c[0] == "PATCH"]
     assert patched == [("PATCH", f"{bot.API}/repos/{bot.BOARD_REPO}/issues/34", {"state": "closed"})]
     comment = [c[2]["body"] for c in calls if c[0] == "POST"][0]
-    assert "Doublon de #35" in comment
+    assert "Duplicate of #35" in comment
 
 
 def test_reopen_unsettled_reopens_claimed_with_open_source(bot, monkeypatch):
@@ -321,7 +321,7 @@ def test_sync_claimed_marks_solved(bot, monkeypatch):
     assert seen["333"]["commission"] == 80.0
     assert any(c[0] == "PATCH" and c[2] == {"state": "closed"} for c in calls)
     comment = [c[2]["body"] for c in calls if c[0] == "POST" and c[1].endswith("/comments")][0]
-    assert "paiement confirmé" in comment
+    assert "payment confirmed" in comment
 
 
 def test_sync_claimed_flags_missing_payment_evidence(bot, monkeypatch):
@@ -373,7 +373,7 @@ def test_sync_claimed_flags_missing_payment_evidence(bot, monkeypatch):
     assert bot.sync_claimed(seen) == 1
     assert seen["333"]["paid"] is False
     comment = [c[2]["body"] for c in calls if c[0] == "POST" and c[1].endswith("/comments")][0]
-    assert "preuve de paiement non détectée" in comment
+    assert "no payment proof found" in comment
 
 
 def test_sync_claimed_closes_unclaimed_board_issue(bot, monkeypatch):
@@ -427,7 +427,7 @@ def test_sync_claimed_closes_unclaimed_board_issue(bot, monkeypatch):
     assert seen["333"]["solved"] is True
     assert "commission" not in seen["333"]
     comment = [c[2]["body"] for c in calls if c[0] == "POST" and c[1].endswith("/comments")][0]
-    assert "non réclamée" in comment
+    assert "No claim" in comment
     assert any(c[0] == "PATCH" and c[2] == {"state": "closed"} for c in calls)
 
 
@@ -506,7 +506,7 @@ def test_sync_commissions_verifies_onchain_tx(bot, monkeypatch):
     monkeypatch.setattr(bot, "PAYMENT_LINK", addr)
     tx = "0x" + "cd" * 32
     comments = [
-        {"body": "✅ **@dev1** a réclamé cette prime (PR #16).", "created_at": "2026-12-16T00:00:00Z"},
+        {"body": "✅ **@dev1** claimed this bounty (PR #16).", "created_at": "2026-12-16T00:00:00Z"},
         {"body": f"commission envoyée tx {tx}", "created_at": "2026-12-16T01:00:00Z"},
     ]
     monkeypatch.setattr(bot, "gh_get", lambda url, params=None: comments)
@@ -520,7 +520,7 @@ def test_sync_commissions_verifies_onchain_tx(bot, monkeypatch):
     assert entry["commission_status"] == "verified"
     assert entry["commission"] == 300.0
     assert entry["commission_dev"] == "dev1"
-    assert any("vérifiée on-chain" in p["body"] for p in posted)
+    assert any("verified on-chain" in p["body"] for p in posted)
     assert bot.sync_commissions(seen) == 0
 
 
@@ -528,7 +528,7 @@ def test_sync_commissions_reminds_after_24h(bot, monkeypatch):
     addr = "0x9e4b905E81B088C379b08596543B7f9c688f50a0"
     monkeypatch.setattr(bot, "PAYMENT_LINK", addr)
     old = (datetime.now(timezone.utc) - timedelta(hours=30)).isoformat()
-    comments = [{"body": "✅ **@dev1** a réclamé cette prime (PR #16).", "created_at": old}]
+    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16).", "created_at": old}]
     monkeypatch.setattr(bot, "gh_get", lambda url, params=None: comments)
     posted = []
     monkeypatch.setattr(bot, "gh_post", lambda url, payload: posted.append(payload))
@@ -536,7 +536,7 @@ def test_sync_commissions_reminds_after_24h(bot, monkeypatch):
 
     assert bot.sync_commissions(seen) == 1
     assert seen["1"]["commission_status"] == "due"
-    assert "Rappel @dev1" in posted[0]["body"]
+    assert "@dev1 reminder" in posted[0]["body"]
     assert "Binance Pay" in posted[0]["body"]
     assert "747986613" in posted[0]["body"]
     assert bot.sync_commissions(seen) == 0
@@ -545,7 +545,7 @@ def test_sync_commissions_reminds_after_24h(bot, monkeypatch):
 def test_sync_commissions_no_reminder_before_24h(bot, monkeypatch):
     monkeypatch.setattr(bot, "PAYMENT_LINK", "0xabc")
     recent = datetime.now(timezone.utc).isoformat()
-    comments = [{"body": "✅ **@dev1** a réclamé cette prime (PR #16).", "created_at": recent}]
+    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16).", "created_at": recent}]
     monkeypatch.setattr(bot, "gh_get", lambda url, params=None: comments)
     posted = []
     monkeypatch.setattr(bot, "gh_post", lambda url, payload: posted.append(payload))

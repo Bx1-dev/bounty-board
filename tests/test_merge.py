@@ -34,7 +34,7 @@ def test_merge_merges_claimant_green_pr(monkeypatch, tmp_path):
         "head": {"sha": "abc"},
     }
     issue = {"number": 4, "state": "open", "labels": [{"name": "claimed"}], "assignee": None}
-    comments = [{"body": "✅ **@dev1** a réclamé cette prime (PR #16)."}]
+    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16)."}]
     runs = {
         "workflow_runs": [
             {"name": "tests", "head_sha": "abc", "conclusion": "success", "created_at": "2026-12-16T00:00:00Z"}
@@ -64,14 +64,14 @@ def test_merge_merges_claimant_green_pr(monkeypatch, tmp_path):
     assert posts[0][1]["variables"] == {"id": "PR_16"}
     assert patches[0][0].endswith("/issues/4")
     assert patches[0][1]["state"] == "closed"
-    assert any("mergée" in p["body"] for _, p in posts[1:])
+    assert any("merged" in p["body"] for _, p in posts[1:])
 
 
 def test_merge_skips_non_claimant(monkeypatch):
     merge = load_merge(monkeypatch)
     pr = {"number": 32, "draft": False, "user": {"login": "dev2"}, "body": "Fixes #4", "head": {"sha": "abc"}}
     issue = {"number": 4, "state": "open", "labels": [{"name": "claimed"}], "assignee": None}
-    comments = [{"body": "✅ **@dev1** a réclamé cette prime (PR #16)."}]
+    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16)."}]
 
     def fake_get(url, params=None):
         if url.endswith("/pulls"):
@@ -95,7 +95,7 @@ def test_merge_skips_red_or_draft(monkeypatch):
     merge = load_merge(monkeypatch)
     pr = {"number": 16, "draft": False, "user": {"login": "dev1"}, "body": "Closes #4", "head": {"sha": "abc"}}
     issue = {"number": 4, "state": "open", "labels": [{"name": "claimed"}], "assignee": None}
-    comments = [{"body": "✅ **@dev1** a réclamé cette prime (PR #16)."}]
+    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16)."}]
     runs = {"workflow_runs": [{"name": "tests", "head_sha": "abc", "conclusion": "failure"}]}
 
     def fake_get(url, params=None):
@@ -134,7 +134,7 @@ def test_merge_waits_for_commission_and_reminds_once(monkeypatch, tmp_path):
         "head": {"sha": "abc"},
     }
     issue = {"number": 4, "state": "open", "labels": [{"name": "claimed"}], "assignee": None}
-    comments = [{"body": "✅ **@dev1** a réclamé cette prime (PR #16)."}]
+    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16)."}]
     runs = {"workflow_runs": [{"name": "tests", "head_sha": "abc", "conclusion": "success", "created_at": "x"}]}
 
     def fake_get(url, params=None):
@@ -155,7 +155,7 @@ def test_merge_waits_for_commission_and_reminds_once(monkeypatch, tmp_path):
     monkeypatch.setattr(merge.gh, "post_json", lambda url, headers, payload: posts.append((url, payload)) or Resp())
 
     assert merge.main() == []
-    assert len(posts) == 1 and "Commission courtier" in posts[0][1]["body"]
+    assert len(posts) == 1 and "Broker fee" in posts[0][1]["body"]
     assert "0xabc" in posts[0][1]["body"]
     assert "Binance Pay" in posts[0][1]["body"]
     assert "747986613" in posts[0][1]["body"]
@@ -181,7 +181,7 @@ def test_merge_merges_when_commission_declared(monkeypatch, tmp_path):
         "head": {"sha": "abc"},
     }
     issue = {"number": 4, "state": "open", "labels": [{"name": "claimed"}], "assignee": None}
-    comments = [{"body": "✅ **@dev1** a réclamé cette prime (PR #16)."}]
+    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16)."}]
     runs = {"workflow_runs": [{"name": "tests", "head_sha": "abc", "conclusion": "success", "created_at": "x"}]}
 
     def fake_get(url, params=None):

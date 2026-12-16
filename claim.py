@@ -21,7 +21,7 @@ HEADERS = {
 }
 CLAIM_RX = re.compile(r"/claim\s+#?(\d+)", re.I)
 CLOSES_RX = re.compile(r"(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)", re.I)
-CLAIMED_RX = re.compile(r"✅\s*\*\*@([\w-]+)\*\*\s+a réclamé cette prime")
+CLAIMED_RX = re.compile(r"✅\s*\*\*@([\w-]+)\*\*\s+(?:a réclamé cette prime|claimed this bounty)")
 
 
 def comment(issue_number, body):
@@ -79,7 +79,7 @@ def claim_issue(issue, user, source=""):
             return
         if not assignee:
             assign(issue["number"], owner)
-        comment(issue["number"], f"⛔ Déjà réclamée par @{owner}.")
+        comment(issue["number"], f"Already claimed by @{owner}.")
         return
 
     assign(issue["number"], user)
@@ -95,14 +95,14 @@ def claim_issue(issue, user, source=""):
     amount = float(match.group(1)) if match else 0.0
     commission = round(amount * rate, 2)
     network = cfg.get("payment_network", "")
-    pay_label = f"Payer la commission ({network})" if network else "Payer la commission"
+    pay_label = f"Pay the fee ({network})" if network else "Pay the fee"
     binance_id = cfg.get("binance_pay_id", "")
     message = (
-        f"✅ **@{user}** a réclamé cette prime" + (f" ({source})" if source else "") + ".\n"
-        f"Commission courtier : **${commission:g}** ({int(rate * 100)} %).\n"
-        + (f"{pay_label} → `{PAYMENT_LINK}`\n" if PAYMENT_LINK else "")
-        + (f"ou Binance Pay ID → `{binance_id}`\n" if binance_id else "")
-        + "La prime est à toi quand la PR est mergée."
+        f"✅ **@{user}** claimed this bounty" + (f" ({source})" if source else "") + ".\n"
+        f"Broker fee: **${commission:g}** ({int(rate * 100)}%).\n"
+        + (f"{pay_label}: `{PAYMENT_LINK}`\n" if PAYMENT_LINK else "")
+        + (f"Or Binance Pay ID: `{binance_id}`\n" if binance_id else "")
+        + "The bounty is yours once the PR is merged."
     )
     comment(issue["number"], message)
 
@@ -126,14 +126,13 @@ def reconcile_assignees():
         updated = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{issue['number']}")
         new_assignee = (updated.get("assignee") or {}).get("login")
         if new_assignee and new_assignee.lower() == owner.lower():
-            if assignee and not has_comment(issue["number"], "Assignation corrigée"):
-                comment(issue["number"], f"♻️ Assignation corrigée : @{owner} (premier réclamant).")
-        elif not has_comment(issue["number"], "premier réclamant"):
+            if assignee and not has_comment(issue["number"], "Assignee fixed"):
+                comment(issue["number"], f"Assignee fixed: @{owner} (first claimant).")
+        elif not has_comment(issue["number"], "first claimant"):
             comment(
                 issue["number"],
-                f"⚠️ @{owner} est le premier réclamant de cette prime mais n'est pas encore "
-                "assignable (invitation en attente) — assignation corrigée dès qu'il aura "
-                "accepté l'invitation ou commenté l'issue.",
+                f"@{owner} claimed this bounty first but cannot be assigned yet (invite pending). "
+                "The assignee will be fixed once they accept the invite or comment on the issue.",
             )
 
 
