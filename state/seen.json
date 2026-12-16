@@ -41,7 +41,8 @@
     "commission": 300.0,
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
-    "commission_due_at": "2026-12-16T00:58:51Z"
+    "commission_due_at": "2026-12-16T00:58:51Z",
+    "reminded_at": "2026-12-16T16:22:46.882882+00:00"
   },
   "6916373218": {
     "board": 5,
@@ -67,7 +68,8 @@
     "commission": 300.0,
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
-    "commission_due_at": "2026-12-16T00:59:31Z"
+    "commission_due_at": "2026-12-16T00:59:31Z",
+    "reminded_at": "2026-12-16T16:22:46.882882+00:00"
   },
   "7043549884": {
     "board": 19,
@@ -93,7 +95,8 @@
     "commission": 92.5,
     "commission_dev": "bhandarimanish1-art",
     "commission_status": "due",
-    "commission_due_at": "2026-12-16T09:12:10Z"
+    "commission_due_at": "2026-12-16T09:12:10Z",
+    "reminded_at": "2026-12-16T16:22:46.882882+00:00"
   },
   "7043549668": {
     "board": 21,
@@ -133,7 +136,8 @@
     "commission": 300.0,
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
-    "commission_due_at": "2026-12-16T08:15:33Z"
+    "commission_due_at": "2026-12-16T08:15:33Z",
+    "reminded_at": "2026-12-16T16:22:46.882882+00:00"
   },
   "7056034309": {
     "board": 35,
