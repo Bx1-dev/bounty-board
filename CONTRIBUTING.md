@@ -1,20 +1,20 @@
-# Contribuer à BOUNTY-BROKER
+# Contributing to BOUNTY-BROKER
 
-## Réclamer une prime
+## Claim a bounty
 
-1. Choisis une issue du board avec le label `bounty` (et pas encore `claimed`).
-2. Commente `/claim` sur l'issue — ou ouvre une PR dont le corps contient `/claim #<numéro>` (et `Closes #<numéro>`).
-3. Le bot répond avec le montant de la commission (10 %) et l'adresse de paiement (USDT BEP20).
+1. Pick an issue on the board with the `bounty` label that is not `claimed` yet.
+2. Comment `/claim` on the issue, or open a pull request whose body contains `/claim #<number>` and `Closes #<number>`.
+3. The bot replies with the broker fee (10%) and the payment details (USDT BEP20 address and Binance Pay ID).
 
-Une seule prime par réclamant à la fois : le **premier réclamant** reste propriétaire de la prime.
+One bounty per claimant at a time: the first claimant keeps ownership of the bounty.
 
-## Ouvrir une PR
+## Open a pull request
 
-- Le corps de la PR doit contenir `Closes #<numéro>` (ferme l'issue au merge) et `/claim #<numéro>`.
-- La PR doit être **mergeable clean** et les tests CI (`tests`) **verts**.
-- Le bot fusionne automatiquement la PR du réclamant dès que ces conditions sont réunies.
+- The pull request body must contain `Closes #<number>` (closes the issue on merge) and `/claim #<number>`.
+- The pull request must be mergeable clean and the `tests` workflow must be green.
+- The bot merges the claimant's pull request automatically once both conditions are met.
 
-## Qualité
+## Quality
 
 ```bash
 pip install -r requirements.txt -r requirements-dev.txt
@@ -22,11 +22,11 @@ ruff check .
 python -m pytest -q tests/test_bot.py tests/test_claim.py tests/test_merge.py tests/test_watchdog.py
 ```
 
-- Lint : `ruff` (config `ruff.toml`), bloquant en CI.
-- Tests : pytest — les tests du board uniquement (les tests des dépôts sources peuvent nécessiter torch/ttnn).
+- Lint: `ruff` (configuration in `ruff.toml`), blocking in CI.
+- Tests: pytest, board tests only (tests of the source repositories may need torch or ttnn).
 
-## Paiement de la commission
+## Pay the broker fee
 
-- 10 % de la prime, en **USDT BEP20** (adresse fournie par le bot dans le commentaire `/claim`).
-- Poste le hash de la transaction (`0x…`, 64 caractères hex) en commentaire sur l'issue du board : le bot vérifie le paiement on-chain (BSC) et marque la commission `verified`.
-- Sans paiement sous 24 h, le bot poste un rappel.
+- 10% of the bounty, in USDT BEP20 (address in the bot reply to `/claim`) or through Binance Pay (Pay ID in the same reply).
+- Post the transaction hash (`0x...`, 64 hex characters) as a comment on the board issue: the bot checks the transfer on-chain (BSC) and marks the fee `verified`.
+- Without payment after 6 hours, the bot posts a reminder, then every 48 hours.
