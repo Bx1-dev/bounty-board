@@ -4,7 +4,7 @@ Objectif : être **le premier** à ouvrir une PR propre sur une prime réelle, p
 
 ## 1. Cadence (automatique)
 - `ticker` : toutes les **10 min** → `bounty-scan` + `auto-merge` + ré-armement.
-- `watchdog` : alerte Discord si aucun scan réussi depuis **25 min**.
+- `watchdog` : alerte Telegram si aucun scan réussi depuis **25 min**.
 - Réveil Cherry : toutes les **15 min** (timeout 20 min) → rapport + suivi des PR externes.
 
 ## 2. Choix de la cible (ordre strict)

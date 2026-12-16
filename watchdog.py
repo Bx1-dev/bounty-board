@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Watchdog : alerte Discord si aucun run bounty-scan réussi depuis plus de 25 min."""
+"""Watchdog : alerte Telegram si aucun run bounty-scan réussi depuis plus de 25 min."""
 
 import os
 from datetime import datetime, timezone
@@ -11,7 +11,8 @@ import gh
 API = "https://api.github.com"
 TOKEN = os.environ["GITHUB_TOKEN"]
 BOARD_REPO = os.environ["BOARD_REPO"]
-DISCORD = os.environ.get("DISCORD_WEBHOOK_URL", "")
+TELEGRAM_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 HEADERS = {
     "Authorization": f"Bearer {TOKEN}",
     "Accept": "application/vnd.github+json",
@@ -39,8 +40,12 @@ def main():
     if age is None or age > MAX_AGE_MIN:
         detail = f"depuis {age:.0f} min" if age is not None else "aucun run réussi trouvé"
         message = f"⚠️ BOUNTY-BROKER — aucun scan réussi {detail} (seuil {MAX_AGE_MIN} min)."
-        if DISCORD:
-            requests.post(DISCORD, json={"content": message}, timeout=30)
+        if TELEGRAM_TOKEN and TELEGRAM_CHAT_ID:
+            requests.post(
+                f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage",
+                json={"chat_id": TELEGRAM_CHAT_ID, "text": message, "disable_web_page_preview": True},
+                timeout=30,
+            )
         print(f"watchdog: ALERTE — {message}")
         return True
     print(f"watchdog: ok — dernier scan réussi il y a {age:.0f} min")

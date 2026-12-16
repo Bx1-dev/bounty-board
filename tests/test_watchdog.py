@@ -33,8 +33,9 @@ def test_watchdog_ok_when_recent(monkeypatch):
 def test_watchdog_alerts_when_stale(monkeypatch):
     wd = load_watchdog(monkeypatch)
     monkeypatch.setattr(wd, "gh", type("G", (), {"get_json": staticmethod(lambda *a, **k: _runs(90))})())
-    monkeypatch.setattr(wd, "DISCORD", "https://discord.example/webhook")
+    monkeypatch.setattr(wd, "TELEGRAM_TOKEN", "123:abc")
+    monkeypatch.setattr(wd, "TELEGRAM_CHAT_ID", "42")
     posted = []
     monkeypatch.setattr(wd.requests, "post", lambda url, json=None, timeout=None: posted.append(json))
     assert wd.main() is True
-    assert "aucun scan réussi" in posted[0]["content"]
+    assert "aucun scan réussi" in posted[0]["text"]
