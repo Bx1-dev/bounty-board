@@ -6,7 +6,7 @@ Courtier de primes open-source automatisé : scanne GitHub, score les primes, pu
 
 1. **Scan** (`bot.py`) — recherche les issues ouvertes avec les labels `bounty`, `💎 Bounty`, `bounty-available`, filtre par niche (`languages`) et montant (`min_amount`), score `montant / (1 + concurrence) × fraîcheur`.
 2. **Publication** — crée une issue sur le board `digitopia376-sketch/bounty-board` (labels `bounty`, `lang:<x>`, `open`) et poste sur Discord (webhook).
-3. **Réclamation** (`claim.py`) — sur commentaire `/claim` (espaces en tête tolérés) **ou depuis le corps d'une PR** (`/claim #N`, événement `pull_request_target`) : assigne le dev, pose le label `claimed`, poste le montant de la commission et l'adresse de paiement crypto (USDT BEP20). Un `/claim` nu en commentaire de PR retombe sur la référence `Closes #N` du corps. Mode **reconcile** (push sur `claim.py`/`claim.yml` + `workflow_dispatch`) : rattrape les `/claim` manqués (corps de PR ou commentaires de PR), idempotent.
+3. **Réclamation** (`claim.py`) — sur commentaire `/claim` (espaces en tête tolérés) **ou depuis le corps d'une PR** (`/claim #N`, événement `pull_request_target`) : assigne le dev, pose le label `claimed`, poste le montant de la commission et l'adresse de paiement crypto (USDT BEP20). Un `/claim` nu en commentaire de PR retombe sur la référence `Closes #N` du corps. Premier réclamant = propriétaire : un `/claim` ultérieur ne vole jamais une prime déjà réclamée (le bot retrouve le premier réclamant dans ses commentaires). Mode **reconcile** (push sur `claim.py`/`claim.yml` + `workflow_dispatch`) : rattrape les `/claim` manqués (corps de PR ou commentaires de PR) et répare les assignations manquantes ou erronées, idempotent.
 4. **Règlement** (`sync_claimed` dans `bot.py`) — quand l'issue d'origine est fermée : vérifie la **preuve de paiement** dans les commentaires de l'issue source (`paid`, `tx`, `0x…`, `✅`…), label `solved`, clôture, commission due (ou alerte « preuve non détectée »).
 5. **Dédup** — `state/seen.json` (id d'issue source → n° du board), `state/repos.json` (cache langage).
 
@@ -28,7 +28,7 @@ Courtier de primes open-source automatisé : scanne GitHub, score les primes, pu
 ## Qualité & monitoring
 
 - **Lint** : `ruff check .` (config `ruff.toml`) — bloquant en CI.
-- **Tests** : `python -m pytest -q` — 18 tests (scan, scoring, dédup, `/claim` commentaire + PR, reconcile, preuve de paiement).
+- **Tests** : `python -m pytest -q` — 22 tests (scan, scoring, dédup, `/claim` commentaire + PR, premier réclamant, reconcile, preuve de paiement).
 - **Alerte échec** : chaque workflow (`bounty-scan`, `bounty-claim`, `tests`) poste sur Discord en cas d'échec.
 - **Sécurité** : actions épinglées par SHA, permissions minimales, `persist-credentials: false`, timeouts, concurrency, SHA pinning obligatoire, push protection.
 - **Politique Actions** : `pull_request_target` est bloqué par défaut sur les dépôts publics → politique `Allow pull_request_target (bounty-claim)` (Settings → Actions → Policies) autorisant les 36 événements.

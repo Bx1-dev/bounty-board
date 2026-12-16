@@ -311,6 +311,8 @@ def test_reconcile_processes_pr_comment_claim(monkeypatch, tmp_path):
     def fake_get(url, headers=None, params=None, timeout=None):
         if url.endswith("/pulls"):
             return FakeResp(prs)
+        if url.endswith("/issues"):
+            return FakeResp([])
         if url.endswith("/issues/25/comments"):
             return FakeResp(comments)
         return FakeResp(issue)
