@@ -44,7 +44,16 @@ def claim_issue(issue, user, source=""):
     if "claimed" in labels:
         if assignee and assignee.lower() == user.lower():
             return  # idempotent : déjà réclamée par ce dev
-        comment(issue["number"], f"⛔ Déjà réclamée par @{assignee or 'quelqu’un'}.")
+        if not assignee:
+            # label claimed sans assigné (ex. claim via PR) → on assigne le réclamant
+            requests.post(
+                f"{API}/repos/{BOARD_REPO}/issues/{issue['number']}/assignees",
+                headers=HEADERS,
+                json={"assignees": [user]},
+                timeout=30,
+            )
+            return
+        comment(issue["number"], f"⛔ Déjà réclamée par @{assignee}.")
         return
 
     requests.post(
