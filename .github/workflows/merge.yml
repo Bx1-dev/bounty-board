@@ -28,6 +28,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BOARD_REPO: ${{ github.repository }}
+          PAYMENT_LINK: ${{ secrets.PAYMENT_LINK }}
       - name: Notify failure
         if: failure()
         run: |

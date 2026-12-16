@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Auto-merge des PR du board : PR du réclamant, tests verts, mergeable clean, non-draft."""
 
+import json
 import os
 import re
 import time
+from pathlib import Path
 
 import requests
 
@@ -12,6 +14,8 @@ import gh
 API = "https://api.github.com"
 TOKEN = os.environ["GITHUB_TOKEN"]
 BOARD_REPO = os.environ["BOARD_REPO"]
+PAYMENT_LINK = os.environ.get("PAYMENT_LINK", "")
+SEEN_FILE = Path("state/seen.json")
 HEADERS = {
     "Authorization": f"Bearer {TOKEN}",
     "Accept": "application/vnd.github+json",
@@ -20,6 +24,7 @@ HEADERS = {
 CLAIM_RX = re.compile(r"/claim\s+#?(\d+)", re.I)
 CLOSES_RX = re.compile(r"(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)", re.I)
 CLAIMED_RX = re.compile(r"✅\s*\*\*@([\w-]+)\*\*\s+a réclamé cette prime")
+COMMISSION_RX = re.compile(r"💸 Commission courtier")
 MERGE_MUTATION = (
     "mutation($id: ID!) { mergePullRequest(input: {pullRequestId: $id, mergeMethod: SQUASH}) "
     "{ pullRequest { merged } } }"
@@ -63,6 +68,33 @@ def mergeable(pr_number):
     return state
 
 
+def commission_entry(number):
+    """Entrée state/seen.json de l'issue du board (None si inconnue)."""
+    try:
+        seen = json.loads(SEEN_FILE.read_text())
+    except (OSError, ValueError):
+        return None
+    for entry in seen.values():
+        if entry.get("board") == number:
+            return entry
+    return None
+
+
+def remind_commission(number, entry):
+    """Verrou de merge : demande la commission (10 %) une seule fois sur l'issue."""
+    comments = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{number}/comments", {"per_page": 100})
+    if any(COMMISSION_RX.search(item.get("body") or "") for item in comments):
+        return
+    commission = entry.get("commission") or 0
+    dev = entry.get("commission_dev") or ""
+    body = (
+        f"💸 Commission courtier de **${commission:g}** à régler pour valider le merge : "
+        f"envoyez {commission:g} USDT (BEP20) à `{PAYMENT_LINK}` puis commentez le hash de la transaction (0x…). "
+        f"Le merge sera automatique dès vérification on-chain. @{dev}"
+    )
+    gh.post_json(f"{API}/repos/{BOARD_REPO}/issues/{number}/comments", HEADERS, {"body": body})
+
+
 def merge_pr(node_id):
     """Merge squash via GraphQL (l'API REST renvoie 403 « Resource not accessible by integration »)."""
     response = gh.post_json(f"{API}/graphql", HEADERS, {"query": MERGE_MUTATION, "variables": {"id": node_id}})
@@ -98,6 +130,10 @@ def main():
         if mergeable(pr["number"]) != "clean":
             continue
         if not tests_green(pr["head"]["sha"]):
+            continue
+        entry = commission_entry(number)
+        if entry and entry.get("commission_status") not in ("declared", "verified"):
+            remind_commission(number, entry)
             continue
         try:
             ok = merge_pr(pr["node_id"])
