@@ -1,63 +1,66 @@
 # BOUNTY-BROKER
 
-Courtier de primes open-source automatisé : scanne GitHub, score les primes, publie les meilleures sur le board et sur Telegram, gère les `/claim` et réclame une commission de 10 %.
+[![tests](https://github.com/digitopia376-sketch/bounty-board/actions/workflows/tests.yml/badge.svg)](https://github.com/digitopia376-sketch/bounty-board/actions/workflows/tests.yml)
+[![bounty-scan](https://github.com/digitopia376-sketch/bounty-board/actions/workflows/bounty.yml/badge.svg)](https://github.com/digitopia376-sketch/bounty-board/actions/workflows/bounty.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Fonctionnement
+Automated open-source bounty board. It scans GitHub for fresh bounties in Python, Rust, Go, TypeScript and JavaScript, scores them, publishes the best ones as issues on this board, handles `/claim` comments and pull requests, and tracks the 10% broker fee until it is paid. Everything runs on GitHub Actions, no server.
 
-1. **Scan** (`bot.py`) — recherche les issues ouvertes avec les labels `bounty`, `💎 Bounty`, `bounty-available`, filtre par niche (`languages`) et montant (`min_amount`), score `montant / (1 + concurrence) × fraîcheur`.
-2. **Publication** — crée une issue sur le board `digitopia376-sketch/bounty-board` (labels `bounty`, `lang:<x>`, `open`) et poste sur Telegram (Bot API `sendMessage`).
-3. **Réclamation** (`claim.py`) — sur commentaire `/claim` (espaces en tête tolérés) **ou depuis le corps d'une PR** (`/claim #N`, événement `pull_request_target`) : assigne le dev, pose le label `claimed`, poste le montant de la commission et l'adresse de paiement crypto (USDT BEP20). Un `/claim` nu en commentaire de PR retombe sur la référence `Closes #N` du corps. Premier réclamant = propriétaire : un `/claim` ultérieur ne vole jamais une prime déjà réclamée (le bot retrouve le premier réclamant dans ses commentaires). Mode **reconcile** (push sur `claim.py`/`claim.yml` + `workflow_dispatch`) : rattrape les `/claim` manqués (corps de PR ou commentaires de PR) et répare les assignations manquantes ou erronées, idempotent.
-4. **Règlement** (`sync_claimed` dans `bot.py`) — quand l'issue d'origine est fermée : vérifie la **preuve de paiement** dans les commentaires de l'issue source (`paid`, `tx`, `0x…`, `✅`…), label `solved`, clôture, commission due (ou alerte « preuve non détectée »).
-5. **Commission** (`sync_commissions` dans `bot.py`) — suit la commission courtier : `due` → `declared` (tx postée en commentaire) → `verified` (transfert USDT BEP20 vérifié on-chain via JSON-RPC BSC, sans clé) ; rappel automatique à J+1 puis toutes les 48 h tant que la commission est due.
-6. **Auto-merge** (`merge.py`) — fusionne la PR du réclamant dès qu'elle est non-draft, `mergeable clean`, avec les tests `tests` verts **et la commission réglée** (déclarée par tx ou vérifiée on-chain ; sinon commentaire « 💸 Commission courtier » et merge en attente) ; commente l'issue (« PR mergée — solution acceptée »).
-7. **Watchdog** (`watchdog.py`, dans `ticker`) — alerte Telegram si aucun run `bounty-scan` réussi depuis plus de 25 min.
-8. **Dédup** — `state/seen.json` (id d'issue source → n° du board), `state/repos.json` (cache langage).
+## How it works
 
-## Fichiers
+1. **Scan** (`bot.py`): searches open issues with the labels `bounty`, `💎 Bounty`, `bounty-available` and the extra queries in `config.json` (for example `org:tenstorrent label:bounty`). Filters by niche (`languages`), minimum amount (`min_amount`) and age (`max_age_days`), then scores `amount / (1 + competitors) × freshness × trust`.
+2. **Publish**: opens an issue on this board (labels `bounty`, `lang:<x>`, `open`) and posts it to Telegram.
+3. **Claim** (`claim.py`): on a `/claim` comment, or from a pull request body (`/claim #N`, event `pull_request_target`), assigns the developer, adds the `claimed` label and replies with the 10% fee and the payment details (USDT BEP20 address and Binance Pay ID). The first claimant owns the bounty. A reconcile mode (push or `workflow_dispatch`) catches missed claims and fixes wrong assignees.
+4. **Settlement** (`sync_claimed` in `bot.py`): when the source issue is closed, checks the payment proof in its comments, adds `solved`, closes the board issue and marks the fee due.
+5. **Fee tracking** (`sync_commissions` in `bot.py`): `due` → `declared` (transaction hash posted in a comment) → `verified` (USDT BEP20 transfer checked on-chain through BSC JSON-RPC, no API key). Reminder after 6 hours, then every 48 hours while the fee is due.
+6. **Auto-merge** (`merge.py`): merges the claimant's pull request once it is non-draft, mergeable clean, with the `tests` workflow green and the fee settled. Comments on the board issue after the merge.
+7. **Watchdog** (`watchdog.py`, run by `ticker`): Telegram alert when no `bounty-scan` run has succeeded for 25 minutes.
+8. **Dedupe**: `state/seen.json` (source issue id to board issue number) and `state/repos.json` (language cache).
 
-| Fichier | Rôle |
+## Files
+
+| File | Role |
 |---|---|
-| `bot.py` | scan, scoring, publication board + Telegram, réparation des labels, sync des primes réglées, suivi des commissions |
-| `claim.py` | traitement des `/claim` |
-| `merge.py` | auto-merge des PR du réclamant (tests verts + mergeable clean) |
-| `watchdog.py` | alerte Telegram si aucun scan réussi depuis 25 min |
-| `gh.py` | client HTTP partagé (retry/backoff sur 429/5xx, logging) |
-| `solve.py` | brouillon de patch via GitHub Models (gratuit) |
-| `CONTRIBUTING.md` | guide contributeur (réclamer, PR, commission) |
-| `config.json` | queries, `min_amount`, `languages`, `commission_rate`, `payment_network`, `board_url` |
-| `state/` | état persistant commité par le workflow |
-| `.github/workflows/bounty.yml` | `bounty-scan` : cron `7,37 * * * *` + `workflow_dispatch` + push (`state/**`, `bot.py`, `config.json`) |
-| `.github/workflows/ticker.yml` | `ticker` : horloge de secours auto-entretenue (sleep 5 min → `workflow_dispatch` de `bounty-scan` + ré-armement) — le scheduler GitHub `schedule` ne déclenche rien sur ce dépôt (0 run constaté le 2026-12-16) |
-| `.github/workflows/claim.yml` | `bounty-claim` : `issue_comment` `/claim` + `pull_request_target` (corps de PR) + push (reconcile) + dispatch |
-| `.github/workflows/tests.yml` | `tests` : lint `ruff` + `pytest` (push main, PR, dispatch) |
-| `.github/workflows/merge.yml` | `auto-merge` : `workflow_run` (tests) + dispatch → `merge.py` |
-| `.github/workflows/ticker.yml` | `ticker` : watchdog + sleep 5 min → dispatch `bounty-scan` + `auto-merge` + ré-armement |
-| `tests/` | tests pytest (bot, claim, merge, watchdog) |
-| `ruff.toml` | configuration du lint |
+| `bot.py` | scan, scoring, board and Telegram publishing, label repair, settlement sync, fee tracking |
+| `claim.py` | `/claim` handling (comments and pull request bodies) |
+| `merge.py` | auto-merge of the claimant's pull request |
+| `watchdog.py` | Telegram alert when no scan succeeded for 25 minutes |
+| `gh.py` | shared HTTP client (retry and backoff on 429/5xx, logging) |
+| `solve.py` | patch draft through GitHub Models (free tier) |
+| `CONTRIBUTING.md` | contributor guide (claim, pull request, fee) |
+| `config.json` | queries, `min_amount`, `languages`, `commission_rate`, `payment_network`, `binance_pay_id`, `board_url` |
+| `state/` | persistent state committed by the workflow |
+| `.github/workflows/bounty.yml` | `bounty-scan`: cron `7,37 * * * *`, `workflow_dispatch`, push on `state/**`, `bot.py`, `config.json` |
+| `.github/workflows/claim.yml` | `bounty-claim`: `issue_comment`, `pull_request_target`, push on `claim.py`, dispatch |
+| `.github/workflows/merge.yml` | `auto-merge`: `workflow_run` on `tests`, dispatch |
+| `.github/workflows/tests.yml` | `tests`: `ruff` lint and `pytest` on push to main, pull requests and dispatch |
+| `.github/workflows/ticker.yml` | `ticker`: watchdog, 5 minute sleep, dispatch of `bounty-scan` and `auto-merge`, then re-arms itself |
+| `tests/` | pytest suite (bot, claim, merge, watchdog) |
+| `ruff.toml` | lint configuration |
 
-## Qualité & monitoring
+## Quality and monitoring
 
-- **Lint** : `ruff check .` (config `ruff.toml`) — bloquant en CI.
-- **Tests** : `python -m pytest -q tests/test_bot.py tests/test_claim.py tests/test_merge.py tests/test_watchdog.py` — 41 tests (scan, scoring, filtre fraîcheur, dédup, `/claim` commentaire + PR, premier réclamant, reconcile, preuve de paiement, commissions on-chain, auto-merge, watchdog).
-- **Alerte échec** : chaque workflow (`bounty-scan`, `bounty-claim`, `tests`, `auto-merge`) poste sur Telegram en cas d'échec.
-- **Watchdog** : `ticker` vérifie toutes les 5 min que le dernier `bounty-scan` réussi a moins de 25 min.
-- **Sécurité** : actions épinglées par SHA, permissions minimales, `persist-credentials: false`, timeouts, concurrency, SHA pinning obligatoire, push protection.
-- **Politique Actions** : `pull_request_target` est bloqué par défaut sur les dépôts publics → politique `Allow pull_request_target (bounty-claim)` (Settings → Actions → Policies) autorisant les 36 événements.
-- **Approbation fork PR** : `first-time contributors` (les PR des contributeurs déjà fusionnés tournent sans approbation).
+- **Lint**: `ruff check .` (configuration in `ruff.toml`), blocking in CI.
+- **Tests**: `python -m pytest -q tests/test_bot.py tests/test_claim.py tests/test_merge.py tests/test_watchdog.py`, 42 tests covering scan, scoring, freshness filter, dedupe, `/claim` from comments and pull requests, first claimant, reconcile, payment proof, on-chain fee verification, auto-merge and watchdog.
+- **Failure alerts**: each workflow (`bounty-scan`, `bounty-claim`, `tests`, `auto-merge`) posts to Telegram when a run fails.
+- **Watchdog**: `ticker` checks every 5 minutes that the last successful `bounty-scan` run is less than 25 minutes old.
+- **Security**: actions pinned to full commit SHAs, minimal permissions per job, `persist-credentials: false`, timeouts, concurrency groups, required SHA pinning, secret scanning, push protection, Dependabot alerts and security updates, CodeQL default setup, private vulnerability reporting.
+- **Actions policy**: `pull_request_target` is blocked by default on public repositories, so the policy `Allow pull_request_target (bounty-claim)` (Settings, Actions, Policies) allows the 36 events used by the claim workflow.
+- **Fork approval**: first-time contributors need approval; contributors with a merged pull request run without it.
 
-## Secrets GitHub requis
+## Required GitHub secrets
 
 | Secret | Usage |
 |---|---|
-| `PAYMENT_LINK` | adresse de paiement de la commission (USDT BEP20) |
-| `TELEGRAM_BOT_TOKEN` | token du bot Telegram (@Bountyghiles_bot) |
-| `TELEGRAM_CHAT_ID` | chat Telegram qui reçoit les annonces |
+| `PAYMENT_LINK` | fee payment address (USDT BEP20) |
+| `TELEGRAM_BOT_TOKEN` | Telegram bot token |
+| `TELEGRAM_CHAT_ID` | Telegram chat that receives the announcements |
 
-## Lancer en local
+## Run locally
 
 ```bash
 pip install -r requirements.txt
-export GITHUB_TOKEN=...        # token avec droits issues:write sur le board
+export GITHUB_TOKEN=...        # token with issues:write on the board
 export BOARD_REPO=digitopia376-sketch/bounty-board
 python bot.py
 ```
@@ -67,12 +70,12 @@ python bot.py
 ```bash
 pip install -r requirements-dev.txt
 ruff check .
-python -m pytest -q
+python -m pytest -q tests/test_bot.py tests/test_claim.py tests/test_merge.py tests/test_watchdog.py
 ```
 
 ## Configuration
 
-`config.json` :
+`config.json`:
 
 ```json
 {
@@ -80,6 +83,12 @@ python -m pytest -q
   "min_amount": 50,
   "languages": ["Python", "Rust", "Go", "TypeScript", "JavaScript"],
   "commission_rate": 0.1,
+  "payment_network": "USDT BEP20",
+  "binance_pay_id": "747986613",
   "board_url": "https://github.com/digitopia376-sketch/bounty-board"
 }
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).
