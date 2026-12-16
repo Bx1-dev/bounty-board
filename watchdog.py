@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Watchdog : alerte Discord si aucun run bounty-scan réussi depuis plus de 45 min."""
+"""Watchdog : alerte Discord si aucun run bounty-scan réussi depuis plus de 25 min."""
 
 import os
 from datetime import datetime, timezone
@@ -17,7 +17,7 @@ HEADERS = {
     "Accept": "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
 }
-MAX_AGE_MIN = 45
+MAX_AGE_MIN = 25
 
 
 def last_success_age_minutes():
