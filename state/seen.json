@@ -201,6 +201,10 @@
     "score": 50.0,
     "url": "https://github.com/tenstorrent/tt-metal/issues/64647",
     "at": "2026-12-16T16:11:08.138785+00:00",
-    "notified": true
+    "notified": true,
+    "solved": true,
+    "paid": true,
+    "paid_evidence": "https://github.com/tenstorrent/tt-metal/issues/64647#issuecomment-7781971761",
+    "solved_at": "2026-12-16T19:08:58.228022+00:00"
   }
 }
