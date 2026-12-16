@@ -47,7 +47,7 @@ PAYMENT_RX = re.compile(
     re.I,
 )
 TX_RX = re.compile(r"0x[a-fA-F0-9]{64}")
-CLAIMED_RX = re.compile(r"✅\s*\*\*@([\w-]+)\*\*\s+a réclamé cette prime")
+CLAIMED_RX = re.compile(r"✅\s*\*\*@([\w-]+)\*\*\s+(?:a réclamé cette prime|claimed this bounty)")
 REMIND_AFTER_HOURS = 6
 REMIND_EVERY_HOURS = 48
 
@@ -164,13 +164,13 @@ def create_board_issue(issue, amount, language, sc):
     full_name = issue["repository_url"].split("/repos/")[-1]
     title = f"[BOUNTY ${amount:g}] {full_name}#{issue['number']} — {issue['title'][:80]}"
     body = (
-        f"**Prime :** ${amount:g}\n"
-        f"**Langage :** {language}\n"
-        f"**Score :** {sc}\n"
-        f"**Lien :** {issue['html_url']}\n\n"
+        f"Bounty: ${amount:g}\n"
+        f"Language: {language}\n"
+        f"Score: {sc}\n"
+        f"Link: {issue['html_url']}\n\n"
         f"---\n"
-        f"Réclamer : commente `/claim` sur cette issue.\n"
-        f"Commission courtier : {int(CFG['commission_rate'] * 100)} %."
+        f"Comment `/claim` on this issue to claim it.\n"
+        f"Broker fee: {int(CFG['commission_rate'] * 100)}%."
     )
     response = gh_post(
         f"{API}/repos/{BOARD_REPO}/issues",
@@ -183,10 +183,10 @@ def telegram_post(issue, amount, language, sc, board_number):
     if not (TELEGRAM_TOKEN and TELEGRAM_CHAT_ID):
         return
     text = (
-        f"💎 ${amount:g} · {language} · score {sc}\n"
+        f"${amount:g} {language} · score {sc}\n"
         f"{issue['title'][:100]}\n"
         f"{issue['html_url']}\n"
-        f"Réclamer → {CFG['board_url']}/issues/{board_number}"
+        f"Claim: {CFG['board_url']}/issues/{board_number}"
     )
     requests.post(
         f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage",
@@ -237,7 +237,7 @@ def ensure_labels():
             wanted.append("bounty")
         if "open" not in names:
             wanted.append("open")
-        match = re.search(r"Langage\s*:\s*\**\s*([A-Za-z+#]+)", issue.get("body") or "")
+        match = re.search(r"(?:Langage|Language)\s*:\s*\**\s*([A-Za-z+#]+)", issue.get("body") or "")
         if match:
             lang_label = f"lang:{match.group(1).lower()}"
             if lang_label not in names:
@@ -298,13 +298,13 @@ def sync_claimed(seen):
                 break
         commission = round(amount * rate, 2)
         if not claimed:
-            body = "⏹️ Issue source fermée — prime réglée (non réclamée)."
+            body = "Source issue closed, bounty paid. No claim on this issue."
         elif evidence:
-            body = f"✅ Prime réglée — paiement confirmé ({evidence}) — commission due : ${commission:g}. Merci !"
+            body = f"Bounty paid, payment confirmed ({evidence}). Broker fee due: ${commission:g}."
         else:
             body = (
-                f"⚠️ Issue source fermée — preuve de paiement non détectée. "
-                f"Commission due : ${commission:g} (à confirmer)."
+                f"Source issue closed, no payment proof found. "
+                f"Broker fee due: ${commission:g} (to confirm)."
             )
         gh_post(
             f"{API}/repos/{BOARD_REPO}/issues/{board_issue['number']}/comments",
@@ -342,7 +342,7 @@ def dedupe_board(seen):
         for duplicate in group[1:]:
             gh_post(
                 f"{API}/repos/{BOARD_REPO}/issues/{duplicate['number']}/comments",
-                {"body": f"⛔ Doublon de #{canonical} — fermé automatiquement."},
+                {"body": f"Duplicate of #{canonical}, closed automatically."},
             )
             gh_patch(f"{API}/repos/{BOARD_REPO}/issues/{duplicate['number']}", {"state": "closed"})
             closed += 1
@@ -458,7 +458,7 @@ def sync_commissions(seen):
                 entry["commission_paid_at"] = now.isoformat()
                 gh_post(
                     f"{API}/repos/{BOARD_REPO}/issues/{board}/comments",
-                    {"body": f"✅ Commission de ${commission:g} vérifiée on-chain (tx `{tx}`). Merci @{dev} !"},
+                    {"body": f"✅ Broker fee of ${commission:g} verified on-chain (tx `{tx}`). Thanks @{dev}."},
                 )
                 changed += 1
                 continue
@@ -471,12 +471,12 @@ def sync_commissions(seen):
                 and (now - due_at).total_seconds() >= REMIND_AFTER_HOURS * 3600
                 and (not reminded or (now - reminded).total_seconds() >= REMIND_EVERY_HOURS * 3600)
             ):
-                pay_alt = f" (ou Binance Pay ID `{BINANCE_PAY_ID}`)" if BINANCE_PAY_ID else ""
+                pay_alt = f" (or Binance Pay ID `{BINANCE_PAY_ID}`)" if BINANCE_PAY_ID else ""
                 gh_post(
                     f"{API}/repos/{BOARD_REPO}/issues/{board}/comments",
                     {
-                        "body": f"⏰ Rappel @{dev} : commission courtier de ${commission:g} due "
-                        f"— USDT BEP20 → `{PAYMENT_LINK}`{pay_alt}."
+                        "body": f"⏰ @{dev} reminder: broker fee of ${commission:g} is due. "
+                        f"USDT BEP20: `{PAYMENT_LINK}`{pay_alt}."
                     },
                 )
                 entry["reminded_at"] = now.isoformat()

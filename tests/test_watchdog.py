@@ -38,4 +38,4 @@ def test_watchdog_alerts_when_stale(monkeypatch):
     posted = []
     monkeypatch.setattr(wd.requests, "post", lambda url, json=None, timeout=None: posted.append(json))
     assert wd.main() is True
-    assert "aucun scan réussi" in posted[0]["text"]
+    assert "no successful scan" in posted[0]["text"]

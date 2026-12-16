@@ -23,8 +23,8 @@ HEADERS = {
 }
 CLAIM_RX = re.compile(r"/claim\s+#?(\d+)", re.I)
 CLOSES_RX = re.compile(r"(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)", re.I)
-CLAIMED_RX = re.compile(r"✅\s*\*\*@([\w-]+)\*\*\s+a réclamé cette prime")
-COMMISSION_RX = re.compile(r"💸 Commission courtier")
+CLAIMED_RX = re.compile(r"✅\s*\*\*@([\w-]+)\*\*\s+(?:a réclamé cette prime|claimed this bounty)")
+COMMISSION_RX = re.compile(r"💸\s*(?:Commission courtier|Broker fee)")
 MERGE_MUTATION = (
     "mutation($id: ID!) { mergePullRequest(input: {pullRequestId: $id, mergeMethod: SQUASH}) "
     "{ pullRequest { merged } } }"
@@ -97,12 +97,11 @@ def remind_commission(number, entry):
     commission = entry.get("commission") or 0
     dev = entry.get("commission_dev") or ""
     binance_id = _binance_pay_id()
-    pay_alt = f" (ou via Binance Pay ID `{binance_id}`)" if binance_id else ""
+    pay_alt = f" (or via Binance Pay ID `{binance_id}`)" if binance_id else ""
     body = (
-        f"💸 Commission courtier de **${commission:g}** à régler pour valider le merge : "
-        f"envoyez {commission:g} USDT (BEP20) à `{PAYMENT_LINK}`{pay_alt} "
-        f"puis commentez le hash de la transaction (0x…). "
-        f"Le merge sera automatique dès vérification on-chain. @{dev}"
+        f"💸 Broker fee of **${commission:g}** due before merge: send {commission:g} USDT (BEP20) to "
+        f"`{PAYMENT_LINK}`{pay_alt}, then comment the transaction hash (0x...). "
+        f"The merge runs automatically once the payment is verified on-chain. @{dev}"
     )
     gh.post_json(f"{API}/repos/{BOARD_REPO}/issues/{number}/comments", HEADERS, {"body": body})
 
@@ -166,7 +165,7 @@ def main():
                 gh.post_json(
                     f"{API}/repos/{BOARD_REPO}/issues/{number}/comments",
                     HEADERS,
-                    {"body": f"✅ PR #{pr['number']} mergée — solution de @{author} acceptée."},
+                    {"body": f"✅ PR #{pr['number']} merged. @{author}'s fix accepted."},
                 )
             except requests.HTTPError as exc:
                 print(f"merge: commentaire impossible sur #{number} — {exc}")
