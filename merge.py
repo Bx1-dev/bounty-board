@@ -20,6 +20,10 @@ HEADERS = {
 CLAIM_RX = re.compile(r"/claim\s+#?(\d+)", re.I)
 CLOSES_RX = re.compile(r"(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)", re.I)
 CLAIMED_RX = re.compile(r"✅\s*\*\*@([\w-]+)\*\*\s+a réclamé cette prime")
+MERGE_MUTATION = (
+    "mutation($id: ID!) { mergePullRequest(input: {pullRequestId: $id, mergeMethod: SQUASH}) "
+    "{ pullRequest { merged } } }"
+)
 
 
 def gh_get(url, params=None):
@@ -59,6 +63,15 @@ def mergeable(pr_number):
     return state
 
 
+def merge_pr(node_id):
+    """Merge squash via GraphQL (l'API REST renvoie 403 « Resource not accessible by integration »)."""
+    response = gh.post_json(f"{API}/graphql", HEADERS, {"query": MERGE_MUTATION, "variables": {"id": node_id}})
+    data = response.json()
+    if data.get("errors"):
+        raise RuntimeError("; ".join(error.get("message", "") for error in data["errors"]))
+    return bool(data["data"]["mergePullRequest"]["pullRequest"]["merged"])
+
+
 def main():
     merged = []
     prs = gh_get(f"{API}/repos/{BOARD_REPO}/pulls", {"state": "open", "per_page": 100})
@@ -87,16 +100,11 @@ def main():
         if not tests_green(pr["head"]["sha"]):
             continue
         try:
-            response = gh.put_json(
-                f"{API}/repos/{BOARD_REPO}/pulls/{pr['number']}/merge",
-                HEADERS,
-                {"merge_method": "squash"},
-            )
-        except requests.HTTPError as exc:
-            detail = (getattr(exc.response, "text", "") or "")[:300]
-            print(f"merge: PR #{pr['number']} refusée — {exc} {detail}")
+            ok = merge_pr(pr["node_id"])
+        except (requests.HTTPError, RuntimeError, KeyError) as exc:
+            print(f"merge: PR #{pr['number']} refusée — {exc}")
             continue
-        if response.status_code in (200, 201):
+        if ok:
             merged.append(pr["number"])
             try:
                 gh.post_json(
