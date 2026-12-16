@@ -1,0 +1,32 @@
+name: ticker
+# Horloge de secours : le scheduler GitHub (on.schedule) ne déclenche rien sur ce dépôt
+# (0 run « schedule » constaté le 2026-12-16 sur 13 h, malgré cron valide + workflow test */5).
+# Ce workflow s'auto-entretient : il attend 30 min, dispatche bounty-scan, puis se ré-arme.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "13 */6 * * *" # filet de sécurité si le scheduler GitHub se réveille
+permissions:
+  actions: write
+concurrency:
+  group: ticker
+  cancel-in-progress: false
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Attendre 30 min
+        run: sleep 1800
+      - name: Déclencher bounty-scan puis se réarmer
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          API="https://api.github.com/repos/${{ github.repository }}/actions/workflows"
+          for wf in bounty.yml ticker.yml; do
+            curl -sS --retry 3 -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "$API/$wf/dispatches" -d '{"ref":"main"}'
+          done
