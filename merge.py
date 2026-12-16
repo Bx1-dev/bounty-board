@@ -107,6 +107,14 @@ def main():
         if ok:
             merged.append(pr["number"])
             try:
+                gh.patch_json(
+                    f"{API}/repos/{BOARD_REPO}/issues/{number}",
+                    HEADERS,
+                    {"state": "closed", "state_reason": "completed"},
+                )
+            except requests.HTTPError as exc:
+                print(f"merge: fermeture impossible de #{number} — {exc}")
+            try:
                 gh.post_json(
                     f"{API}/repos/{BOARD_REPO}/issues/{number}/comments",
                     HEADERS,
