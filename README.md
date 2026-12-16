@@ -19,7 +19,8 @@ Courtier de primes open-source automatisé : scanne GitHub, score les primes, pu
 | `solve.py` | brouillon de patch via GitHub Models (gratuit) |
 | `config.json` | queries, `min_amount`, `languages`, `commission_rate`, `payment_network`, `board_url` |
 | `state/` | état persistant commité par le workflow |
-| `.github/workflows/bounty.yml` | `bounty-scan` : cron `*/30 * * * *` + `workflow_dispatch` |
+| `.github/workflows/bounty.yml` | `bounty-scan` : cron `7,37 * * * *` + `workflow_dispatch` + push (`state/**`, `bot.py`, `config.json`) |
+| `.github/workflows/ticker.yml` | `ticker` : horloge de secours auto-entretenue (sleep 30 min → `workflow_dispatch` de `bounty-scan` + ré-armement) — le scheduler GitHub `schedule` ne déclenche rien sur ce dépôt (0 run constaté le 2026-12-16) |
 | `.github/workflows/claim.yml` | `bounty-claim` : `issue_comment` `/claim` + `pull_request_target` (corps de PR) + push (reconcile) + dispatch |
 | `.github/workflows/tests.yml` | `tests` : lint `ruff` + `pytest` (push main, PR, dispatch) |
 | `tests/` | tests pytest (bot + claim) |
