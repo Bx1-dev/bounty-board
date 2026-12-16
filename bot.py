@@ -92,9 +92,13 @@ def is_fresh(issue, now=None):
     return (now - created).days <= MAX_AGE_DAYS
 
 
+CLAIM_TEMPLATE_RX = re.compile(r"comment\s+`?/claim`?\s+on this issue to claim it", re.I)
+
+
 def is_mirror(issue):
-    """Issue qui pointe vers notre propre board (boucle de miroirs bounty-plaza → board)."""
-    return BOARD_REPO.lower() in (issue.get("body") or "").lower()
+    """Issue qui pointe vers notre board ou qui recopie le gabarit d'un autre board (boucle de miroirs)."""
+    body = issue.get("body") or ""
+    return BOARD_REPO.lower() in body.lower() or bool(CLAIM_TEMPLATE_RX.search(body))
 
 
 def gh_get(url, params=None):
@@ -322,16 +326,35 @@ def sync_claimed(seen):
     return solved
 
 
+def resolve_source_url(url, cache):
+    """Suit un listing de board tiers jusqu'à la prime source (un seul niveau)."""
+    if url in cache:
+        return cache[url]
+    resolved = url
+    if url.startswith("https://github.com/") and f"/{BOARD_REPO}/" not in url:
+        try:
+            data = gh_get(url.replace("https://github.com/", f"{API}/repos/"))
+        except requests.HTTPError:
+            data = {}
+        if isinstance(data, dict) and is_mirror({"body": data.get("body") or ""}):
+            match = re.search(r"https://github\.com/[^\s]+/issues/\d+", data.get("body") or "")
+            if match:
+                resolved = match.group(0)
+    cache[url] = resolved
+    return resolved
+
+
 def dedupe_board(seen):
     """Ferme les doublons d'issues du board (même prime source) et réaligne seen.json."""
     issues = gh_get(f"{API}/repos/{BOARD_REPO}/issues", {"state": "open", "per_page": 100})
     by_url = {}
+    cache = {}
     for issue in issues:
         if issue.get("pull_request") or not (issue.get("title") or "").startswith("[BOUNTY"):
             continue
         match = re.search(r"https://github\.com/[^\s]+/issues/\d+", issue.get("body") or "")
         if match:
-            by_url.setdefault(match.group(0), []).append(issue)
+            by_url.setdefault(resolve_source_url(match.group(0), cache), []).append(issue)
     closed = 0
     for url, group in by_url.items():
         if len(group) < 2:
@@ -347,7 +370,7 @@ def dedupe_board(seen):
             gh_patch(f"{API}/repos/{BOARD_REPO}/issues/{duplicate['number']}", {"state": "closed"})
             closed += 1
         for entry in seen.values():
-            if entry.get("url") == url and entry.get("board") != canonical:
+            if entry.get("url") == url or entry.get("board") in {d["number"] for d in group[1:]}:
                 entry["board"] = canonical
     return closed
 
