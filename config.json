@@ -5,6 +5,7 @@
     "label:bounty-available state:open is:issue"
   ],
   "min_amount": 50,
+  "max_age_days": 45,
   "languages": [
     "Python",
     "Rust",

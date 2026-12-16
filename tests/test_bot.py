@@ -35,6 +35,70 @@ def test_parse_amount_variants(bot):
     assert bot.parse_amount("no amount here") == 0
 
 
+def test_parse_amount_k_suffix(bot):
+    assert bot.parse_amount("[Bounty $5k] Multicore FP32") == 5000
+    assert bot.parse_amount("$2.5k reward") == 2500
+
+
+def test_is_fresh_skips_closed_and_old(bot):
+    now = datetime.now(timezone.utc)
+    assert bot.is_fresh({"state": "open", "created_at": now.isoformat()}) is True
+    assert bot.is_fresh({"state": "open", "created_at": (now - timedelta(days=60)).isoformat()}) is False
+    assert bot.is_fresh({"state": "closed", "created_at": now.isoformat()}) is False
+
+
+def test_is_mirror_detects_board_links(bot):
+    assert bot.is_mirror({"body": "Source URL https://github.com/owner/board/issues/22"}) is True
+    assert bot.is_mirror({"body": "https://github.com/a/b/issues/1"}) is False
+
+
+def test_main_skips_stale_and_mirror_issues(bot, tmp_path, monkeypatch):
+    monkeypatch.setattr(bot, "SEEN_FILE", tmp_path / "seen.json")
+    monkeypatch.setattr(bot, "REPOS_FILE", tmp_path / "repos.json")
+    bot.save(bot.SEEN_FILE, {})
+    bot.save(bot.REPOS_FILE, {"a/b": "Python"})
+    now = datetime.now(timezone.utc)
+    issues = [
+        {  # périmée (60 jours)
+            "id": 1,
+            "repository_url": "https://api.github.com/repos/a/b",
+            "html_url": "https://github.com/a/b/issues/1",
+            "title": "[Bounty $900] old",
+            "body": "",
+            "labels": [],
+            "comments": 0,
+            "state": "open",
+            "created_at": (now - timedelta(days=60)).isoformat(),
+            "number": 1,
+        },
+        {  # miroir de notre board
+            "id": 2,
+            "repository_url": "https://api.github.com/repos/a/b",
+            "html_url": "https://github.com/a/b/issues/2",
+            "title": "[Bounty $900] mirror",
+            "body": "Source: https://github.com/owner/board/issues/22",
+            "labels": [],
+            "comments": 0,
+            "state": "open",
+            "created_at": now.isoformat(),
+            "number": 2,
+        },
+    ]
+    monkeypatch.setattr(bot, "search_bounties", lambda: issues)
+    monkeypatch.setattr(bot, "ensure_labels", lambda: 0)
+    monkeypatch.setattr(bot, "dedupe_board", lambda s: 0)
+    monkeypatch.setattr(bot, "reopen_unsettled", lambda: 0)
+    monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
+    monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
+    monkeypatch.setattr(bot, "notify_pending", lambda s: 0)
+    created = []
+    monkeypatch.setattr(bot, "create_board_issue", lambda i, a, lang, s: created.append(i["id"]) or 42)
+
+    bot.main()
+
+    assert created == []
+
+
 def test_score_fresh_vs_old(bot):
     now = datetime.now(timezone.utc)
     fresh = bot.score(1000, 0, now.isoformat())
