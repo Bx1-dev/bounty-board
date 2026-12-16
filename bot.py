@@ -33,6 +33,19 @@ AMOUNT_PATTERNS = [
     re.compile(r"([\d,]+)\s?€"),
 ]
 
+PAYMENT_RX = re.compile(
+    r"(paid|payment|payout|reward(ed)?|sent|transfer(red)?|\btx\b|transaction|0x[a-fA-F0-9]{8,}|✅|💰)",
+    re.I,
+)
+
+
+def payment_evidence(comments):
+    """Retourne le lien du commentaire qui atteste le paiement, sinon None."""
+    for item in comments or []:
+        if PAYMENT_RX.search(item.get("body") or ""):
+            return item.get("html_url") or "commentaire"
+    return None
+
 
 def load(path, default):
     return json.loads(path.read_text()) if path.exists() else default
@@ -81,7 +94,8 @@ def repo_language(full_name, cache):
 
 
 def score(amount, comments, created_at):
-    age_hours = max(1.0, (datetime.now(timezone.utc) - datetime.fromisoformat(created_at.replace("Z", "+00:00"))).total_seconds() / 3600)
+    created = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+    age_hours = max(1.0, (datetime.now(timezone.utc) - created).total_seconds() / 3600)
     freshness = 1.0 + max(0.0, (48 - age_hours) / 48)
     return round(amount / (1 + comments) * freshness, 1)
 
@@ -118,6 +132,32 @@ def discord_post(issue, amount, language, sc, board_number):
         f"Réclamer → {CFG['board_url']}/issues/{board_number}"
     )
     requests.post(DISCORD, json={"content": content}, timeout=30)
+
+
+def notify_pending(seen):
+    """Poste sur Discord les primes déjà publiées sur le board mais pas encore annoncées."""
+    if not DISCORD:
+        return 0
+    posted = 0
+    for entry in seen.values():
+        if entry.get("notified") or entry.get("solved") or not entry.get("board"):
+            continue
+        url = entry.get("url") or ""
+        try:
+            issue = gh_get(url.replace("https://github.com/", f"{API}/repos/"))
+        except requests.HTTPError:
+            continue
+        discord_post(
+            issue,
+            float(entry.get("amount", 0.0)),
+            entry.get("lang", "unknown"),
+            entry.get("score", 0),
+            entry["board"],
+        )
+        entry["notified"] = True
+        posted += 1
+        time.sleep(1)
+    return posted
 
 
 def ensure_labels():
@@ -168,19 +208,36 @@ def sync_claimed(seen):
             continue
         if original.get("state") != "closed":
             continue
+        path = match.group(0).split("github.com/", 1)[-1].split("/")
+        repo = "/".join(path[:2])
+        number = path[-1]
+        try:
+            comments = gh_get(f"{API}/repos/{repo}/issues/{number}/comments", {"per_page": 100})
+        except requests.HTTPError:
+            comments = []
+        evidence = payment_evidence(comments)
         amount = 0.0
         for entry in seen.values():
             if entry.get("board") == board_issue["number"]:
                 amount = float(entry.get("amount", 0.0))
                 entry["solved"] = True
+                entry["paid"] = bool(evidence)
+                entry["paid_evidence"] = evidence
                 entry["commission"] = round(amount * rate, 2)
                 entry["solved_at"] = datetime.now(timezone.utc).isoformat()
                 break
         commission = round(amount * rate, 2)
+        if evidence:
+            body = f"✅ Prime réglée — paiement confirmé ({evidence}) — commission due : ${commission:g}. Merci !"
+        else:
+            body = (
+                f"⚠️ Issue source fermée — preuve de paiement non détectée. "
+                f"Commission due : ${commission:g} (à confirmer)."
+            )
         requests.post(
             f"{API}/repos/{BOARD_REPO}/issues/{board_issue['number']}/comments",
             headers=HEADERS,
-            json={"body": f"✅ Prime réglée — commission due : ${commission:g}. Merci !"},
+            json={"body": body},
             timeout=30,
         )
         requests.post(
@@ -215,7 +272,8 @@ def main():
         # Ne jamais republier les issues du board lui-même (label bounty → boucle infinie)
         if full_name.lower() == BOARD_REPO.lower() or issue["html_url"] in seen_urls:
             continue
-        text = f"{issue['title']}\n{issue.get('body') or ''}\n{' '.join(label['name'] for label in issue.get('labels', []))}"
+        labels_text = " ".join(label["name"] for label in issue.get("labels", []))
+        text = f"{issue['title']}\n{issue.get('body') or ''}\n{labels_text}"
         amount = parse_amount(text)
         if amount < min_amount:
             continue
@@ -232,15 +290,20 @@ def main():
             "score": sc,
             "url": issue["html_url"],
             "at": datetime.now(timezone.utc).isoformat(),
+            "notified": bool(DISCORD),
         }
         created += 1
         time.sleep(1)
 
     labels_fixed = ensure_labels()
     solved = sync_claimed(seen)
+    notified = notify_pending(seen)
     save(SEEN_FILE, seen)
     save(REPOS_FILE, repos)
-    print(f"{created} nouvelle(s) bounty(ies) publiée(s), {labels_fixed} label(s) réparé(s), {solved} réglée(s), {len(seen)} au total")
+    print(
+        f"{created} nouvelle(s) bounty(ies) publiée(s), {labels_fixed} label(s) réparé(s), "
+        f"{solved} réglée(s), {notified} annoncée(s) sur Discord, {len(seen)} au total"
+    )
 
 
 if __name__ == "__main__":
