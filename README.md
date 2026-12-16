@@ -6,8 +6,8 @@ Courtier de primes open-source automatisé : scanne GitHub, score les primes, pu
 
 1. **Scan** (`bot.py`) — recherche les issues ouvertes avec les labels `bounty`, `💎 Bounty`, `bounty-available`, filtre par niche (`languages`) et montant (`min_amount`), score `montant / (1 + concurrence) × fraîcheur`.
 2. **Publication** — crée une issue sur le board `digitopia376-sketch/bounty-board` (labels `bounty`, `lang:<x>`, `open`) et poste sur Discord (webhook).
-3. **Réclamation** (`claim.py`) — sur commentaire `/claim` : assigne le dev, pose le label `claimed`, poste le montant de la commission et l'adresse de paiement crypto (USDT BEP20).
-4. **Règlement** (`sync_claimed` dans `bot.py`) — quand l'issue d'origine est fermée : label `solved`, clôture, commission due.
+3. **Réclamation** (`claim.py`) — sur commentaire `/claim` **ou depuis le corps d'une PR** (`/claim #N`, événement `pull_request_target`) : assigne le dev, pose le label `claimed`, poste le montant de la commission et l'adresse de paiement crypto (USDT BEP20).
+4. **Règlement** (`sync_claimed` dans `bot.py`) — quand l'issue d'origine est fermée : vérifie la **preuve de paiement** dans les commentaires de l'issue source (`paid`, `tx`, `0x…`, `✅`…), label `solved`, clôture, commission due (ou alerte « preuve non détectée »).
 5. **Dédup** — `state/seen.json` (id d'issue source → n° du board), `state/repos.json` (cache langage).
 
 ## Fichiers
@@ -20,8 +20,19 @@ Courtier de primes open-source automatisé : scanne GitHub, score les primes, pu
 | `config.json` | queries, `min_amount`, `languages`, `commission_rate`, `payment_network`, `board_url` |
 | `state/` | état persistant commité par le workflow |
 | `.github/workflows/bounty.yml` | `bounty-scan` : cron `*/30 * * * *` + `workflow_dispatch` |
-| `.github/workflows/claim.yml` | `bounty-claim` : `issue_comment` `/claim` |
+| `.github/workflows/claim.yml` | `bounty-claim` : `issue_comment` `/claim` + `pull_request_target` (corps de PR) |
+| `.github/workflows/tests.yml` | `tests` : lint `ruff` + `pytest` (push main, PR, dispatch) |
 | `tests/` | tests pytest (bot + claim) |
+| `ruff.toml` | configuration du lint |
+
+## Qualité & monitoring
+
+- **Lint** : `ruff check .` (config `ruff.toml`) — bloquant en CI.
+- **Tests** : `python -m pytest -q` — 13 tests (scan, scoring, dédup, `/claim` commentaire + PR, preuve de paiement).
+- **Alerte échec** : chaque workflow (`bounty-scan`, `bounty-claim`, `tests`) poste sur Discord en cas d'échec.
+- **Sécurité** : actions épinglées par SHA, permissions minimales, `persist-credentials: false`, timeouts, concurrency, SHA pinning obligatoire, push protection.
+- **Politique Actions** : `pull_request_target` est bloqué par défaut sur les dépôts publics → politique `Allow pull_request_target (bounty-claim)` (Settings → Actions → Policies) autorisant les 36 événements.
+- **Approbation fork PR** : `first-time contributors` (les PR des contributeurs déjà fusionnés tournent sans approbation).
 
 ## Secrets GitHub requis
 
@@ -43,6 +54,7 @@ python bot.py
 
 ```bash
 pip install -r requirements-dev.txt
+ruff check .
 python -m pytest -q
 ```
 
