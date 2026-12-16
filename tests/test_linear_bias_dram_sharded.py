@@ -16,12 +16,15 @@ def test_linear_bias_dram_width_sharded(device, batch_size, in_features, out_fea
     torch_output = torch.nn.functional.linear(torch_input, torch_weight, torch_bias)
 
     # 3. TTNN Tensors
+    # Ensure input is on device
     input_tensor = ttnn.from_torch(torch_input, layout=ttnn.TILE_LAYOUT, device=device)
     weight_tensor = ttnn.from_torch(torch_weight, layout=ttnn.TILE_LAYOUT, device=device)
-    bias_tensor = ttnn.from_torch(torch_bias, layout=ttnn.TILE_LAYOUT, device=device)
-
+    # Bias should be kept as a torch tensor or moved to device appropriately by the op
+    # We pass it as a torch tensor to allow the op to handle the memory config
+    
     # 4. Define DRAM Width-Sharded Memory Config
-    # Assuming a grid that fits the width
+    # Shard shape must be tile-aligned: [batch_size, out_features // num_cores_x]
+    # 1024 / 8 = 128 (which is 4 tiles)
     num_cores_x = 8 
     shard_grid = ttnn.CoreRangeSet({ttnn.CoreRange(ttnn.CoreCoord(0, 0), ttnn.CoreCoord(num_cores_x - 1, 0))})
     shard_spec = ttnn.ShardSpec(shard_grid, [batch_size, out_features // num_cores_x], ttnn.ShardOrientation.ROW_MAJOR, False)
@@ -36,7 +39,7 @@ def test_linear_bias_dram_width_sharded(device, batch_size, in_features, out_fea
     output_tensor = ttnn.linear(
         input_tensor,
         weight_tensor,
-        bias=bias_tensor,
+        bias=torch_bias,
         memory_config=dram_sharded_config
     )
 
