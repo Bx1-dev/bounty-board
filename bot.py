@@ -1,17 +1,17 @@
-import os
 import json
-import time
+import os
 from datetime import datetime, timezone
-from github import Github, Auth
-from github.Issue import Issue
+
 import requests
+from github import Auth, Github
+
 
 class BountyBroker:
     def __init__(self):
         self.config = self._load_json('config.json')
         self.seen = self._load_json('state/seen.json')
         self.repos_cache = self._load_json('state/repos.json')
-        
+
         # Auth
         auth = Auth.Token(os.getenv("GITHUB_TOKEN"))
         self.gh = Github(auth=auth)
@@ -48,7 +48,7 @@ class BountyBroker:
         print("Starting scan...")
         query = 'label:bounty, "💎 Bounty", bounty-available is:open is:issue'
         issues = self.gh.search_issues(query=query, sort='created', order='desc')
-        
+
         for issue in issues[:50]:  # Process top 50 recent
             if str(issue.id) in self.seen:
                 continue
@@ -59,9 +59,9 @@ class BountyBroker:
 
             # Check language niche
             labels = [l.name.lower() for l in issue.labels]
-            lang_match = any(lang.lower() in (issue.body or "").lower() or lang.lower() in labels 
+            lang_match = any(lang.lower() in (issue.body or "").lower() or lang.lower() in labels
                             for lang in self.config.get("languages", ["python"]))
-            
+
             if not lang_match:
                 continue
 
@@ -87,16 +87,16 @@ class BountyBroker:
             "Réclamer : commente `/claim` sur cette issue.\n"
             "Commission courtier : 10 %."
         )
-        
+
         new_issue = self.target_repo.create_issue(
             title=title,
             body=body,
             labels=["bounty", "lang:python", "open"]
         )
-        
+
         # Update seen with the board issue number
         self.seen[str(source_issue.id)]["board_no"] = new_issue.number
-        
+
         # Discord Notification
         if self.discord_webhook:
             payload = {"content": f"🚀 **New Bounty Found!**\n{title}\nScore: {score:.2f}\n{new_issue.html_url}"}
