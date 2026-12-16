@@ -32,11 +32,13 @@ SEEN_FILE = STATE_DIR / "seen.json"
 REPOS_FILE = STATE_DIR / "repos.json"
 
 AMOUNT_PATTERNS = [
-    re.compile(r"(?:US)?\$\s?([\d,]+(?:\.\d+)?)"),
-    re.compile(r"([\d,]+(?:\.\d+)?)\s?(?:USD|USDT)"),
-    re.compile(r"💎\s*([\d,]+)"),
-    re.compile(r"([\d,]+)\s?€"),
+    (re.compile(r"(?:US)?\$\s?([\d,]+(?:\.\d+)?)\s?k\b", re.I), 1000),
+    (re.compile(r"(?:US)?\$\s?([\d,]+(?:\.\d+)?)"), 1),
+    (re.compile(r"([\d,]+(?:\.\d+)?)\s?(?:USD|USDT)"), 1),
+    (re.compile(r"💎\s*([\d,]+)"), 1),
+    (re.compile(r"([\d,]+)\s?€"), 1),
 ]
+MAX_AGE_DAYS = int(CFG.get("max_age_days", 45))
 
 PAYMENT_RX = re.compile(
     r"(paid|payment|payout|reward(ed)?|sent|transfer(red)?|\btx\b|transaction|0x[a-fA-F0-9]{8,}|✅|💰)",
@@ -67,13 +69,30 @@ def save(path, data):
 
 def parse_amount(text):
     best = 0.0
-    for rx in AMOUNT_PATTERNS:
+    for rx, mult in AMOUNT_PATTERNS:
         for match in rx.finditer(text or ""):
             try:
-                best = max(best, float(match.group(1).replace(",", "")))
+                best = max(best, float(match.group(1).replace(",", "")) * mult)
             except ValueError:
                 pass
     return best
+
+
+def is_fresh(issue, now=None):
+    """Prime encore ouverte et récente : évite les miroirs périmés (issue source déjà fermée)."""
+    if issue.get("state", "open") != "open":
+        return False
+    try:
+        created = datetime.fromisoformat(issue["created_at"].replace("Z", "+00:00"))
+    except (KeyError, ValueError):
+        return True
+    now = now or datetime.now(timezone.utc)
+    return (now - created).days <= MAX_AGE_DAYS
+
+
+def is_mirror(issue):
+    """Issue qui pointe vers notre propre board (boucle de miroirs bounty-plaza → board)."""
+    return BOARD_REPO.lower() in (issue.get("body") or "").lower()
 
 
 def gh_get(url, params=None):
@@ -458,6 +477,8 @@ def main():
     for issue in search_bounties():
         key = str(issue["id"])
         if key in seen or issue.get("pull_request"):
+            continue
+        if not is_fresh(issue) or is_mirror(issue):
             continue
         full_name = issue["repository_url"].split("/repos/")[-1]
         # Ne jamais republier les issues du board lui-même (label bounty → boucle infinie)
