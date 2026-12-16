@@ -38,3 +38,14 @@ Objectif : être **le premier** à ouvrir une PR propre sur une prime réelle, p
 - Actions épinglées par SHA, permissions minimales, `persist-credentials: false`.
 - Ne jamais merger une PR du board sans commission déclarée ou vérifiée on-chain.
 - Dédup stricte : une prime = une issue board.
+
+## 7. Les 3 coups diaboliques
+1. **Veille `jberkowitzTT`** (créateur des primes tt-metal) : requête de scan dédiée
+   `repo:tenstorrent/tt-metal author:jberkowitzTT is:issue state:open "Bounty" in:title`
+   → détecte la prime **avant même que le label `bounty` soit posé** (quelques minutes d'avance).
+2. **Primes bloquées** : `python tools/stale_bounties.py` liste les primes ouvertes dont
+   **toutes** les PR liées sont inactives (> 7 j) ou en `changes requested` → ouvrir notre PR
+   et ping le mainteneur en commentaire.
+3. **Sources élargies** : requête `org:tenstorrent label:bounty state:open is:issue`
+   (tout le org, pas seulement tt-metal) + labels `bounty`, `💎 Bounty` (Algora), `bounty-available`.
+   Huntr / opire : pas de listing GitHub exploitable aujourd'hui (vérifié le 2026-12-16).
