@@ -665,3 +665,63 @@ def test_notify_pending_desactive_par_defaut(bot, monkeypatch):
     seen = {"2": {"board": 2, "amount": 800, "lang": "Python", "score": 800, "url": "https://github.com/a/b/issues/2"}}
     assert bot.notify_pending(seen) == 0
     assert "notified" not in seen["2"]
+
+
+def test_notify_ask_et_poll(tmp_path, monkeypatch):
+    import notify
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(notify, "DECISIONS_FILE", tmp_path / "decisions.json")
+    monkeypatch.setattr(notify, "OFFSET_FILE", tmp_path / "offset.json")
+    monkeypatch.setattr(notify, "ENV_FILE", tmp_path / "none.env")
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:abc")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "42")
+    sent = []
+    updates = {"result": []}
+
+    def fake_post(url, json=None, timeout=None):
+        sent.append((url, json))
+
+        class Resp:
+            def json(self):
+                return {"ok": True, "result": updates["result"]}
+
+        return Resp()
+
+    monkeypatch.setattr(notify.requests, "post", fake_post)
+
+    did = notify.ask("Choisir ?", ["Oui", "Non"])
+    assert sent[0][0].endswith("/sendMessage")
+    assert sent[0][1]["reply_markup"]["inline_keyboard"][0][0]["callback_data"] == f"dec:{did}:0"
+    assert notify._load_decisions()[did]["status"] == "pending"
+
+    updates["result"] = [{"update_id": 10, "callback_query": {"id": "cb1", "data": f"dec:{did}:1"}}]
+    assert notify.poll() == [did]
+    decisions = notify._load_decisions()
+    assert decisions[did]["choice"] == "Non"
+    assert decisions[did]["status"] == "resolved"
+    assert json.loads((tmp_path / "offset.json").read_text())["offset"] == 11
+
+
+def test_notify_poll_reponse_texte(tmp_path, monkeypatch):
+    import notify
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(notify, "DECISIONS_FILE", tmp_path / "decisions.json")
+    monkeypatch.setattr(notify, "OFFSET_FILE", tmp_path / "offset.json")
+    monkeypatch.setattr(notify, "ENV_FILE", tmp_path / "none.env")
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:abc")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "42")
+    did = notify.ask("On y va ?", ["Oui", "Non"])
+    updates = {"result": [{"update_id": 20, "message": {"text": "oui go"}}]}
+
+    def fake_post(url, json=None, timeout=None):
+        class Resp:
+            def json(self):
+                return {"ok": True, "result": updates["result"]}
+
+        return Resp()
+
+    monkeypatch.setattr(notify.requests, "post", fake_post)
+    assert notify.poll() == [did]
+    assert notify._load_decisions()[did]["choice"] == "oui go"

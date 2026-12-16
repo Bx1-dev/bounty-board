@@ -6,3 +6,5 @@ __pycache__/
 .serena/
 _cs.sqlite*
 _*.png
+state/decisions.json
+state/tg_offset.json

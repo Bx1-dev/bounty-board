@@ -16,8 +16,10 @@ def load_claim(monkeypatch, tmp_path, event):
     monkeypatch.setenv("PAYMENT_LINK", "https://pay.example/x")
     monkeypatch.chdir(ROOT)
     import claim
+    import notify
 
     importlib.reload(claim)
+    monkeypatch.setattr(notify, "ENV_FILE", tmp_path / "none.env")
     return claim
 
 
