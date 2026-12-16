@@ -608,3 +608,8 @@ def test_config_couvre_les_requetes_radar(bot):
     assert "label:bounty" in queries
     assert "💎 bounty" in queries
     assert '"bounty" in:title' in queries
+
+
+def test_is_mirror_detects_listing_title(bot):
+    assert bot.is_mirror({"title": "[BOUNTY $925] zhangjiayang6835-cyber/bounty-plaza#4477 — [Bounty] x"}) is True
+    assert bot.is_mirror({"title": "[bounty] lsp-hover-signatures"}) is False
