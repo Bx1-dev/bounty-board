@@ -207,3 +207,47 @@ def test_sync_claimed_flags_missing_payment_evidence(bot, monkeypatch):
     assert seen["333"]["paid"] is False
     comment = [c[2]["body"] for c in calls if c[0] == "POST" and c[1].endswith("/comments")][0]
     assert "preuve de paiement non détectée" in comment
+
+
+def test_notify_pending_posts_unannounced_once(bot, monkeypatch):
+    monkeypatch.setattr(bot, "DISCORD", "https://discord.example/webhook")
+    seen = {
+        "1": {
+            "board": 1,
+            "amount": 500,
+            "lang": "Python",
+            "score": 500,
+            "url": "https://github.com/a/b/issues/1",
+            "notified": True,
+        },
+        "2": {
+            "board": 2,
+            "amount": 800,
+            "lang": "Python",
+            "score": 800,
+            "url": "https://github.com/a/b/issues/2",
+        },
+    }
+    monkeypatch.setattr(
+        bot,
+        "gh_get",
+        lambda url, params=None: {
+            "title": "Fix [Bounty $800]",
+            "html_url": url.replace("https://api.github.com/repos/", "https://github.com/"),
+        },
+    )
+    posted = []
+    monkeypatch.setattr(bot, "discord_post", lambda i, a, lang, s, n: posted.append((n, a)))
+    monkeypatch.setattr(bot.time, "sleep", lambda s: None)
+
+    assert bot.notify_pending(seen) == 1
+    assert posted == [(2, 800.0)]
+    assert seen["2"]["notified"] is True
+    assert bot.notify_pending(seen) == 0
+
+
+def test_notify_pending_noop_without_webhook(bot, monkeypatch):
+    monkeypatch.setattr(bot, "DISCORD", "")
+    seen = {"2": {"board": 2, "amount": 800, "lang": "Python", "score": 800, "url": "https://github.com/a/b/issues/2"}}
+    assert bot.notify_pending(seen) == 0
+    assert "notified" not in seen["2"]
