@@ -35,6 +35,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BOARD_REPO: ${{ github.repository }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          PAYMENT_LINK: ${{ secrets.PAYMENT_LINK }}
       - name: Commit state
         run: |
           git config user.name "bounty-bot"

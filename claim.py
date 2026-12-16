@@ -5,7 +5,9 @@ import os
 import re
 from pathlib import Path
 
-import requests
+import requests  # noqa: F401 — exposé pour les tests (monkeypatch claim.requests)
+
+import gh
 
 API = "https://api.github.com"
 TOKEN = os.environ["GITHUB_TOKEN"]
@@ -23,26 +25,22 @@ CLAIMED_RX = re.compile(r"✅\s*\*\*@([\w-]+)\*\*\s+a réclamé cette prime")
 
 
 def comment(issue_number, body):
-    requests.post(
+    gh.post_json(
         f"{API}/repos/{BOARD_REPO}/issues/{issue_number}/comments",
-        headers=HEADERS,
-        json={"body": body},
-        timeout=30,
+        HEADERS,
+        {"body": body},
     )
 
 
 def gh_get(url, params=None):
-    response = requests.get(url, headers=HEADERS, params=params, timeout=30)
-    response.raise_for_status()
-    return response.json()
+    return gh.get_json(url, HEADERS, params=params)
 
 
 def assign(issue_number, user):
-    requests.post(
+    gh.post_json(
         f"{API}/repos/{BOARD_REPO}/issues/{issue_number}/assignees",
-        headers=HEADERS,
-        json={"assignees": [user]},
-        timeout=30,
+        HEADERS,
+        {"assignees": [user]},
     )
 
 
@@ -85,11 +83,10 @@ def claim_issue(issue, user, source=""):
         return
 
     assign(issue["number"], user)
-    requests.post(
+    gh.post_json(
         f"{API}/repos/{BOARD_REPO}/issues/{issue['number']}/labels",
-        headers=HEADERS,
-        json={"labels": ["claimed"]},
-        timeout=30,
+        HEADERS,
+        {"labels": ["claimed"]},
     )
 
     cfg = json.loads(Path("config.json").read_text()) if Path("config.json").exists() else {}
