@@ -86,6 +86,29 @@ def claim_issue(issue, user, source=""):
     comment(issue["number"], message)
 
 
+def reconcile():
+    """Rattrape les /claim non traités (corps de PR ou commentaires de PR) — idempotent."""
+    prs = gh_get(f"{API}/repos/{BOARD_REPO}/pulls", params={"state": "open", "per_page": 100})
+    for pr in prs:
+        body = pr.get("body") or ""
+        match = CLAIM_RX.search(body)
+        if match:
+            issue = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{match.group(1)}")
+            claim_issue(issue, pr["user"]["login"], source=f"PR #{pr['number']}")
+            continue
+        comments = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{pr['number']}/comments", params={"per_page": 100})
+        for item in comments:
+            cbody = (item.get("body") or "").strip()
+            if not cbody.lower().startswith("/claim"):
+                continue
+            match = CLAIM_RX.search(cbody) or CLOSES_RX.search(body)
+            if not match:
+                continue
+            issue = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{match.group(1)}")
+            claim_issue(issue, item["user"]["login"], source=f"PR #{pr['number']}")
+            break
+
+
 def main():
     if "comment" in EVENT:
         body = (EVENT["comment"].get("body") or "").strip()
@@ -110,6 +133,9 @@ def main():
             return
         issue = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{match.group(1)}")
         claim_issue(issue, pr["user"]["login"], source=f"PR #{pr['number']}")
+        return
+
+    reconcile()
 
 
 if __name__ == "__main__":
