@@ -206,15 +206,19 @@ def main():
     niche = {language.lower() for language in CFG.get("languages", [])}
     created = 0
 
+    seen_urls = {entry.get("url") for entry in seen.values()}
     for issue in search_bounties():
         key = str(issue["id"])
         if key in seen or issue.get("pull_request"):
+            continue
+        full_name = issue["repository_url"].split("/repos/")[-1]
+        # Ne jamais republier les issues du board lui-même (label bounty → boucle infinie)
+        if full_name.lower() == BOARD_REPO.lower() or issue["html_url"] in seen_urls:
             continue
         text = f"{issue['title']}\n{issue.get('body') or ''}\n{' '.join(label['name'] for label in issue.get('labels', []))}"
         amount = parse_amount(text)
         if amount < min_amount:
             continue
-        full_name = issue["repository_url"].split("/repos/")[-1]
         language = repo_language(full_name, repos)
         if niche and language.lower() not in niche:
             continue
