@@ -143,5 +143,50 @@
     "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4444",
     "at": "2026-12-16T15:35:18.562466+00:00",
     "notified": true
+  },
+  "6899796538": {
+    "board": 36,
+    "amount": 5000.0,
+    "lang": "Python",
+    "score": 1000.0,
+    "url": "https://github.com/tenstorrent/tt-metal/issues/69121",
+    "at": "2026-12-16T16:10:58.698742+00:00",
+    "notified": true
+  },
+  "6582907831": {
+    "board": 37,
+    "amount": 50.0,
+    "lang": "Python",
+    "score": 2.1,
+    "url": "https://github.com/madin-ll/bounty-pipeline-e2e-verify/issues/1",
+    "at": "2026-12-16T16:11:01.388239+00:00",
+    "notified": true
+  },
+  "6360517571": {
+    "board": 38,
+    "amount": 2000.0,
+    "lang": "Python",
+    "score": 300.0,
+    "url": "https://github.com/tenstorrent/tt-metal/issues/65437",
+    "at": "2026-12-16T16:11:03.637004+00:00",
+    "notified": true
+  },
+  "6253833549": {
+    "board": 39,
+    "amount": 100.0,
+    "lang": "Python",
+    "score": 17.2,
+    "url": "https://github.com/tenstorrent/tt-metal/issues/64732",
+    "at": "2026-12-16T16:11:06.128527+00:00",
+    "notified": true
+  },
+  "6244933000": {
+    "board": 40,
+    "amount": 750.0,
+    "lang": "Python",
+    "score": 50.0,
+    "url": "https://github.com/tenstorrent/tt-metal/issues/64647",
+    "at": "2026-12-16T16:11:08.138785+00:00",
+    "notified": true
   }
 }
