@@ -1,3 +1,4 @@
+# tests — pytest (push main + PR + dispatch)
 name: tests
 on:
   push:
