@@ -537,6 +537,8 @@ def test_sync_commissions_reminds_after_24h(bot, monkeypatch):
     assert bot.sync_commissions(seen) == 1
     assert seen["1"]["commission_status"] == "due"
     assert "Rappel @dev1" in posted[0]["body"]
+    assert "Binance Pay" in posted[0]["body"]
+    assert "747986613" in posted[0]["body"]
     assert bot.sync_commissions(seen) == 0
 
 
