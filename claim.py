@@ -71,8 +71,8 @@ def claim_issue(issue, user, source=""):
 
     cfg = json.loads(Path("config.json").read_text()) if Path("config.json").exists() else {}
     rate = float(cfg.get("commission_rate", 0.10))
-    match = re.search(r"\$([\d.]+)", issue["title"])
-    amount = float(match.group(1)) if match else 0.0
+    match = re.search(r"\$([\d,]+(?:\.\d+)?)", issue["title"])
+    amount = float(match.group(1).replace(",", "")) if match else 0.0
     commission = round(amount * rate, 2)
     network = cfg.get("payment_network", "")
     pay_label = f"Payer la commission ({network})" if network else "Payer la commission"
