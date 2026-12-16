@@ -147,3 +147,14 @@ def test_claim_idempotent_when_already_assigned(monkeypatch, tmp_path):
     claim.main()
 
     assert calls == []
+
+
+def test_claim_assigns_when_claimed_label_without_assignee(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, make_event(labels=("bounty", "claimed"), assignee=None))
+    calls = capture_posts(claim)
+
+    claim.main()
+
+    assert len(calls) == 1
+    assert calls[0][0].endswith("/assignees")
+    assert calls[0][1] == {"assignees": ["dev1"]}
