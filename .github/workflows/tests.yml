@@ -22,7 +22,9 @@ jobs:
       - name: Lint (ruff)
         run: ruff check .
       - name: Tests (pytest)
-        run: python -m pytest -q
+        # tests du board uniquement : les PR externes peuvent ajouter des tests
+        # qui importent torch/ttnn (dépendances du dépôt source, absentes ici)
+        run: python -m pytest -q tests/test_bot.py tests/test_claim.py
       - name: Notify failure
         if: failure()
         run: |
