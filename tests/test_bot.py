@@ -175,7 +175,7 @@ def test_main_skips_board_and_seen_and_publishes_new(bot, tmp_path, monkeypatch)
         bot, "create_board_issue", lambda i, a, lang, s: created.append((i["id"], a, lang, s)) or 42
     )
     posted = []
-    monkeypatch.setattr(bot, "discord_post", lambda i, a, lang, s, n: posted.append(n))
+    monkeypatch.setattr(bot, "telegram_post", lambda i, a, lang, s, n: posted.append(n))
 
     bot.main()
 
@@ -361,7 +361,8 @@ def test_sync_claimed_flags_missing_payment_evidence(bot, monkeypatch):
 
 
 def test_notify_pending_posts_unannounced_once(bot, monkeypatch):
-    monkeypatch.setattr(bot, "DISCORD", "https://discord.example/webhook")
+    monkeypatch.setattr(bot, "TELEGRAM_TOKEN", "123:abc")
+    monkeypatch.setattr(bot, "TELEGRAM_CHAT_ID", "42")
     seen = {
         "1": {
             "board": 1,
@@ -388,7 +389,7 @@ def test_notify_pending_posts_unannounced_once(bot, monkeypatch):
         },
     )
     posted = []
-    monkeypatch.setattr(bot, "discord_post", lambda i, a, lang, s, n: posted.append((n, a)))
+    monkeypatch.setattr(bot, "telegram_post", lambda i, a, lang, s, n: posted.append((n, a)))
     monkeypatch.setattr(bot.time, "sleep", lambda s: None)
 
     assert bot.notify_pending(seen) == 1
@@ -398,7 +399,8 @@ def test_notify_pending_posts_unannounced_once(bot, monkeypatch):
 
 
 def test_notify_pending_noop_without_webhook(bot, monkeypatch):
-    monkeypatch.setattr(bot, "DISCORD", "")
+    monkeypatch.setattr(bot, "TELEGRAM_TOKEN", "")
+    monkeypatch.setattr(bot, "TELEGRAM_CHAT_ID", "")
     seen = {"2": {"board": 2, "amount": 800, "lang": "Python", "score": 800, "url": "https://github.com/a/b/issues/2"}}
     assert bot.notify_pending(seen) == 0
     assert "notified" not in seen["2"]

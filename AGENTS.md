@@ -8,7 +8,7 @@ Faire tourner le pipeline de courtage de primes dans `D:\BOUNTY-BROKER` sans int
 
 1. Scanner les bounties GitHub (labels `bounty`, `💎 Bounty`, `bounty-available`) et les sources publiques (Algora, huntr).
 2. Scorer chaque prime : `montant / (1 + concurrence) × fraîcheur`.
-3. Publier les meilleures sur le board GitHub (issues du repo) et sur Discord.
+3. Publier les meilleures sur le board GitHub (issues du repo) et sur Telegram.
 4. Gérer les `/claim` : assigner le dev, poser le label `claimed`, réclamer la commission de 10 %.
 5. Détecter les primes réglées (issue d'origine fermée) : marquer `solved`, clôturer, réclamer la commission.
 6. Tenir l'état dans `state/seen.json` et `state/repos.json`.
@@ -29,7 +29,7 @@ Faire tourner le pipeline de courtage de primes dans `D:\BOUNTY-BROKER` sans int
 - Dédup stricte : ne jamais publier deux fois la même prime.
 - Filtre niche : respecter `languages` et `min_amount` dans `config.json`.
 - Ne jamais écrire un secret dans un log ou un rapport.
-- Si un secret manque (`DISCORD_WEBHOOK_URL`, `PAYMENT_LINK`), le signaler une fois, continuer sans.
+- Si un secret manque (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `PAYMENT_LINK`), le signaler une fois, continuer sans.
 - Utiliser REA pour analyser un repo ou un outil avant de choisir une niche.
 - Ne demander une décision à Dima que si elle change le business : changer de niche, changer le taux, changer de plateforme.
 - Réponse toujours en français, courte, factuelle, sans préambule.

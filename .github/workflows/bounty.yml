@@ -4,7 +4,7 @@ on:
     # toutes les 30 min, décalé de :00/:30 (heures de pointe GitHub Actions)
     - cron: "7,37 * * * *"
   workflow_dispatch:
-  # Relance un scan (labels, Discord) après un scan local ou une modif du bot
+  # Relance un scan (labels, Telegram) après un scan local ou une modif du bot
   push:
     branches: [main]
     paths:
@@ -34,7 +34,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BOARD_REPO: ${{ github.repository }}
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PAYMENT_LINK: ${{ secrets.PAYMENT_LINK }}
       - name: Commit state
         run: |
@@ -47,8 +48,9 @@ jobs:
       - name: Notify failure
         if: failure()
         run: |
-          if [ -n "$DISCORD_WEBHOOK_URL" ]; then
-            curl -s -X POST "$DISCORD_WEBHOOK_URL" -H "Content-Type: application/json" -d "{\"content\": \"⚠️ BOUNTY-BROKER — run bounty-scan en échec : ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}"
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" -H "Content-Type: application/json" -d "{\"chat_id\": \"$TELEGRAM_CHAT_ID\", \"text\": \"⚠️ BOUNTY-BROKER — run bounty-scan en échec : ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}"
           fi
         env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

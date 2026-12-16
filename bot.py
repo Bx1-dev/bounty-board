@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # bounty-broker/bot.py — Python 3.11, GitHub Actions, coût 0
-"""Scanne les bounties, score, publie sur le board + Discord, synchronise les primes réglées."""
+"""Scanne les bounties, score, publie sur le board + Telegram, synchronise les primes réglées."""
 
 import json
 import os
@@ -16,7 +16,8 @@ import gh
 API = "https://api.github.com"
 TOKEN = os.environ["GITHUB_TOKEN"]
 BOARD_REPO = os.environ["BOARD_REPO"]
-DISCORD = os.environ.get("DISCORD_WEBHOOK_URL", "")
+TELEGRAM_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 PAYMENT_LINK = os.environ.get("PAYMENT_LINK", "")
 USDT_BEP20 = "0x55d398326f99059fF775485246999027B3197955"
 BSC_RPC = "https://bsc-dataseed.binance.org/"
@@ -177,21 +178,25 @@ def create_board_issue(issue, amount, language, sc):
     return response.json()["number"]
 
 
-def discord_post(issue, amount, language, sc, board_number):
-    if not DISCORD:
+def telegram_post(issue, amount, language, sc, board_number):
+    if not (TELEGRAM_TOKEN and TELEGRAM_CHAT_ID):
         return
-    content = (
-        f"💎 **${amount:g}** · `{language}` · score **{sc}**\n"
-        f"**{issue['title'][:100]}**\n"
+    text = (
+        f"💎 ${amount:g} · {language} · score {sc}\n"
+        f"{issue['title'][:100]}\n"
         f"{issue['html_url']}\n"
         f"Réclamer → {CFG['board_url']}/issues/{board_number}"
     )
-    requests.post(DISCORD, json={"content": content}, timeout=30)
+    requests.post(
+        f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage",
+        json={"chat_id": TELEGRAM_CHAT_ID, "text": text, "disable_web_page_preview": True},
+        timeout=30,
+    )
 
 
 def notify_pending(seen):
-    """Poste sur Discord les primes déjà publiées sur le board mais pas encore annoncées."""
-    if not DISCORD:
+    """Poste sur Telegram les primes déjà publiées sur le board mais pas encore annoncées."""
+    if not (TELEGRAM_TOKEN and TELEGRAM_CHAT_ID):
         return 0
     posted = 0
     for entry in seen.values():
@@ -202,7 +207,7 @@ def notify_pending(seen):
             issue = gh_get(url.replace("https://github.com/", f"{API}/repos/"))
         except requests.HTTPError:
             continue
-        discord_post(
+        telegram_post(
             issue,
             float(entry.get("amount", 0.0)),
             entry.get("lang", "unknown"),
@@ -495,7 +500,7 @@ def main():
             continue
         sc = round(score(amount, issue.get("comments", 0), issue["created_at"]) * trust_factor(info), 1)
         board_number = create_board_issue(issue, amount, language, sc)
-        discord_post(issue, amount, language, sc, board_number)
+        telegram_post(issue, amount, language, sc, board_number)
         seen[key] = {
             "board": board_number,
             "amount": amount,
@@ -503,7 +508,7 @@ def main():
             "score": sc,
             "url": issue["html_url"],
             "at": datetime.now(timezone.utc).isoformat(),
-            "notified": bool(DISCORD),
+            "notified": bool(TELEGRAM_TOKEN and TELEGRAM_CHAT_ID),
         }
         created += 1
         time.sleep(1)
@@ -520,7 +525,7 @@ def main():
         f"{created} nouvelle(s) bounty(ies) publiée(s), {labels_fixed} label(s) réparé(s), "
         f"{deduped} doublon(s) fermé(s), {reopened} rouverte(s), "
         f"{solved} réglée(s), {commissions} commission(s) mise(s) à jour, "
-        f"{notified} annoncée(s) sur Discord, {len(seen)} au total"
+        f"{notified} annoncée(s) sur Telegram, {len(seen)} au total"
     )
 
 
