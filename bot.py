@@ -11,10 +11,15 @@ from pathlib import Path
 
 import requests
 
+import gh
+
 API = "https://api.github.com"
 TOKEN = os.environ["GITHUB_TOKEN"]
 BOARD_REPO = os.environ["BOARD_REPO"]
 DISCORD = os.environ.get("DISCORD_WEBHOOK_URL", "")
+PAYMENT_LINK = os.environ.get("PAYMENT_LINK", "")
+USDT_BEP20 = "0x55d398326f99059fF775485246999027B3197955"
+BSC_RPC = "https://bsc-dataseed.binance.org/"
 HEADERS = {
     "Authorization": f"Bearer {TOKEN}",
     "Accept": "application/vnd.github+json",
@@ -37,6 +42,10 @@ PAYMENT_RX = re.compile(
     r"(paid|payment|payout|reward(ed)?|sent|transfer(red)?|\btx\b|transaction|0x[a-fA-F0-9]{8,}|✅|💰)",
     re.I,
 )
+TX_RX = re.compile(r"0x[a-fA-F0-9]{64}")
+CLAIMED_RX = re.compile(r"✅\s*\*\*@([\w-]+)\*\*\s+a réclamé cette prime")
+REMIND_AFTER_HOURS = 24
+REMIND_EVERY_HOURS = 48
 
 
 def payment_evidence(comments):
@@ -68,9 +77,15 @@ def parse_amount(text):
 
 
 def gh_get(url, params=None):
-    response = requests.get(url, headers=HEADERS, params=params, timeout=30)
-    response.raise_for_status()
-    return response.json()
+    return gh.get_json(url, HEADERS, params=params)
+
+
+def gh_post(url, payload):
+    return gh.post_json(url, HEADERS, payload)
+
+
+def gh_patch(url, payload):
+    return gh.patch_json(url, HEADERS, payload)
 
 
 def search_bounties():
@@ -82,15 +97,39 @@ def search_bounties():
     return issues
 
 
-def repo_language(full_name, cache):
-    if full_name in cache:
-        return cache[full_name]
+def repo_info(full_name, cache):
+    """Langage + méta (étoiles, dernière activité) du dépôt, mis en cache dans repos.json."""
+    cached = cache.get(full_name)
+    if isinstance(cached, dict):
+        return cached
+    lang = cached if isinstance(cached, str) else None
+    info = {"lang": lang or "unknown", "stars": 0, "pushed_at": None}
     try:
-        language = gh_get(f"{API}/repos/{full_name}").get("language") or "unknown"
+        data = gh_get(f"{API}/repos/{full_name}")
+        info = {
+            "lang": lang or data.get("language") or "unknown",
+            "stars": int(data.get("stargazers_count") or 0),
+            "pushed_at": data.get("pushed_at"),
+        }
     except requests.HTTPError:
-        language = "unknown"
-    cache[full_name] = language
-    return language
+        pass
+    cache[full_name] = info
+    return info
+
+
+def trust_factor(info):
+    """Multiplicateur de fiabilité : dépôt populaire et actif = mieux, dépôt abandonné = moins."""
+    factor = 1.0
+    if int(info.get("stars") or 0) >= 100:
+        factor += 0.1
+    pushed = _parse_dt(info.get("pushed_at"))
+    if pushed:
+        age_days = (datetime.now(timezone.utc) - pushed).days
+        if age_days <= 30:
+            factor += 0.1
+        elif age_days > 180:
+            factor -= 0.2
+    return round(max(0.5, min(1.3, factor)), 2)
 
 
 def score(amount, comments, created_at):
@@ -112,13 +151,10 @@ def create_board_issue(issue, amount, language, sc):
         f"Réclamer : commente `/claim` sur cette issue.\n"
         f"Commission courtier : {int(CFG['commission_rate'] * 100)} %."
     )
-    response = requests.post(
+    response = gh_post(
         f"{API}/repos/{BOARD_REPO}/issues",
-        headers=HEADERS,
-        json={"title": title, "body": body, "labels": ["bounty", f"lang:{language.lower()}", "open"]},
-        timeout=30,
+        {"title": title, "body": body, "labels": ["bounty", f"lang:{language.lower()}", "open"]},
     )
-    response.raise_for_status()
     return response.json()["number"]
 
 
@@ -182,11 +218,9 @@ def ensure_labels():
             if lang_label not in names:
                 wanted.append(lang_label)
         if wanted:
-            response = requests.post(
+            response = gh_post(
                 f"{API}/repos/{BOARD_REPO}/issues/{issue['number']}/labels",
-                headers=HEADERS,
-                json={"labels": wanted},
-                timeout=30,
+                {"labels": wanted},
             )
             if response.ok:
                 fixed += 1
@@ -195,10 +229,12 @@ def ensure_labels():
 
 def sync_claimed(seen):
     """Ferme les issues du board dont l'issue d'origine est fermée (prime réglée)."""
-    board_issues = gh_get(f"{API}/repos/{BOARD_REPO}/issues", {"labels": "claimed", "state": "open", "per_page": 50})
+    board_issues = gh_get(f"{API}/repos/{BOARD_REPO}/issues", {"labels": "claimed", "state": "all", "per_page": 100})
     rate = float(CFG.get("commission_rate", 0.10))
     solved = 0
     for board_issue in board_issues:
+        if "solved" in {label["name"] for label in board_issue.get("labels", [])}:
+            continue
         match = re.search(r"https://github\.com/[^\s]+/issues/\d+", board_issue.get("body") or "")
         if not match:
             continue
@@ -234,26 +270,126 @@ def sync_claimed(seen):
                 f"⚠️ Issue source fermée — preuve de paiement non détectée. "
                 f"Commission due : ${commission:g} (à confirmer)."
             )
-        requests.post(
+        gh_post(
             f"{API}/repos/{BOARD_REPO}/issues/{board_issue['number']}/comments",
-            headers=HEADERS,
-            json={"body": body},
-            timeout=30,
+            {"body": body},
         )
-        requests.post(
+        gh_post(
             f"{API}/repos/{BOARD_REPO}/issues/{board_issue['number']}/labels",
-            headers=HEADERS,
-            json={"labels": ["solved"]},
-            timeout=30,
+            {"labels": ["solved"]},
         )
-        requests.patch(
+        gh_patch(
             f"{API}/repos/{BOARD_REPO}/issues/{board_issue['number']}",
-            headers=HEADERS,
-            json={"state": "closed"},
-            timeout=30,
+            {"state": "closed"},
         )
         solved += 1
     return solved
+
+
+def bsc_rpc(method, params):
+    """Appel JSON-RPC BSC en lecture seule (sans clé)."""
+    response = requests.post(
+        BSC_RPC,
+        json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
+        timeout=30,
+    )
+    response.raise_for_status()
+    return response.json().get("result")
+
+
+def verify_usdt_payment(tx_hash, to_address, amount):
+    """Vrai si la tx est un transfert USDT BEP20 réussi du montant exact vers `to_address`."""
+    if not to_address:
+        return False
+    tx = bsc_rpc("eth_getTransactionByHash", [tx_hash])
+    if not tx or (tx.get("to") or "").lower() != USDT_BEP20.lower():
+        return False
+    data = (tx.get("input") or "").lower()
+    if not data.startswith("0xa9059cbb") or len(data) < 138:
+        return False
+    recipient = "0x" + data[34:74]
+    if recipient.lower() != to_address.lower():
+        return False
+    if int(data[74:138], 16) != int(round(amount * 1e18)):
+        return False
+    receipt = bsc_rpc("eth_getTransactionReceipt", [tx_hash])
+    return bool(receipt and receipt.get("status") == "0x1")
+
+
+def _parse_dt(value):
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def sync_commissions(seen):
+    """Suit la commission courtier : due → déclarée (tx) → vérifiée on-chain ; relance à J+1."""
+    rate = float(CFG.get("commission_rate", 0.10))
+    now = datetime.now(timezone.utc)
+    changed = 0
+    for entry in seen.values():
+        board = entry.get("board")
+        if not board or entry.get("commission_status") == "verified":
+            continue
+        commission = round(float(entry.get("amount", 0.0)) * rate, 2)
+        if commission <= 0:
+            continue
+        try:
+            comments = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{board}/comments", {"per_page": 100})
+        except requests.HTTPError:
+            continue
+        dev = None
+        claimed_at = None
+        tx = None
+        for item in comments:
+            body = item.get("body") or ""
+            match = CLAIMED_RX.search(body)
+            if match and not dev:
+                dev = match.group(1)
+                claimed_at = item.get("created_at")
+            found = TX_RX.search(body)
+            if found:
+                tx = found.group(0)
+        if not dev:
+            continue
+        entry["commission"] = commission
+        entry["commission_dev"] = dev
+        entry.setdefault("commission_status", "due")
+        if claimed_at:
+            entry.setdefault("commission_due_at", claimed_at)
+        if tx:
+            entry["commission_tx"] = tx
+            if PAYMENT_LINK and verify_usdt_payment(tx, PAYMENT_LINK, commission):
+                entry["commission_status"] = "verified"
+                entry["commission_paid_at"] = now.isoformat()
+                gh_post(
+                    f"{API}/repos/{BOARD_REPO}/issues/{board}/comments",
+                    {"body": f"✅ Commission de ${commission:g} vérifiée on-chain (tx `{tx}`). Merci @{dev} !"},
+                )
+                changed += 1
+                continue
+            entry["commission_status"] = "declared"
+        if entry["commission_status"] == "due" and PAYMENT_LINK:
+            due_at = _parse_dt(entry.get("commission_due_at"))
+            reminded = _parse_dt(entry.get("reminded_at"))
+            if (
+                due_at
+                and (now - due_at).total_seconds() >= REMIND_AFTER_HOURS * 3600
+                and (not reminded or (now - reminded).total_seconds() >= REMIND_EVERY_HOURS * 3600)
+            ):
+                gh_post(
+                    f"{API}/repos/{BOARD_REPO}/issues/{board}/comments",
+                    {
+                        "body": f"⏰ Rappel @{dev} : commission courtier de ${commission:g} due "
+                        f"— USDT BEP20 → `{PAYMENT_LINK}`."
+                    },
+                )
+                entry["reminded_at"] = now.isoformat()
+                changed += 1
+    return changed
 
 
 def main():
@@ -277,10 +413,11 @@ def main():
         amount = parse_amount(text)
         if amount < min_amount:
             continue
-        language = repo_language(full_name, repos)
+        info = repo_info(full_name, repos)
+        language = info["lang"]
         if niche and language.lower() not in niche:
             continue
-        sc = score(amount, issue.get("comments", 0), issue["created_at"])
+        sc = round(score(amount, issue.get("comments", 0), issue["created_at"]) * trust_factor(info), 1)
         board_number = create_board_issue(issue, amount, language, sc)
         discord_post(issue, amount, language, sc, board_number)
         seen[key] = {
@@ -297,12 +434,14 @@ def main():
 
     labels_fixed = ensure_labels()
     solved = sync_claimed(seen)
+    commissions = sync_commissions(seen)
     notified = notify_pending(seen)
     save(SEEN_FILE, seen)
     save(REPOS_FILE, repos)
     print(
         f"{created} nouvelle(s) bounty(ies) publiée(s), {labels_fixed} label(s) réparé(s), "
-        f"{solved} réglée(s), {notified} annoncée(s) sur Discord, {len(seen)} au total"
+        f"{solved} réglée(s), {commissions} commission(s) mise(s) à jour, "
+        f"{notified} annoncée(s) sur Discord, {len(seen)} au total"
     )
 
 
