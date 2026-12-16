@@ -29,7 +29,7 @@ REPOS_FILE = STATE_DIR / "repos.json"
 AMOUNT_PATTERNS = [
     re.compile(r"(?:US)?\$\s?([\d,]+(?:\.\d+)?)"),
     re.compile(r"([\d,]+(?:\.\d+)?)\s?(?:USD|USDT)"),
-    re.compile(r"💎\s*([\d,]+)"),
+    re.compile(r"[💎🪙]\s*([\d,]+(?:\.\d+)?)"),
     re.compile(r"([\d,]+)\s?€"),
 ]
 
@@ -270,7 +270,7 @@ def main():
             continue
         full_name = issue["repository_url"].split("/repos/")[-1]
         # Ne jamais republier les issues du board lui-même (label bounty → boucle infinie)
-        if full_name.lower() == BOARD_REPO.lower() or issue["html_url"] in seen_urls:
+        if full_name.lower() == BOARD_REPO.lower() or issue["html_url"] in seen_urls or "[BOUNTY" in issue.get("title", ""):
             continue
         labels_text = " ".join(label["name"] for label in issue.get("labels", []))
         text = f"{issue['title']}\n{issue.get('body') or ''}\n{labels_text}"
