@@ -22,6 +22,11 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
+      - name: Vérifier les permissions du token
+        run: |
+          curl -s -H "Authorization: Bearer $GITHUB_TOKEN" "https://api.github.com/repos/${{ github.repository }}" | python -c "import json,sys; d=json.load(sys.stdin); print('token permissions:', d.get('permissions'))"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: python merge.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
