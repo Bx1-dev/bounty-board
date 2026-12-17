@@ -53,6 +53,7 @@ Automated open-source bounty board. It scans GitHub for fresh bounties in Python
 | Secret | Usage |
 |---|---|
 | `PAYMENT_LINK` | fee payment address (USDT BEP20) |
+| `CLAIM_TOKEN` | classic token (public_repo) used by `auto_claim` to comment on source issues |
 
 Fees can also be paid by card or crypto through `payment_url` (NOWPayments donation link, settled to the USDT BEP20 wallet).
 | `TELEGRAM_BOT_TOKEN` | Telegram bot token |
@@ -88,6 +89,8 @@ python -m pytest -q tests/test_bot.py tests/test_claim.py tests/test_merge.py te
   "payment_network": "USDT BEP20",
   "binance_pay_id": "747986613",
   "payment_url": "https://nowpayments.io/donation/bountybroker",
+  "auto_claim": true,
+  "auto_claim_min_amount": 100,
   "board_url": "https://github.com/digitopia376-sketch/bounty-board"
 }
 ```

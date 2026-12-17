@@ -19,6 +19,7 @@ BOARD_REPO = os.environ["BOARD_REPO"]
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 PAYMENT_LINK = os.environ.get("PAYMENT_LINK", "")
+CLAIM_TOKEN = os.environ.get("CLAIM_TOKEN", "") or TOKEN
 USDT_BEP20 = "0x55d398326f99059fF775485246999027B3197955"
 BSC_RPC = "https://bsc-dataseed.binance.org/"
 HEADERS = {
@@ -26,6 +27,7 @@ HEADERS = {
     "Accept": "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
 }
+CLAIM_HEADERS = {**HEADERS, "Authorization": f"Bearer {CLAIM_TOKEN}"}
 
 CFG = json.loads(Path("config.json").read_text())
 BINANCE_PAY_ID = CFG.get("binance_pay_id", "")
@@ -169,6 +171,30 @@ def score(amount, comments, created_at):
     age_hours = max(1.0, (datetime.now(timezone.utc) - created).total_seconds() / 3600)
     freshness = 1.0 + max(0.0, (48 - age_hours) / 48)
     return round(amount / (1 + comments) * freshness, 1)
+
+
+def auto_claim(issue, amount):
+    """Réclame la prime sur l'issue source dès sa détection (commentaire via CLAIM_TOKEN)."""
+    if not CFG.get("auto_claim", False):
+        return False
+    if amount < float(CFG.get("auto_claim_min_amount", CFG.get("min_amount", 0))):
+        return False
+    if issue.get("assignee"):
+        return False
+    labels = {label["name"].lower() for label in issue.get("labels", [])}
+    if labels & {"claimed", "in progress", "assigned"}:
+        return False
+    full_name = issue["repository_url"].split("/repos/")[-1]
+    body = "Claiming this bounty. Working on a fix and will open a pull request that references this issue."
+    try:
+        gh.post_json(
+            f"{API}/repos/{full_name}/issues/{issue['number']}/comments",
+            CLAIM_HEADERS,
+            {"body": body},
+        )
+    except requests.HTTPError:
+        return False
+    return True
 
 
 def create_board_issue(issue, amount, language, sc):
@@ -546,6 +572,7 @@ def main():
             continue
         sc = round(score(amount, issue.get("comments", 0), issue["created_at"]) * trust_factor(info), 1)
         board_number = create_board_issue(issue, amount, language, sc)
+        claimed = auto_claim(issue, amount)
         announce = bool(CFG.get("telegram_new_bounties", False))
         if announce:
             telegram_post(issue, amount, language, sc, board_number)
@@ -557,6 +584,7 @@ def main():
             "url": issue["html_url"],
             "at": datetime.now(timezone.utc).isoformat(),
             "notified": bool(TELEGRAM_TOKEN and TELEGRAM_CHAT_ID) if announce else True,
+            "auto_claimed": claimed,
         }
         created += 1
         time.sleep(1)

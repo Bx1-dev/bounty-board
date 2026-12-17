@@ -21,5 +21,7 @@
   "binance_pay_id": "747986613",
   "board_url": "https://github.com/digitopia376-sketch/bounty-board",
   "telegram_new_bounties": false,
-  "payment_url": "https://nowpayments.io/donation/bountybroker"
+  "payment_url": "https://nowpayments.io/donation/bountybroker",
+  "auto_claim": true,
+  "auto_claim_min_amount": 100
 }
