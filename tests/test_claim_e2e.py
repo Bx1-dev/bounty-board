@@ -1,5 +1,6 @@
 import json
 import os
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -7,7 +8,7 @@ from unittest.mock import patch
 os.environ["GITHUB_TOKEN"] = "mock-token"
 os.environ["BOARD_REPO"] = "digitopia376-sketch/bounty-board"
 os.environ["PAYMENT_LINK"] = "https://pay.crypto/usdt"
-os.environ["GITHUB_EVENT_PATH"] = "/tmp/mock_event.json"
+os.environ["GITHUB_EVENT_PATH"] = os.path.join(tempfile.gettempdir(), "mock_event.json")
 
 # Create a dummy event file for claim.py initialization
 class TestClaimE2E(unittest.TestCase):
@@ -18,7 +19,7 @@ class TestClaimE2E(unittest.TestCase):
             "comment": {"body": "/claim 5", "user": {"login": "dev_alice"}},
             "sender": {"login": "dev_alice"}
         }
-        with open("/tmp/mock_event.json", "w") as f:
+        with open(os.environ["GITHUB_EVENT_PATH"], "w") as f:
             json.dump(event_data, f)
 
     @patch("claim.requests.post")
