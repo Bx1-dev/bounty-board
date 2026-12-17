@@ -460,6 +460,10 @@
     "score": 324.4,
     "url": "https://github.com/bad-antics/lateralus-lang/issues/2073",
     "at": "2026-12-16T22:49:54.876320+00:00",
-    "notified": true
+    "notified": true,
+    "commission": 15.0,
+    "commission_dev": "laikhlas009-maker",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-17T01:17:10Z"
   }
 }
