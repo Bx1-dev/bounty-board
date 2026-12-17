@@ -1,127 +1,84 @@
-import json
-import os
-from pathlib import Path
-from unittest import mock
-
 import pytest
-import requests
 
-# Import the module under test
-from claim import main as claim_main
+import claim
 
 
-# Helper to build a minimal GitHub event payload
-def make_event(issue_labels, assignee=None, comment_body="/claim", user_login="test_user"):
+def make_event(issue_labels, assignee=None, comment_body="/claim", user_login="test_user", number=123):
     issue = {
-        "number": 123,
+        "number": number,
+        "title": "Bounty $100: fix bug",
         "labels": [{"name": name} for name in issue_labels],
         "assignee": {"login": assignee} if assignee else None,
     }
-    event = {
+    return {
         "issue": issue,
         "comment": {"body": comment_body, "user": {"login": user_login}},
     }
-    return event
 
-# Fixture to set required environment variables for claim.py
-@pytest.fixture(autouse=True)
-def set_env(tmp_path, monkeypatch):
-    monkeypatch.setenv("GITHUB_TOKEN", "fake-token")
-    monkeypatch.setenv("BOARD_REPO", "owner/repo")
-    # Create a temporary file that will act as GITHUB_EVENT_PATH
-    event_path = tmp_path / "event.json"
-    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event_path))
-    return event_path
 
-# Mock for requests.post that records calls
-class RequestsPostMock:
+class PostMock:
     def __init__(self):
         self.calls = []
 
-    def __call__(self, url, headers=None, json=None, timeout=None):
-        self.calls.append({"url": url, "headers": headers, "json": json})
-        # Simulate a successful GitHub response
-        response = mock.Mock()
-        response.status_code = 200
-        response.json.return_value = {}
-        return response
+    def __call__(self, url, headers=None, payload=None, params=None):
+        self.calls.append({"url": url, "json": payload})
+        return {}
+
+    def urls(self):
+        return [c["url"] for c in self.calls]
+
 
 @pytest.fixture
 def post_mock(monkeypatch):
-    mocker = RequestsPostMock()
-    monkeypatch.setattr(requests, "post", mocker)
+    mocker = PostMock()
+    monkeypatch.setattr(claim.gh, "post_json", mocker)
+    monkeypatch.setattr(claim.gh, "get_json", lambda url, headers=None, params=None: [])
     return mocker
 
-def test_successful_claim(set_env, post_mock):
-    # Prepare event payload for an unclaimed bounty issue
-    event = make_event(issue_labels=["bounty"])
-    Path(os.environ["GITHUB_EVENT_PATH"]).write_text(json.dumps(event))
 
-    claim_main()
+def test_successful_claim(monkeypatch, post_mock):
+    monkeypatch.setattr(claim, "EVENT", make_event(["bounty"]))
+    claim.main()
 
-    # Verify that the assignee request was made
-    assignee_url = f"https://api.github.com/repos/{os.environ['BOARD_REPO']}/issues/123/assignees"
-    label_url = f"https://api.github.com/repos/{os.environ['BOARD_REPO']}/issues/123/labels"
-    comment_url = f"https://api.github.com/repos/{os.environ['BOARD_REPO']}/issues/123/comments"
+    urls = post_mock.urls()
+    assert any(u.endswith("/issues/123/assignees") for u in urls)
+    assert any(u.endswith("/issues/123/labels") for u in urls)
+    assert any(u.endswith("/issues/123/comments") for u in urls)
 
-    # Find the three expected calls
-    urls = [c["url"] for c in post_mock.calls]
-    assert assignee_url in urls, "Assignee API not called"
-    assert label_url in urls, "Label API not called"
-    assert comment_url in urls, "Comment API not called"
+    assign_call = next(c for c in post_mock.calls if c["url"].endswith("/assignees"))
+    assert assign_call["json"] == {"assignees": ["test_user"]}
+    label_call = next(c for c in post_mock.calls if c["url"].endswith("/labels"))
+    assert label_call["json"] == {"labels": ["claimed"]}
+    comment_call = next(c for c in post_mock.calls if c["url"].endswith("/comments"))
+    assert "claimed this bounty" in comment_call["json"]["body"]
+    assert "Broker fee" in comment_call["json"]["body"]
 
-    # Verify payloads
-    assignee_call = next(c for c in post_mock.calls if c["url"] == assignee_url)
-    assert assignee_call["json"] == {"assignees": ["test_user"]}
 
-    label_call = next(c for c in post_mock.calls if c["url"] == label_url)
-    # The script adds both "claimed" and a payment link label if PAYMENT_LINK is set
-    expected_labels = ["claimed"]
-    if os.getenv("PAYMENT_LINK"):
-        expected_labels.append(os.getenv("PAYMENT_LINK"))
-    assert set(label_call["json"]["labels"]) == set(expected_labels)
+def test_already_claimed(monkeypatch, post_mock):
+    monkeypatch.setattr(claim, "EVENT", make_event(["bounty", "claimed"], assignee="other_user"))
+    monkeypatch.setattr(
+        claim.gh,
+        "get_json",
+        lambda url, headers=None, params=None: [
+            {"body": "✅ **@other_user** claimed this bounty.", "user": {"login": "bot"}}
+        ],
+    )
+    claim.main()
 
-    comment_call = next(c for c in post_mock.calls if c["url"] == comment_url)
-    # No comment should be posted on a successful claim (only on errors)
-    assert "Déjà réclamée" not in comment_call["json"]["body"]
+    urls = post_mock.urls()
+    assert not any(u.endswith("/assignees") for u in urls)
+    assert not any(u.endswith("/labels") for u in urls)
+    comment_call = next(c for c in post_mock.calls if c["url"].endswith("/comments"))
+    assert "Already claimed by @other_user" in comment_call["json"]["body"]
 
-def test_already_claimed(set_env, post_mock):
-    # Issue already has the 'claimed' label and an assignee
-    event = make_event(issue_labels=["bounty", "claimed"], assignee="other_user")
-    Path(os.environ["GITHUB_EVENT_PATH"]).write_text(json.dumps(event))
 
-    claim_main()
-
-    # Only a comment should be posted, no assignee or label changes
-    comment_url = f"https://api.github.com/repos/{os.environ['BOARD_REPO']}/issues/123/comments"
-    assert any(c["url"] == comment_url for c in post_mock.calls), "Comment not posted for already claimed issue"
-    # Ensure no assignee or label POSTs were made
-    assignee_url = f"https://api.github.com/repos/{os.environ['BOARD_REPO']}/issues/123/assignees"
-    label_url = f"https://api.github.com/repos/{os.environ['BOARD_REPO']}/issues/123/labels"
-    assert not any(c["url"] == assignee_url for c in post_mock.calls), "Assignee should not be changed"
-    assert not any(c["url"] == label_url for c in post_mock.calls), "Labels should not be changed"
-
-    # Verify the comment body mentions the existing assignee
-    comment_call = next(c for c in post_mock.calls if c["url"] == comment_url)
-    assert "Déjà réclamée" in comment_call["json"]["body"]
-    assert "other_user" in comment_call["json"]["body"]
-
-def test_non_claim_comment_ignored(set_env, post_mock):
-    # Issue with bounty label but comment does not start with /claim
-    event = make_event(issue_labels=["bounty"], comment_body="looks good")
-    Path(os.environ["GITHUB_EVENT_PATH"]).write_text(json.dumps(event))
-
-    claim_main()
-
-    # No API calls should be made because the comment is irrelevant
+def test_non_claim_comment_ignored(monkeypatch, post_mock):
+    monkeypatch.setattr(claim, "EVENT", make_event(["bounty"], comment_body="looks good"))
+    claim.main()
     assert post_mock.calls == []
 
-def test_missing_bounty_label(set_env, post_mock):
-    # Issue without the required 'bounty' label
-    event = make_event(issue_labels=[])
-    Path(os.environ["GITHUB_EVENT_PATH"]).write_text(json.dumps(event))
 
-    claim_main()
-
-    # The script should silently ignore the issue
+def test_missing_bounty_label(monkeypatch, post_mock):
+    monkeypatch.setattr(claim, "EVENT", make_event([]))
+    claim.main()
     assert post_mock.calls == []

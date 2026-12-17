@@ -1,11 +1,11 @@
 import json
 import os
 
-from cdp import Cdp
-from cdp.models import Wallet
-
 
 def run_deployment_v04():
+    from cdp import Cdp
+    from cdp.models import Wallet
+
     """
     Deploys the v0.4 components to Base Sepolia using CDP SDK.
     Requires CDP_API_KEY_NAME and CDP_API_KEY_PRIVATE_KEY in environment.
