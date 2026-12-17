@@ -90,7 +90,8 @@ python -m pytest -q tests/test_bot.py tests/test_claim.py tests/test_merge.py te
   "binance_pay_id": "747986613",
   "payment_url": "https://nowpayments.io/donation/bountybroker",
   "auto_claim": true,
-  "auto_claim_min_amount": 100,
+  "auto_claim_min_amount": 300,
+  "auto_claim_repos": ["tenstorrent/tt-metal", "bad-antics/lateralus-lang"],
   "board_url": "https://github.com/digitopia376-sketch/bounty-board"
 }
 ```

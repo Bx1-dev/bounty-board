@@ -23,5 +23,9 @@
   "telegram_new_bounties": false,
   "payment_url": "https://nowpayments.io/donation/bountybroker",
   "auto_claim": true,
-  "auto_claim_min_amount": 100
+  "auto_claim_min_amount": 300,
+  "auto_claim_repos": [
+    "tenstorrent/tt-metal",
+    "bad-antics/lateralus-lang"
+  ]
 }
