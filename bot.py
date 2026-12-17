@@ -97,16 +97,23 @@ def is_fresh(issue, now=None):
 
 CLAIM_TEMPLATE_RX = re.compile(r"comment\s+`?/claim`?\s+on this issue to claim it", re.I)
 LISTING_TITLE_RX = re.compile(r"^\[BOUNTY\s+\$[\d.,]+k?\]\s+\S+/\S+#\d+", re.I)
+DIGEST_TITLE_RX = re.compile(r"bounty\s+(alert|digest|scan|report)|new\s+opportunit|bounties\s+found", re.I)
+ISSUE_LINK_RX = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/issues/\d+")
+DIGEST_LABELS = {"bounty-alert", "bounty-digest", "bounty-scan"}
 
 
 def is_mirror(issue):
-    """Issue qui pointe vers notre board ou qui recopie le gabarit d'un autre board (boucle de miroirs)."""
+    """Issue qui pointe vers notre board, recopie un gabarit ou liste plusieurs primes (digest)."""
     body = issue.get("body") or ""
     title = issue.get("title") or ""
+    labels = {label["name"].lower() for label in issue.get("labels", [])}
     return (
         BOARD_REPO.lower() in body.lower()
         or bool(CLAIM_TEMPLATE_RX.search(body))
         or bool(LISTING_TITLE_RX.match(title))
+        or bool(DIGEST_TITLE_RX.search(title))
+        or bool(labels & DIGEST_LABELS)
+        or len(ISSUE_LINK_RX.findall(body)) >= 4
     )
 
 
