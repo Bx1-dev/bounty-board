@@ -729,7 +729,8 @@ def test_notify_poll_reponse_texte(tmp_path, monkeypatch):
 
 def test_auto_claim_posts_comment_on_source_issue(bot, monkeypatch):
     monkeypatch.setitem(bot.CFG, "auto_claim", True)
-    monkeypatch.setitem(bot.CFG, "auto_claim_min_amount", 100)
+    monkeypatch.setitem(bot.CFG, "auto_claim_min_amount", 300)
+    monkeypatch.setitem(bot.CFG, "auto_claim_repos", ["a/b"])
     issue = {
         "repository_url": "https://api.github.com/repos/a/b",
         "number": 7,
@@ -745,12 +746,15 @@ def test_auto_claim_posts_comment_on_source_issue(bot, monkeypatch):
 
 def test_auto_claim_skips_assigned_low_amount_and_flag_off(bot, monkeypatch):
     monkeypatch.setitem(bot.CFG, "auto_claim", True)
-    monkeypatch.setitem(bot.CFG, "auto_claim_min_amount", 100)
+    monkeypatch.setitem(bot.CFG, "auto_claim_min_amount", 300)
+    monkeypatch.setitem(bot.CFG, "auto_claim_repos", ["a/b"])
     calls = []
     monkeypatch.setattr(bot.gh, "post_json", lambda url, headers, payload: calls.append(url))
     base = {"repository_url": "https://api.github.com/repos/a/b", "number": 7, "labels": []}
     assert bot.auto_claim({**base, "assignee": {"login": "someone"}}, 800) is False
+    monkeypatch.setitem(bot.CFG, "auto_claim_repos", [])
     assert bot.auto_claim(base, 50) is False
+    assert bot.auto_claim(base, 800) is True
     monkeypatch.setitem(bot.CFG, "auto_claim", False)
     assert bot.auto_claim(base, 800) is False
-    assert calls == []
+    assert len(calls) == 1

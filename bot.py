@@ -177,14 +177,15 @@ def auto_claim(issue, amount):
     """Réclame la prime sur l'issue source dès sa détection (commentaire via CLAIM_TOKEN)."""
     if not CFG.get("auto_claim", False):
         return False
-    if amount < float(CFG.get("auto_claim_min_amount", CFG.get("min_amount", 0))):
+    full_name = issue["repository_url"].split("/repos/")[-1]
+    repos = {repo.lower() for repo in CFG.get("auto_claim_repos", [])}
+    if full_name.lower() not in repos and amount < float(CFG.get("auto_claim_min_amount", CFG.get("min_amount", 0))):
         return False
     if issue.get("assignee"):
         return False
     labels = {label["name"].lower() for label in issue.get("labels", [])}
     if labels & {"claimed", "in progress", "assigned"}:
         return False
-    full_name = issue["repository_url"].split("/repos/")[-1]
     body = "Claiming this bounty. Working on a fix and will open a pull request that references this issue."
     try:
         gh.post_json(
