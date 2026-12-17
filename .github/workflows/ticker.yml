@@ -1,7 +1,7 @@
 name: ticker
 # Horloge de secours : le scheduler GitHub (on.schedule) ne déclenche rien sur ce dépôt
 # (0 run « schedule » constaté le 2026-12-16 sur 13 h, malgré cron valide + workflow test */5).
-# Ce workflow s'auto-entretient : watchdog, attente 5 min, dispatch bounty-scan + auto-merge, puis se ré-arme.
+# Ce workflow s'auto-entretient : watchdog, attente 2 min, dispatch bounty-scan + auto-merge, puis se ré-arme.
 on:
   workflow_dispatch:
   schedule:
@@ -31,8 +31,8 @@ jobs:
           BOARD_REPO: ${{ github.repository }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-      - name: Attendre 5 min
-        run: sleep 300
+      - name: Attendre 2 min
+        run: sleep 120
       - name: Déclencher bounty-scan, auto-merge puis se réarmer
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
