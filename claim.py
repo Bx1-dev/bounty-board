@@ -98,11 +98,13 @@ def claim_issue(issue, user, source=""):
     network = cfg.get("payment_network", "")
     pay_label = f"Pay the fee ({network})" if network else "Pay the fee"
     binance_id = cfg.get("binance_pay_id", "")
+    pay_url = cfg.get("payment_url", "")
     message = (
         f"✅ **@{user}** claimed this bounty" + (f" ({source})" if source else "") + ".\n"
         f"Broker fee: **${commission:g}** ({int(rate * 100)}%).\n"
         + (f"{pay_label}: `{PAYMENT_LINK}`\n" if PAYMENT_LINK else "")
         + (f"Or Binance Pay ID: `{binance_id}`\n" if binance_id else "")
+        + (f"Or pay by card / crypto: {pay_url}\n" if pay_url else "")
         + "The bounty is yours once the PR is merged."
     )
     comment(issue["number"], message)

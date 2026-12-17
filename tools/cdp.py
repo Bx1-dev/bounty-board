@@ -12,7 +12,7 @@ import time
 import requests
 import websockets.sync.client as ws_client
 
-BASE = "http://[::1]:9222"
+BASE = "http://127.0.0.1:9222"
 
 
 def list_pages():

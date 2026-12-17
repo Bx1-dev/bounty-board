@@ -28,7 +28,7 @@ Automated open-source bounty board. It scans GitHub for fresh bounties in Python
 | `gh.py` | shared HTTP client (retry and backoff on 429/5xx, logging) |
 | `solve.py` | patch draft through GitHub Models (free tier) |
 | `CONTRIBUTING.md` | contributor guide (claim, pull request, fee) |
-| `config.json` | queries, `min_amount`, `languages`, `commission_rate`, `payment_network`, `binance_pay_id`, `board_url` |
+| `config.json` | queries, `min_amount`, `languages`, `commission_rate`, `payment_network`, `binance_pay_id`, `payment_url`, `board_url` |
 | `state/` | persistent state committed by the workflow |
 | `.github/workflows/bounty.yml` | `bounty-scan`: cron `7,37 * * * *`, `workflow_dispatch`, push on `state/**`, `bot.py`, `config.json` |
 | `.github/workflows/claim.yml` | `bounty-claim`: `issue_comment`, `pull_request_target`, push on `claim.py`, dispatch |
@@ -53,6 +53,8 @@ Automated open-source bounty board. It scans GitHub for fresh bounties in Python
 | Secret | Usage |
 |---|---|
 | `PAYMENT_LINK` | fee payment address (USDT BEP20) |
+
+Fees can also be paid by card or crypto through `payment_url` (NOWPayments donation link, settled to the USDT BEP20 wallet).
 | `TELEGRAM_BOT_TOKEN` | Telegram bot token |
 | `TELEGRAM_CHAT_ID` | Telegram chat that receives the announcements |
 
@@ -85,6 +87,7 @@ python -m pytest -q tests/test_bot.py tests/test_claim.py tests/test_merge.py te
   "commission_rate": 0.1,
   "payment_network": "USDT BEP20",
   "binance_pay_id": "747986613",
+  "payment_url": "https://nowpayments.io/donation/bountybroker",
   "board_url": "https://github.com/digitopia376-sketch/bounty-board"
 }
 ```
