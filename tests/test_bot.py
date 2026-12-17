@@ -758,3 +758,12 @@ def test_auto_claim_skips_assigned_low_amount_and_flag_off(bot, monkeypatch):
     monkeypatch.setitem(bot.CFG, "auto_claim", False)
     assert bot.auto_claim(base, 800) is False
     assert len(calls) == 1
+
+
+def test_is_mirror_detects_digest_listings(bot):
+    assert bot.is_mirror({"title": "🎯 Bounty Alert: 11 New Opportunityies found", "body": "", "labels": []}) is True
+    assert bot.is_mirror({"title": "Bounty digest 2026-12-17", "body": "", "labels": []}) is True
+    assert bot.is_mirror({"title": "Fix bug", "body": "", "labels": [{"name": "bounty-alert"}]}) is True
+    body = " ".join(f"https://github.com/a/b/issues/{n}" for n in range(1, 6))
+    assert bot.is_mirror({"title": "Fix bug", "body": body, "labels": []}) is True
+    assert bot.is_mirror({"title": "Fix bug", "body": "https://github.com/a/b/issues/1", "labels": []}) is False
