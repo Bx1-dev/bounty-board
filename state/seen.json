@@ -485,7 +485,11 @@
     "url": "https://github.com/NoFxAiOS/nofx/issues/1575",
     "at": "2026-12-17T08:04:15.624801+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "commission": 5.0,
+    "commission_dev": "laikhlas009-maker",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-17T09:06:29Z"
   },
   "7073489083": {
     "board": 71,
