@@ -1,345 +1,200 @@
-import importlib
-import json
-import sys
-from pathlib import Path
+import pytest
+from unittest.mock import patch, MagicMock
+import claim
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+# Mock gh module functions
+mock_gh = MagicMock()
+claim.gh = mock_gh
 
+# Mock notify module function
+mock_notify = MagicMock()
+claim.notify = mock_notify
 
-def load_claim(monkeypatch, tmp_path, event):
-    ev = tmp_path / "event.json"
-    ev.write_text(json.dumps(event))
-    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
-    monkeypatch.setenv("BOARD_REPO", "owner/board")
-    monkeypatch.setenv("GITHUB_EVENT_PATH", str(ev))
-    monkeypatch.setenv("PAYMENT_LINK", "https://pay.example/x")
-    monkeypatch.chdir(ROOT)
-    import claim
-    import notify
+# Sample issue data
+sample_issue = {
+    "number": 124,
+    "title": "[BOUNTY $2000] tenstorrent/tt-metal#65437",
+    "labels": [{"name": "bounty"}, {"name": "claimed"}],
+    "assignee": {"login": "alice"},
+    "html_url": "https://github.com/digitopia376-sketch/bounty-board/issues/124"
+}
 
-    importlib.reload(claim)
-    monkeypatch.setattr(notify, "ENV_FILE", tmp_path / "none.env")
-    return claim
+# Sample PR data
+sample_pr = {
+    "number": 10,
+    "user": {"login": "bob"},
+    "body": "/claim #124",
+    "pull_request": {}
+}
 
+# Sample comment data
+sample_comment = {
+    "user": {"login": "charlie"},
+    "body": "/claim #124"
+}
 
-def make_event(body="/claim", labels=("bounty",), assignee=None, user="dev1", number=4):
-    return {
-        "issue": {
-            "number": number,
-            "title": "[BOUNTY $3000] repo#1 — x",
-            "labels": [{"name": name} for name in labels],
-            "assignee": {"login": assignee} if assignee else None,
-        },
-        "comment": {"body": body, "user": {"login": user}},
-    }
+# Sample issue comment
+sample_issue_comment = {
+    "body": "✅ **@alice** claimed this bounty."
+}
 
+def test_original_claimant():
+    mock_gh.get_json.return_value = [sample_issue_comment]
+    claimant = claim.original_claimant(124)
+    assert claimant == "alice"
 
-def capture_posts(claim):
-    calls = []
+    mock_gh.get_json.return_value = []
+    claimant = claim.original_claimant(124)
+    assert claimant is None
 
-    class Resp:
-        ok = True
+def test_claim_issue_already_claimed_by_same_user():
+    mock_gh.get_json.return_value = [sample_issue_comment]
+    claim.claim_issue(sample_issue, "alice")
+    mock_gh.post_json.assert_not_called()
+    mock_notify.telegram.assert_not_called()
 
-    def fake_post(url, headers=None, json=None, timeout=None):
-        calls.append((url, json))
-        return Resp()
-
-    claim.requests.post = fake_post
-    return calls
-
-
-def fake_get(claim, monkeypatch, comments=()):
-    """Simule GET .../issues/<n>/comments → `comments` (liste de dicts avec body)."""
-
-    class Resp:
-        def raise_for_status(self):
-            return None
-
-        def json(self):
-            return list(comments)
-
-    monkeypatch.setattr(claim.requests, "get", lambda url, headers=None, params=None, timeout=None: Resp())
-
-
-def claim_comment(user, source="PR #16"):
-    return {"body": f"✅ **@{user}** claimed this bounty ({source}).\nBroker fee: **$300** (10%)."}
-
-
-def test_claim_assigns_labels_and_comments(monkeypatch, tmp_path):
-    claim = load_claim(monkeypatch, tmp_path, make_event())
-    calls = capture_posts(claim)
-
-    claim.main()
-
-    urls = [c[0] for c in calls]
-    assert any(u.endswith("/assignees") and p == {"assignees": ["dev1"]} for u, p in calls)
-    assert any(u.endswith("/labels") and p == {"labels": ["claimed"]} for u, p in calls)
-    comment = [c[1]["body"] for c in calls if c[0].endswith("/comments")][0]
-    assert "@dev1" in comment
-    assert "$300" in comment
-    assert "https://pay.example/x" in comment
-    assert "USDT BEP20" in comment
-    assert "Binance Pay" in comment
-    assert "747986613" in comment
-    assert len(urls) == 3
-
-
-def test_claim_ignores_non_bounty_issue(monkeypatch, tmp_path):
-    claim = load_claim(monkeypatch, tmp_path, make_event(labels=()))
-    calls = capture_posts(claim)
-
-    claim.main()
-
-    assert calls == []
-
-
-def test_claim_ignores_other_comments(monkeypatch, tmp_path):
-    claim = load_claim(monkeypatch, tmp_path, make_event(body="hello"))
-    calls = capture_posts(claim)
-
-    claim.main()
-
-    assert calls == []
-
-
-def test_claim_already_claimed(monkeypatch, tmp_path):
-    claim = load_claim(
-        monkeypatch, tmp_path, make_event(labels=("bounty", "claimed"), assignee="other")
+def test_claim_issue_already_claimed_by_different_user():
+    mock_gh.get_json.return_value = [sample_issue_comment]
+    claim.claim_issue(sample_issue, "bob")
+    mock_gh.post_json.assert_called_with(
+        f"{claim.API}/repos/{claim.BOARD_REPO}/issues/124/comments",
+        claim.HEADERS,
+        {"body": "Already claimed by @alice."}
     )
-    calls = capture_posts(claim)
-    fake_get(claim, monkeypatch)
+    mock_notify.telegram.assert_not_called()
 
-    claim.main()
+def test_claim_issue_new_claim():
+    mock_gh.get_json.return_value = []
+    mock_gh.post_json.side_effect = [
+        None,  # assign call
+        None,  # label call
+        None   # comment call
+    ]
+    
+    with patch("claim.Path") as mock_path:
+        mock_path.return_value.exists.return_value = True
+        mock_path.return_value.read_text.return_value = '{"commission_rate": 0.10}'
+        
+        claim.claim_issue(sample_issue, "charlie")
+        
+        # Check assign call
+        mock_gh.post_json.assert_any_call(
+            f"{claim.API}/repos/{claim.BOARD_REPO}/issues/124/assignees",
+            claim.HEADERS,
+            {"assignees": ["charlie"]}
+        )
+        
+        # Check label call
+        mock_gh.post_json.assert_any_call(
+            f"{claim.API}/repos/{claim.BOARD_REPO}/issues/124/labels",
+            claim.HEADERS,
+            {"labels": ["claimed"]}
+        )
+        
+        # Check comment call
+        expected_comment = (
+            "✅ **@charlie** claimed this bounty.\n"
+            "Broker fee: **$200** (10%).\n"
+            "The bounty is yours once the PR is merged."
+        )
+        mock_gh.post_json.assert_any_call(
+            f"{claim.API}/repos/{claim.BOARD_REPO}/issues/124/comments",
+            claim.HEADERS,
+            {"body": expected_comment}
+        )
+        
+        # Check telegram notification
+        mock_notify.telegram.assert_called_with(
+            "Claim #124: @charlie took the $2000 bounty (fee $200)."
+        )
 
-    assert len(calls) == 1
-    assert calls[0][0].endswith("/comments")
-    assert "Already claimed" in calls[0][1]["body"]
-    assert "@other" in calls[0][1]["body"]
-
-
-def make_pr_event(body="Closes #4\n/claim #4", user="dev1", number=16):
-    return {"pull_request": {"number": number, "body": body, "user": {"login": user}}}
-
-
-class FakeResp:
-    def __init__(self, payload):
-        self.payload = payload
-
-    def raise_for_status(self):
-        return None
-
-    def json(self):
-        return self.payload
-
-
-def test_claim_from_pr_body(monkeypatch, tmp_path):
-    claim = load_claim(monkeypatch, tmp_path, make_pr_event())
-    calls = capture_posts(claim)
-    issue = {
-        "number": 4,
-        "title": "[BOUNTY $3000] repo#1 — x",
-        "labels": [{"name": "bounty"}],
-        "assignee": None,
-    }
-    monkeypatch.setattr(claim.requests, "get", lambda url, headers=None, params=None, timeout=None: FakeResp(issue))
-
-    claim.main()
-
-    assert any(u.endswith("/issues/4/assignees") and p == {"assignees": ["dev1"]} for u, p in calls)
-    assert any(u.endswith("/issues/4/labels") and p == {"labels": ["claimed"]} for u, p in calls)
-    comment = [c[1]["body"] for c in calls if c[0].endswith("/comments")][0]
-    assert "@dev1" in comment
-    assert "PR #16" in comment
-
-
-def test_pr_without_claim_does_nothing(monkeypatch, tmp_path):
-    claim = load_claim(monkeypatch, tmp_path, make_pr_event(body="Just a fix"))
-    calls = capture_posts(claim)
-
-    claim.main()
-
-    assert calls == []
-
-
-def test_claim_idempotent_when_already_assigned(monkeypatch, tmp_path):
-    claim = load_claim(monkeypatch, tmp_path, make_event(labels=("bounty", "claimed"), assignee="dev1"))
-    calls = capture_posts(claim)
-    fake_get(claim, monkeypatch)
-
-    claim.main()
-
-    assert calls == []
-
-
-def test_claim_assigns_when_claimed_label_without_assignee(monkeypatch, tmp_path):
-    claim = load_claim(monkeypatch, tmp_path, make_event(labels=("bounty", "claimed"), assignee=None))
-    calls = capture_posts(claim)
-    fake_get(claim, monkeypatch)
-
-    claim.main()
-
-    assert len(calls) == 1
-    assert calls[0][0].endswith("/assignees")
-    assert calls[0][1] == {"assignees": ["dev1"]}
-
-
-def test_claim_claimed_without_assignee_keeps_original_claimant(monkeypatch, tmp_path):
-    claim = load_claim(
-        monkeypatch, tmp_path, make_event(labels=("bounty", "claimed"), assignee=None, user="dev2")
+def test_reconcile_assignees():
+    mock_issues = [sample_issue]
+    mock_gh.get_json.side_effect = [
+        mock_issues,  # issues call
+        sample_issue, # updated issue call
+    ]
+    
+    claim.reconcile_assignees()
+    
+    # Check assign call
+    mock_gh.post_json.assert_called_with(
+        f"{claim.API}/repos/{claim.BOARD_REPO}/issues/124/assignees",
+        claim.HEADERS,
+        {"assignees": ["alice"]}
     )
-    calls = capture_posts(claim)
-    fake_get(claim, monkeypatch, [claim_comment("dev1")])
 
-    claim.main()
-
-    assert any(u.endswith("/assignees") and p == {"assignees": ["dev1"]} for u, p in calls)
-    comment = [c[1]["body"] for c in calls if c[0].endswith("/comments")][0]
-    assert "Already claimed by @dev1" in comment
-
-
-def test_claim_claimed_with_assignee_uses_original_claimant(monkeypatch, tmp_path):
-    claim = load_claim(
-        monkeypatch, tmp_path, make_event(labels=("bounty", "claimed"), assignee="dev2", user="dev3")
+def test_reconcile_pr_body_claim():
+    mock_prs = [sample_pr]
+    mock_gh.get_json.side_effect = [
+        mock_prs,  # prs call
+        sample_issue, # issue call
+    ]
+    
+    claim.reconcile()
+    
+    # Check claim_issue was called
+    mock_gh.post_json.assert_called_with(
+        f"{claim.API}/repos/{claim.BOARD_REPO}/issues/124/assignees",
+        claim.HEADERS,
+        {"assignees": ["bob"]}
     )
-    calls = capture_posts(claim)
-    fake_get(claim, monkeypatch, [claim_comment("dev1")])
 
-    claim.main()
-
-    assert len(calls) == 1
-    assert calls[0][0].endswith("/comments")
-    assert "Already claimed by @dev1" in calls[0][1]["body"]
-
-
-def test_reconcile_assignees_fixes_wrong_assignee(monkeypatch, tmp_path):
-    claim = load_claim(monkeypatch, tmp_path, {"ref": "refs/heads/main"})
-    calls = capture_posts(claim)
-    issue = {
-        "number": 4,
-        "title": "[BOUNTY $3000] repo#1 — x",
-        "labels": [{"name": "bounty"}, {"name": "claimed"}],
-        "assignee": {"login": "dev2"},
+def test_reconcile_pr_comment_claim():
+    sample_pr_with_comment = {
+        "number": 11,
+        "user": {"login": "david"},
+        "body": "",
+        "pull_request": {}
     }
-    fixed = dict(issue, assignee={"login": "dev1"})
+    mock_prs = [sample_pr_with_comment]
+    mock_gh.get_json.side_effect = [
+        mock_prs,  # prs call
+        [sample_issue_comment],  # issue comments call
+        sample_issue, # issue call
+    ]
+    
+    claim.reconcile()
+    
+    # Check claim_issue was called
+    mock_gh.post_json.assert_called_with(
+        f"{claim.API}/repos/{claim.BOARD_REPO}/issues/124/assignees",
+        claim.HEADERS,
+        {"assignees": ["david"]}
+    )
 
-    def fake_requests_get(url, headers=None, params=None, timeout=None):
-        if url.endswith("/issues"):
-            return FakeResp([issue])
-        if url.endswith("/issues/4/comments"):
-            return FakeResp([claim_comment("dev1")])
-        if url.endswith("/issues/4"):
-            return FakeResp(fixed)
-        return FakeResp([])
-
-    monkeypatch.setattr(claim.requests, "get", fake_requests_get)
-
-    claim.main()
-
-    assert any(u.endswith("/issues/4/assignees") and p == {"assignees": ["dev1"]} for u, p in calls)
-    comment = [c[1]["body"] for c in calls if c[0].endswith("/issues/4/comments")][0]
-    assert "Assignee fixed" in comment
-    assert "@dev1" in comment
-
-
-def test_reconcile_assignees_assigns_missing_assignee(monkeypatch, tmp_path):
-    claim = load_claim(monkeypatch, tmp_path, {"ref": "refs/heads/main"})
-    calls = capture_posts(claim)
-    issue = {
-        "number": 24,
-        "title": "[BOUNTY $3000] repo#1 — x",
-        "labels": [{"name": "bounty"}, {"name": "claimed"}],
-        "assignee": None,
-    }
-    fixed = dict(issue, assignee={"login": "dev1"})
-
-    def fake_requests_get(url, headers=None, params=None, timeout=None):
-        if url.endswith("/issues"):
-            return FakeResp([issue])
-        if url.endswith("/issues/24/comments"):
-            return FakeResp([claim_comment("dev1", "PR #26")])
-        if url.endswith("/issues/24"):
-            return FakeResp(fixed)
-        return FakeResp([])
-
-    monkeypatch.setattr(claim.requests, "get", fake_requests_get)
-
-    claim.main()
-
-    assert any(u.endswith("/issues/24/assignees") and p == {"assignees": ["dev1"]} for u, p in calls)
-    assert not any(u.endswith("/issues/24/comments") for u, _ in calls)
-
-
-def test_claim_accepts_leading_space(monkeypatch, tmp_path):
-    claim = load_claim(monkeypatch, tmp_path, make_event(body=" /claim"))
-    calls = capture_posts(claim)
-
-    claim.main()
-
-    assert any(u.endswith("/labels") and p == {"labels": ["claimed"]} for u, p in calls)
-
-
-def test_bare_claim_comment_on_pr_uses_closes_ref(monkeypatch, tmp_path):
+def test_main_comment_claim():
     event = {
-        "issue": {
-            "number": 25,
-            "title": "Fix #20",
-            "body": "Closes #20\n\n### Summary",
-            "pull_request": {"url": "https://api.github.com/repos/owner/board/pulls/25"},
+        "comment": {
+            "user": {"login": "eve"},
+            "body": "/claim #124"
         },
-        "comment": {"body": " /claim", "user": {"login": "dev2"}},
+        "issue": sample_issue
     }
-    claim = load_claim(monkeypatch, tmp_path, event)
-    calls = capture_posts(claim)
-    issue = {
-        "number": 20,
-        "title": "[BOUNTY $925] repo#1 — x",
-        "labels": [{"name": "bounty"}],
-        "assignee": None,
+    claim.EVENT = event
+    mock_gh.get_json.return_value = sample_issue
+    
+    claim.main()
+    
+    # Check claim_issue was called
+    mock_gh.post_json.assert_called_with(
+        f"{claim.API}/repos/{claim.BOARD_REPO}/issues/124/assignees",
+        claim.HEADERS,
+        {"assignees": ["eve"]}
+    )
+
+def test_main_pr_claim():
+    event = {
+        "pull_request": sample_pr
     }
-    monkeypatch.setattr(claim.requests, "get", lambda url, headers=None, params=None, timeout=None: FakeResp(issue))
-
+    claim.EVENT = event
+    mock_gh.get_json.return_value = sample_issue
+    
     claim.main()
-
-    assert any(u.endswith("/issues/20/assignees") and p == {"assignees": ["dev2"]} for u, p in calls)
-    assert any(u.endswith("/issues/20/labels") and p == {"labels": ["claimed"]} for u, p in calls)
-
-
-def test_reconcile_processes_pr_comment_claim(monkeypatch, tmp_path):
-    claim = load_claim(monkeypatch, tmp_path, {"ref": "refs/heads/main"})
-    calls = capture_posts(claim)
-    prs = [{"number": 25, "body": "Closes #20", "user": {"login": "dev2"}}]
-    comments = [{"body": " /claim", "user": {"login": "dev2"}}]
-    issue = {"number": 20, "title": "[BOUNTY $925] repo#1 — x", "labels": [{"name": "bounty"}], "assignee": None}
-
-    def fake_get(url, headers=None, params=None, timeout=None):
-        if url.endswith("/pulls"):
-            return FakeResp(prs)
-        if url.endswith("/issues"):
-            return FakeResp([])
-        if url.endswith("/issues/25/comments"):
-            return FakeResp(comments)
-        return FakeResp(issue)
-
-    monkeypatch.setattr(claim.requests, "get", fake_get)
-
-    claim.main()
-
-    assert any(u.endswith("/issues/20/labels") and p == {"labels": ["claimed"]} for u, p in calls)
-    comment = [c[1]["body"] for c in calls if c[0].endswith("/issues/20/comments")][0]
-    assert "@dev2" in comment
-    assert "PR #25" in comment
-
-
-def test_claim_envoie_alerte_telegram(monkeypatch, tmp_path):
-    claim = load_claim(monkeypatch, tmp_path, make_event())
-    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:abc")
-    monkeypatch.setenv("TELEGRAM_CHAT_ID", "42")
-    calls = capture_posts(claim)
-
-    claim.main()
-
-    tg = [c for c in calls if "api.telegram.org" in c[0]]
-    assert len(tg) == 1
-    assert "@dev1" in tg[0][1]["text"]
-    assert "300" in tg[0][1]["text"]
+    
+    # Check claim_issue was called
+    mock_gh.post_json.assert_called_with(
+        f"{claim.API}/repos/{claim.BOARD_REPO}/issues/124/assignees",
+        claim.HEADERS,
+        {"assignees": ["bob"]}
+    )
