@@ -12,16 +12,14 @@ from pathlib import Path
 import requests
 
 import gh
+import payments
 
 API = "https://api.github.com"
 TOKEN = os.environ["GITHUB_TOKEN"]
 BOARD_REPO = os.environ["BOARD_REPO"]
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
-PAYMENT_LINK = os.environ.get("PAYMENT_LINK", "")
 CLAIM_TOKEN = os.environ.get("CLAIM_TOKEN", "") or TOKEN
-USDT_BEP20 = "0x55d398326f99059fF775485246999027B3197955"
-BSC_RPC = "https://bsc-dataseed.binance.org/"
 HEADERS = {
     "Authorization": f"Bearer {TOKEN}",
     "Accept": "application/vnd.github+json",
@@ -30,8 +28,6 @@ HEADERS = {
 CLAIM_HEADERS = {**HEADERS, "Authorization": f"Bearer {CLAIM_TOKEN}"}
 
 CFG = json.loads(Path("config.json").read_text())
-BINANCE_PAY_ID = CFG.get("binance_pay_id", "")
-PAYMENT_URL = CFG.get("payment_url", "")
 STATE_DIR = Path("state")
 SEEN_FILE = STATE_DIR / "seen.json"
 REPOS_FILE = STATE_DIR / "repos.json"
@@ -49,7 +45,6 @@ PAYMENT_RX = re.compile(
     r"(paid|payment|payout|reward(ed)?|sent|transfer(red)?|\btx\b|transaction|0x[a-fA-F0-9]{8,}|✅|💰)",
     re.I,
 )
-TX_RX = re.compile(r"0x[a-fA-F0-9]{64}")
 CLAIMED_RX = re.compile(r"✅\s*\*\*@([\w-]+)\*\*\s+(?:a réclamé cette prime|claimed this bounty)")
 REMIND_AFTER_HOURS = 6
 REMIND_EVERY_HOURS = 48
@@ -443,36 +438,6 @@ def reopen_unsettled():
     return reopened
 
 
-def bsc_rpc(method, params):
-    """Appel JSON-RPC BSC en lecture seule (sans clé)."""
-    response = requests.post(
-        BSC_RPC,
-        json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
-        timeout=30,
-    )
-    response.raise_for_status()
-    return response.json().get("result")
-
-
-def verify_usdt_payment(tx_hash, to_address, amount):
-    """Vrai si la tx est un transfert USDT BEP20 réussi du montant exact vers `to_address`."""
-    if not to_address:
-        return False
-    tx = bsc_rpc("eth_getTransactionByHash", [tx_hash])
-    if not tx or (tx.get("to") or "").lower() != USDT_BEP20.lower():
-        return False
-    data = (tx.get("input") or "").lower()
-    if not data.startswith("0xa9059cbb") or len(data) < 138:
-        return False
-    recipient = "0x" + data[34:74]
-    if recipient.lower() != to_address.lower():
-        return False
-    if int(data[74:138], 16) != int(round(amount * 1e18)):
-        return False
-    receipt = bsc_rpc("eth_getTransactionReceipt", [tx_hash])
-    return bool(receipt and receipt.get("status") == "0x1")
-
-
 def _parse_dt(value):
     if not value:
         return None
@@ -483,7 +448,7 @@ def _parse_dt(value):
 
 
 def sync_commissions(seen):
-    """Suit la commission courtier : due → déclarée (tx) → vérifiée on-chain ; relance à J+1."""
+    """Suit la commission courtier : due → déclarée (référence) → vérifiée (/paid)."""
     rate = float(CFG.get("commission_rate", 0.10))
     now = datetime.now(timezone.utc)
     changed = 0
@@ -500,16 +465,21 @@ def sync_commissions(seen):
             continue
         dev = None
         claimed_at = None
-        tx = None
+        reference = None
+        confirmed = False
         for item in comments:
             body = item.get("body") or ""
             match = CLAIMED_RX.search(body)
             if match and not dev:
                 dev = match.group(1)
                 claimed_at = item.get("created_at")
-            found = TX_RX.search(body)
+            if payments.is_instruction(body):
+                continue  # demande de paiement du broker, pas une preuve du dev
+            found = payments.payment_reference(body)
             if found:
-                tx = found.group(0)
+                reference = found
+            if payments.marked_paid(body):
+                confirmed = True
         if not dev:
             continue
         entry["commission"] = commission
@@ -517,19 +487,21 @@ def sync_commissions(seen):
         entry.setdefault("commission_status", "due")
         if claimed_at:
             entry.setdefault("commission_due_at", claimed_at)
-        if tx:
-            entry["commission_tx"] = tx
-            if PAYMENT_LINK and verify_usdt_payment(tx, PAYMENT_LINK, commission):
-                entry["commission_status"] = "verified"
-                entry["commission_paid_at"] = now.isoformat()
-                gh_post(
-                    f"{API}/repos/{BOARD_REPO}/issues/{board}/comments",
-                    {"body": f"✅ Broker fee of ${commission:g} verified on-chain (tx `{tx}`). Thanks @{dev}."},
-                )
-                changed += 1
-                continue
+        if confirmed:
+            entry["commission_status"] = "verified"
+            entry["commission_paid_at"] = now.isoformat()
+            if reference:
+                entry["commission_ref"] = reference
+            gh_post(
+                f"{API}/repos/{BOARD_REPO}/issues/{board}/comments",
+                {"body": f"✅ Broker fee of ${commission:g} confirmed. Thanks @{dev}."},
+            )
+            changed += 1
+            continue
+        if reference:
+            entry["commission_ref"] = reference
             entry["commission_status"] = "declared"
-        if entry["commission_status"] == "due" and PAYMENT_LINK:
+        if entry["commission_status"] == "due":
             due_at = _parse_dt(entry.get("commission_due_at"))
             reminded = _parse_dt(entry.get("reminded_at"))
             if (
@@ -537,13 +509,11 @@ def sync_commissions(seen):
                 and (now - due_at).total_seconds() >= REMIND_AFTER_HOURS * 3600
                 and (not reminded or (now - reminded).total_seconds() >= REMIND_EVERY_HOURS * 3600)
             ):
-                pay_alt = f" (or Binance Pay ID `{BINANCE_PAY_ID}`)" if BINANCE_PAY_ID else ""
-                pay_card = f" Card / crypto: {PAYMENT_URL}" if PAYMENT_URL else ""
                 gh_post(
                     f"{API}/repos/{BOARD_REPO}/issues/{board}/comments",
                     {
-                        "body": f"⏰ @{dev} reminder: broker fee of ${commission:g} is due. "
-                        f"USDT BEP20: `{PAYMENT_LINK}`{pay_alt}.{pay_card}"
+                        "body": f"⏰ @{dev} reminder: the broker fee is still due.\n"
+                        + payments.instructions(commission)
                     },
                 )
                 entry["reminded_at"] = now.isoformat()

@@ -22,8 +22,7 @@ jobs:
       - name: Lint (ruff)
         run: ruff check .
       - name: Tests (pytest)
-        # test_linear_bounty.py est exclu : il importe ttnn (dépendance du dépôt source)
-        run: python -m pytest -q tests/test_bot.py tests/test_claim.py tests/test_merge.py tests/test_watchdog.py tests/test_claim_cycle.py tests/test_claim_e2e.py tests/test_v04_deployment.py
+        run: python -m pytest -q
       - name: Notify failure
         if: failure()
         run: |

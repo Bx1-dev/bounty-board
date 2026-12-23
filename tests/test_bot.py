@@ -485,42 +485,50 @@ def test_notify_pending_noop_without_webhook(bot, monkeypatch):
     assert "notified" not in seen["2"]
 
 
-def _usdt_transfer_data(to_address, amount):
-    to_word = to_address.lower().replace("0x", "").rjust(64, "0")
-    value_word = hex(int(round(amount * 1e18)))[2:].rjust(64, "0")
-    return "0xa9059cbb" + to_word + value_word
+def test_payment_instructions_list_only_configured_methods():
+    import payments
+
+    block = payments.instructions(300, {"binance_uid": "747986613", "paypal": "paypal.me/ghilexx"})
+    assert "$300" in block
+    assert "Binance UID: `747986613`" in block
+    assert "paypal.me/ghilexx" in block
+    assert "USDT" not in block
+    assert "NOWPayments" not in block
 
 
-def test_verify_usdt_payment_ok(bot, monkeypatch):
-    addr = "0x9e4b905E81B088C379b08596543B7f9c688f50a0"
-    data = _usdt_transfer_data(addr, 300)
+def test_payment_instructions_without_paypal():
+    import payments
 
-    def fake_rpc(method, params):
-        if method == "eth_getTransactionByHash":
-            return {"to": bot.USDT_BEP20, "input": data}
-        if method == "eth_getTransactionReceipt":
-            return {"status": "0x1"}
-        raise AssertionError(method)
-
-    monkeypatch.setattr(bot, "bsc_rpc", fake_rpc)
-    tx = "0x" + "ab" * 32
-    assert bot.verify_usdt_payment(tx, addr, 300) is True
-    assert bot.verify_usdt_payment(tx, addr, 301) is False
-    assert bot.verify_usdt_payment(tx, "0x" + "00" * 20, 300) is False
+    block = payments.instructions(300, {"binance_uid": "747986613", "paypal": ""})
+    assert "Binance UID" in block
+    assert "PayPal" not in block
 
 
-def test_sync_commissions_verifies_onchain_tx(bot, monkeypatch):
-    addr = "0x9e4b905E81B088C379b08596543B7f9c688f50a0"
-    monkeypatch.setattr(bot, "PAYMENT_LINK", addr)
-    tx = "0x" + "cd" * 32
+def test_payment_reference_detects_binance_and_paypal():
+    import payments
+
+    assert payments.payment_reference("Binance order ID 1234567890") == "1234567890"
+    assert payments.payment_reference("paypal transaction 8AB12345CD678901E") == "8AB12345CD678901E"
+    assert payments.payment_reference("rien ici") is None
+
+
+def test_instruction_text_is_not_a_payment_reference():
+    import payments
+
+    body = payments.instructions(300, {"binance_uid": "747986613"})
+    assert payments.is_instruction(body) is True
+    assert payments.payment_reference(body) is None
+
+
+def test_sync_commissions_marks_paid_on_confirmation(bot, monkeypatch):
     comments = [
         {"body": "✅ **@dev1** claimed this bounty (PR #16).", "created_at": "2026-12-16T00:00:00Z"},
-        {"body": f"commission envoyée tx {tx}", "created_at": "2026-12-16T01:00:00Z"},
+        {"body": "Binance order ID 1234567890", "created_at": "2026-12-16T01:00:00Z"},
+        {"body": "/paid", "created_at": "2026-12-16T02:00:00Z"},
     ]
     monkeypatch.setattr(bot, "gh_get", lambda url, params=None: comments)
     posted = []
     monkeypatch.setattr(bot, "gh_post", lambda url, payload: posted.append(payload))
-    monkeypatch.setattr(bot, "verify_usdt_payment", lambda txh, to, amount: True)
     seen = {"1": {"board": 42, "amount": 3000}}
 
     assert bot.sync_commissions(seen) == 1
@@ -528,13 +536,12 @@ def test_sync_commissions_verifies_onchain_tx(bot, monkeypatch):
     assert entry["commission_status"] == "verified"
     assert entry["commission"] == 300.0
     assert entry["commission_dev"] == "dev1"
-    assert any("verified on-chain" in p["body"] for p in posted)
+    assert entry["commission_ref"] == "1234567890"
+    assert any("confirmed" in p["body"] for p in posted)
     assert bot.sync_commissions(seen) == 0
 
 
-def test_sync_commissions_reminds_after_24h(bot, monkeypatch):
-    addr = "0x9e4b905E81B088C379b08596543B7f9c688f50a0"
-    monkeypatch.setattr(bot, "PAYMENT_LINK", addr)
+def test_sync_commissions_reminds_with_binance_uid(bot, monkeypatch):
     old = (datetime.now(timezone.utc) - timedelta(hours=30)).isoformat()
     comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16).", "created_at": old}]
     monkeypatch.setattr(bot, "gh_get", lambda url, params=None: comments)
@@ -545,13 +552,13 @@ def test_sync_commissions_reminds_after_24h(bot, monkeypatch):
     assert bot.sync_commissions(seen) == 1
     assert seen["1"]["commission_status"] == "due"
     assert "@dev1 reminder" in posted[0]["body"]
-    assert "Binance Pay" in posted[0]["body"]
+    assert "Binance UID" in posted[0]["body"]
     assert "747986613" in posted[0]["body"]
+    assert "USDT" not in posted[0]["body"]
     assert bot.sync_commissions(seen) == 0
 
 
 def test_sync_commissions_no_reminder_before_24h(bot, monkeypatch):
-    monkeypatch.setattr(bot, "PAYMENT_LINK", "0xabc")
     recent = datetime.now(timezone.utc).isoformat()
     comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16).", "created_at": recent}]
     monkeypatch.setattr(bot, "gh_get", lambda url, params=None: comments)

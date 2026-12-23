@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Alertes et décisions Telegram : assignations, travail livré, questions à Dima."""
+"""Alertes et décisions Telegram : assignations, travail livré, questions à l'opérateur."""
 
 import json
 import os

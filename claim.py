@@ -9,6 +9,7 @@ import requests  # noqa: F401 — exposé pour les tests (monkeypatch claim.requ
 
 import gh
 import notify
+import payments
 
 API = "https://api.github.com"
 TOKEN = os.environ["GITHUB_TOKEN"]
@@ -90,22 +91,15 @@ def claim_issue(issue, user, source=""):
         {"labels": ["claimed"]},
     )
 
-    cfg = json.loads(Path("config.json").read_text()) if Path("config.json").exists() else {}
+    cfg = payments.load_config()
     rate = float(cfg.get("commission_rate", 0.10))
     match = re.search(r"\$([\d.]+)", issue["title"])
     amount = float(match.group(1)) if match else 0.0
     commission = round(amount * rate, 2)
-    network = cfg.get("payment_network", "")
-    pay_label = f"Pay the fee ({network})" if network else "Pay the fee"
-    binance_id = cfg.get("binance_pay_id", "")
-    pay_url = cfg.get("payment_url", "")
     message = (
         f"✅ **@{user}** claimed this bounty" + (f" ({source})" if source else "") + ".\n"
-        f"Broker fee: **${commission:g}** ({int(rate * 100)}%).\n"
-        + (f"{pay_label}: `{PAYMENT_LINK}`\n" if PAYMENT_LINK else "")
-        + (f"Or Binance Pay ID: `{binance_id}`\n" if binance_id else "")
-        + (f"Or pay by card / crypto: {pay_url}\n" if pay_url else "")
-        + "The bounty is yours once the PR is merged."
+        + payments.instructions(commission, cfg, lead=f"Broker fee ({int(rate * 100)}%)")
+        + "\nThe bounty is yours once the PR is merged."
     )
     comment(issue["number"], message)
     notify.telegram(f"Claim #{issue['number']}: @{user} took the ${amount:g} bounty (fee ${commission:g}).")

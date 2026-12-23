@@ -4,7 +4,8 @@
 
 1. Pick an issue on the board with the `bounty` label that is not `claimed` yet.
 2. Comment `/claim` on the issue, or open a pull request whose body contains `/claim #<number>` and `Closes #<number>`.
-3. The bot replies with the broker fee (10%) and the payment details (USDT BEP20 address and Binance Pay ID).
+3. The bot replies with the broker fee (10%) and the accepted payment methods
+   (Binance UID and/or PayPal link, as configured in `config.json`).
 
 One bounty per claimant at a time: the first claimant keeps ownership of the bounty.
 
@@ -19,7 +20,7 @@ One bounty per claimant at a time: the first claimant keeps ownership of the bou
 ```bash
 pip install -r requirements.txt -r requirements-dev.txt
 ruff check .
-python -m pytest -q tests/test_bot.py tests/test_claim.py tests/test_merge.py tests/test_watchdog.py
+python -m pytest -q
 ```
 
 - Lint: `ruff` (configuration in `ruff.toml`), blocking in CI.
@@ -27,6 +28,9 @@ python -m pytest -q tests/test_bot.py tests/test_claim.py tests/test_merge.py te
 
 ## Pay the broker fee
 
-- 10% of the bounty, in USDT BEP20 (address in the bot reply to `/claim`) or through Binance Pay (Pay ID in the same reply).
-- Post the transaction hash (`0x...`, 64 hex characters) as a comment on the board issue: the bot checks the transfer on-chain (BSC) and marks the fee `verified`.
+- 10% of the bounty, through one of the methods shown in the bot reply to `/claim`:
+  Binance (UID) or PayPal (payment link, amount of your choice).
+- Comment the payment reference (Binance order ID or PayPal transaction ID) on the
+  board issue: the fee moves to `declared`. The broker then confirms with `/paid`
+  and the fee becomes `verified`.
 - Without payment after 6 hours, the bot posts a reminder, then every 48 hours.

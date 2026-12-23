@@ -78,10 +78,10 @@ def test_claim_assigns_labels_and_comments(monkeypatch, tmp_path):
     comment = [c[1]["body"] for c in calls if c[0].endswith("/comments")][0]
     assert "@dev1" in comment
     assert "$300" in comment
-    assert "https://pay.example/x" in comment
-    assert "USDT BEP20" in comment
-    assert "Binance Pay" in comment
+    assert "Binance UID" in comment
     assert "747986613" in comment
+    assert "USDT" not in comment
+    assert "NOWPayments" not in comment
     assert len(urls) == 3
 
 
