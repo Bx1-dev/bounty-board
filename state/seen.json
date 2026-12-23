@@ -745,5 +745,25 @@
     "at": "2026-12-23T22:14:45.497164+00:00",
     "notified": true,
     "auto_claimed": false
+  },
+  "7229981180": {
+    "board": 103,
+    "amount": 75.0,
+    "lang": "TypeScript",
+    "score": 163.2,
+    "url": "https://github.com/vivirony955/ShopVerse/issues/45",
+    "at": "2026-12-23T22:46:59.771479+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7229979603": {
+    "board": 104,
+    "amount": 50.0,
+    "lang": "TypeScript",
+    "score": 108.9,
+    "url": "https://github.com/bondprobe/bondprobe/issues/72",
+    "at": "2026-12-23T22:47:01.498245+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
