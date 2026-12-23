@@ -640,7 +640,11 @@
     "url": "https://github.com/bondprobe/bondprobe/issues/70",
     "at": "2026-12-23T20:26:56.459812+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "commission": 5.0,
+    "commission_dev": "laikhlas009-maker",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-23T20:56:03Z"
   },
   "7223004266": {
     "board": 92,
