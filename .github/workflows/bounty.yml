@@ -1,8 +1,8 @@
 name: bounty-scan
 on:
   schedule:
-    # toutes les 30 min, décalé de :00/:30 (heures de pointe GitHub Actions)
-    - cron: "7,37 * * * *"
+    # PROTOCOLE FIRST-STRIKE : toutes les 10 min (décalé de :00 pour éviter les heures de pointe GitHub Actions)
+    - cron: "3,13,23,33,43,53 * * * *"
   workflow_dispatch:
   # Relance un scan (labels, Telegram) après un scan local ou une modif du bot
   push:
