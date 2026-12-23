@@ -725,5 +725,25 @@
     "at": "2026-12-23T20:27:15.685577+00:00",
     "notified": true,
     "auto_claimed": true
+  },
+  "7229651356": {
+    "board": 101,
+    "amount": 75.0,
+    "lang": "TypeScript",
+    "score": 163.2,
+    "url": "https://github.com/vivirony955/ShopVerse/issues/44",
+    "at": "2026-12-23T22:14:43.296303+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7229476996": {
+    "board": 102,
+    "amount": 50.0,
+    "lang": "TypeScript",
+    "score": 59.4,
+    "url": "https://github.com/MiniMax-AI/minimax-code/issues/743",
+    "at": "2026-12-23T22:14:45.497164+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
