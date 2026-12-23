@@ -29,7 +29,7 @@
     "commission_dev": "raoroni",
     "commission_status": "due",
     "commission_due_at": "2026-12-16T12:12:17Z",
-    "reminded_at": "2026-12-16T18:16:50.982553+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00"
   },
   "6930616486": {
     "board": 4,
@@ -43,7 +43,7 @@
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
     "commission_due_at": "2026-12-16T00:58:51Z",
-    "reminded_at": "2026-12-16T16:22:46.882882+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00"
   },
   "6916373218": {
     "board": 5,
@@ -57,7 +57,7 @@
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
     "commission_due_at": "2026-12-16T13:49:42Z",
-    "reminded_at": "2026-12-16T19:49:55.063081+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00"
   },
   "6912919778": {
     "board": 6,
@@ -71,7 +71,7 @@
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
     "commission_due_at": "2026-12-16T00:59:31Z",
-    "reminded_at": "2026-12-16T16:22:46.882882+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00"
   },
   "7043549884": {
     "board": 19,
@@ -85,7 +85,7 @@
     "commission_dev": "raoroni",
     "commission_status": "due",
     "commission_due_at": "2026-12-16T12:13:44Z",
-    "reminded_at": "2026-12-16T18:16:50.982553+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00"
   },
   "7043549774": {
     "board": 20,
@@ -99,7 +99,7 @@
     "commission_dev": "bhandarimanish1-art",
     "commission_status": "due",
     "commission_due_at": "2026-12-16T09:12:10Z",
-    "reminded_at": "2026-12-16T16:22:46.882882+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00"
   },
   "7043549668": {
     "board": 21,
@@ -117,7 +117,11 @@
     "score": 5937.5,
     "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4436",
     "at": "2026-12-16T05:06:42.317991+00:00",
-    "notified": true
+    "notified": true,
+    "commission": 300.0,
+    "commission_dev": "laikhlas009-maker",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-23T20:26:53Z"
   },
   "7043549558": {
     "board": 23,
@@ -126,7 +130,11 @@
     "score": 5937.5,
     "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4437",
     "at": "2026-12-16T05:06:44.073824+00:00",
-    "notified": true
+    "notified": true,
+    "commission": 300.0,
+    "commission_dev": "laikhlas009-maker",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-23T20:26:49Z"
   },
   "7043549326": {
     "board": 24,
@@ -140,7 +148,7 @@
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
     "commission_due_at": "2026-12-16T08:15:33Z",
-    "reminded_at": "2026-12-16T16:22:46.882882+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00"
   },
   "7056034309": {
     "board": 35,
@@ -163,7 +171,11 @@
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
     "commission_due_at": "2026-12-16T18:27:21Z",
-    "reminded_at": "2026-12-17T00:28:50.241178+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00",
+    "solved": true,
+    "paid": true,
+    "paid_evidence": "https://github.com/tenstorrent/tt-metal/issues/69121#issuecomment-7557252038",
+    "solved_at": "2026-12-23T20:27:36.023828+00:00"
   },
   "6582907831": {
     "board": 37,
@@ -186,7 +198,7 @@
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
     "commission_due_at": "2026-12-16T16:55:48Z",
-    "reminded_at": "2026-12-16T22:56:37.161814+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00"
   },
   "6253833549": {
     "board": 39,
@@ -231,7 +243,7 @@
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
     "commission_due_at": "2026-12-16T16:55:48Z",
-    "reminded_at": "2026-12-16T22:56:37.161814+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00"
   },
   "7063595845": {
     "board": 37,
@@ -254,7 +266,7 @@
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
     "commission_due_at": "2026-12-16T18:27:21Z",
-    "reminded_at": "2026-12-17T00:28:50.241178+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00"
   },
   "7063594417": {
     "board": 6,
@@ -268,7 +280,7 @@
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
     "commission_due_at": "2026-12-16T00:59:31Z",
-    "reminded_at": "2026-12-16T21:56:47.173560+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00"
   },
   "7063593955": {
     "board": 5,
@@ -282,7 +294,7 @@
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
     "commission_due_at": "2026-12-16T13:49:42Z",
-    "reminded_at": "2026-12-16T21:56:47.173560+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00"
   },
   "7063593445": {
     "board": 4,
@@ -296,7 +308,7 @@
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
     "commission_due_at": "2026-12-16T00:58:51Z",
-    "reminded_at": "2026-12-16T21:56:47.173560+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00"
   },
   "7063592835": {
     "board": 3,
@@ -310,7 +322,7 @@
     "commission_dev": "raoroni",
     "commission_status": "due",
     "commission_due_at": "2026-12-16T12:12:17Z",
-    "reminded_at": "2026-12-16T21:56:47.173560+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00"
   },
   "7063592320": {
     "board": 1,
@@ -342,7 +354,7 @@
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
     "commission_due_at": "2026-12-16T08:15:33Z",
-    "reminded_at": "2026-12-16T22:05:51.864494+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00"
   },
   "7063587861": {
     "board": 22,
@@ -351,7 +363,11 @@
     "score": 6531.3,
     "url": "https://github.com/saidanihocine063-lab/floky-board/issues/19",
     "at": "2026-12-16T21:40:19.893333+00:00",
-    "notified": true
+    "notified": true,
+    "commission": 300.0,
+    "commission_dev": "laikhlas009-maker",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-23T20:26:53Z"
   },
   "7063587404": {
     "board": 23,
@@ -360,7 +376,11 @@
     "score": 6531.3,
     "url": "https://github.com/saidanihocine063-lab/floky-board/issues/18",
     "at": "2026-12-16T21:40:21.992028+00:00",
-    "notified": true
+    "notified": true,
+    "commission": 300.0,
+    "commission_dev": "laikhlas009-maker",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-23T20:26:49Z"
   },
   "7063586901": {
     "board": 20,
@@ -374,7 +394,7 @@
     "commission_dev": "bhandarimanish1-art",
     "commission_status": "due",
     "commission_due_at": "2026-12-16T09:12:10Z",
-    "reminded_at": "2026-12-16T22:05:51.864494+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00"
   },
   "7063586392": {
     "board": 21,
@@ -397,7 +417,7 @@
     "commission_dev": "raoroni",
     "commission_status": "due",
     "commission_due_at": "2026-12-16T12:13:44Z",
-    "reminded_at": "2026-12-16T22:05:51.864494+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00"
   },
   "7063582141": {
     "board": 35,
@@ -465,7 +485,7 @@
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
     "commission_due_at": "2026-12-17T01:17:10Z",
-    "reminded_at": "2026-12-17T07:17:22.993463+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00"
   },
   "7071686014": {
     "board": 69,
@@ -490,7 +510,7 @@
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
     "commission_due_at": "2026-12-17T09:06:29Z",
-    "reminded_at": "2026-12-17T15:08:32.786605+00:00"
+    "reminded_at": "2026-12-23T20:27:53.022364+00:00"
   },
   "7073489083": {
     "board": 71,
@@ -511,5 +531,195 @@
     "at": "2026-12-17T14:13:42.954133+00:00",
     "notified": true,
     "auto_claimed": false
+  },
+  "7142159233": {
+    "board": 81,
+    "amount": 875.0,
+    "lang": "Python",
+    "score": 320.9,
+    "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4536",
+    "at": "2026-12-23T20:26:36.148340+00:00",
+    "notified": true,
+    "auto_claimed": true
+  },
+  "7226664292": {
+    "board": 82,
+    "amount": 75.0,
+    "lang": "TypeScript",
+    "score": 178.1,
+    "url": "https://github.com/akash-network/website/issues/1498",
+    "at": "2026-12-23T20:26:38.455370+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7225945866": {
+    "board": 83,
+    "amount": 50.0,
+    "lang": "Go",
+    "score": 118.8,
+    "url": "https://github.com/NoFxAiOS/nofx/issues/1743",
+    "at": "2026-12-23T20:26:40.176518+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7225892489": {
+    "board": 84,
+    "amount": 75.0,
+    "lang": "Python",
+    "score": 74.2,
+    "url": "https://github.com/liana-banyan/librarian-mcp/issues/62",
+    "at": "2026-12-23T20:26:42.306459+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7225600084": {
+    "board": 85,
+    "amount": 50.0,
+    "lang": "JavaScript",
+    "score": 118.4,
+    "url": "https://github.com/AI-WorkDeck/aiworkdeck/issues/2593",
+    "at": "2026-12-23T20:26:44.442930+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7225590576": {
+    "board": 86,
+    "amount": 50.0,
+    "lang": "JavaScript",
+    "score": 118.4,
+    "url": "https://github.com/AI-WorkDeck/aiworkdeck/issues/2591",
+    "at": "2026-12-23T20:26:46.424529+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7225574101": {
+    "board": 87,
+    "amount": 50.0,
+    "lang": "Python",
+    "score": 108.6,
+    "url": "https://github.com/Hobie1Kenobi/agentic-crypto-swarm-prototype/issues/45",
+    "at": "2026-12-23T20:26:48.523822+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7225563780": {
+    "board": 88,
+    "amount": 50.0,
+    "lang": "Go",
+    "score": 118.4,
+    "url": "https://github.com/NoFxAiOS/nofx/issues/1741",
+    "at": "2026-12-23T20:26:50.539616+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7223641348": {
+    "board": 89,
+    "amount": 50.0,
+    "lang": "Go",
+    "score": 116.8,
+    "url": "https://github.com/NoFxAiOS/nofx/issues/1739",
+    "at": "2026-12-23T20:26:52.426074+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7223608099": {
+    "board": 90,
+    "amount": 50.0,
+    "lang": "Go",
+    "score": 116.6,
+    "url": "https://github.com/NoFxAiOS/nofx/issues/1738",
+    "at": "2026-12-23T20:26:54.230875+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7223544522": {
+    "board": 91,
+    "amount": 50.0,
+    "lang": "TypeScript",
+    "score": 106.9,
+    "url": "https://github.com/bondprobe/bondprobe/issues/70",
+    "at": "2026-12-23T20:26:56.459812+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7223004266": {
+    "board": 92,
+    "amount": 100.0,
+    "lang": "Python",
+    "score": 232.3,
+    "url": "https://github.com/urllib3/urllib3/issues/5486",
+    "at": "2026-12-23T20:26:59.175055+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7222938115": {
+    "board": 93,
+    "amount": 50.0,
+    "lang": "Go",
+    "score": 116.0,
+    "url": "https://github.com/NoFxAiOS/nofx/issues/1737",
+    "at": "2026-12-23T20:27:00.952333+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7222495783": {
+    "board": 94,
+    "amount": 75.0,
+    "lang": "Python",
+    "score": 144.6,
+    "url": "https://github.com/liana-banyan/librarian-mcp/issues/61",
+    "at": "2026-12-23T20:27:02.599825+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7220375181": {
+    "board": 95,
+    "amount": 150.0,
+    "lang": "Go",
+    "score": 341.6,
+    "url": "https://github.com/NoFxAiOS/nofx/issues/1735",
+    "at": "2026-12-23T20:27:04.808187+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7220290971": {
+    "board": 96,
+    "amount": 250.0,
+    "lang": "TypeScript",
+    "score": 569.0,
+    "url": "https://github.com/hashgraph/guardian/issues/7696",
+    "at": "2026-12-23T20:27:07.275674+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7219002423": {
+    "board": 97,
+    "amount": 100.0,
+    "lang": "TypeScript",
+    "score": 75.2,
+    "url": "https://github.com/firecrawl/firecrawl/issues/6601",
+    "at": "2026-12-23T20:27:09.600871+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7218883725": {
+    "board": 98,
+    "amount": 400.0,
+    "lang": "TypeScript",
+    "score": 826.3,
+    "url": "https://github.com/vivirony955/ShopVerse/issues/42",
+    "at": "2026-12-23T20:27:12.341713+00:00",
+    "notified": true,
+    "auto_claimed": true
+  },
+  "7217088015": {
+    "board": 99,
+    "amount": 11155111.0,
+    "lang": "TypeScript",
+    "score": 22734653.8,
+    "url": "https://github.com/paraspell/xcm-tools/issues/2876",
+    "at": "2026-12-23T20:27:15.685577+00:00",
+    "notified": true,
+    "auto_claimed": true
   }
 }
