@@ -937,5 +937,15 @@
     "verdict": "passed",
     "verdict_reason": "Auto-proposition NoFxAiOS/nofx#1766 « [BOUNTY CLAIM] Docs proposal: English AI model & Claw402 cost-control guide — $125 » (auteur creasylol, aucun label, 0 assigné, aucun commentaire mainteneur — seul commentaire d'un tiers 4ever-delayed) : l'auteur écrit « this is a proposal for a new, fixed-price documentation bounty. I am not starting work until maintainers approve the scope and amount » → montant proposé unilatéralement, aucun engagement du mainteneur. Même famille que nofx#1760/#1753 → écartée. Motif ajouté au filtre FRAUD : « proposal for a new … bounty », « not starting work until », « until maintainers approve », « [BOUNTY CLAIM] … proposal » + test.",
     "board_closed": 113
+  },
+  "7248390065": {
+    "board": 114,
+    "amount": 50.0,
+    "lang": "Go",
+    "score": 118.8,
+    "url": "https://github.com/NoFxAiOS/nofx/issues/1771",
+    "at": "2026-12-24T14:29:24.145978+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
