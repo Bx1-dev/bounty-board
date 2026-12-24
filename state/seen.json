@@ -546,7 +546,8 @@
     "notified": true,
     "auto_claimed": true,
     "verdict": "passed",
-    "verdict_reason": "Recompense reelle 25 USDC (le $875 du corps = gabarit bounty-plaza, 24.875 USDC net) < min_amount 50 ; repo miroir spam. Ecartee."
+    "verdict_reason": "Recompense reelle 25 USDC (le $875 du corps = gabarit bounty-plaza, 24.875 USDC net) < min_amount 50 ; repo miroir spam. Ecartee.",
+    "board_closed": 81
   },
   "7226664292": {
     "board": 82,
@@ -558,7 +559,8 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition de traduction (aymanmeooq, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
+    "verdict_reason": "Auto-proposition de traduction (aymanmeooq, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee.",
+    "board_closed": 82
   },
   "7225945866": {
     "board": 83,
@@ -570,7 +572,8 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition de traduction (returntotor, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
+    "verdict_reason": "Auto-proposition de traduction (returntotor, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee.",
+    "board_closed": 83
   },
   "7225892489": {
     "board": 84,
@@ -582,7 +585,8 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition de traduction (aymanmeooq, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
+    "verdict_reason": "Auto-proposition de traduction (aymanmeooq, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee.",
+    "board_closed": 84
   },
   "7225600084": {
     "board": 85,
@@ -594,7 +598,8 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition de traduction (aymanmeooq, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
+    "verdict_reason": "Auto-proposition de traduction (aymanmeooq, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee.",
+    "board_closed": 85
   },
   "7225590576": {
     "board": 86,
@@ -606,7 +611,8 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition de traduction (gb256jp, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
+    "verdict_reason": "Auto-proposition de traduction (gb256jp, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee.",
+    "board_closed": 86
   },
   "7225574101": {
     "board": 87,
@@ -618,7 +624,8 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition de traduction (gb256jp, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
+    "verdict_reason": "Auto-proposition de traduction (gb256jp, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee.",
+    "board_closed": 87
   },
   "7225563780": {
     "board": 88,
@@ -630,7 +637,8 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition de traduction (yuna-stdverse, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
+    "verdict_reason": "Auto-proposition de traduction (yuna-stdverse, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee.",
+    "board_closed": 88
   },
   "7223641348": {
     "board": 89,
@@ -642,7 +650,8 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition de traduction (5himq, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
+    "verdict_reason": "Auto-proposition de traduction (5himq, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee.",
+    "board_closed": 89
   },
   "7223608099": {
     "board": 90,
@@ -654,7 +663,8 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition de traduction (aymanmeooq, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
+    "verdict_reason": "Auto-proposition de traduction (aymanmeooq, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee.",
+    "board_closed": 90
   },
   "7223544522": {
     "board": 91,
@@ -680,7 +690,8 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition de traduction (lige99, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
+    "verdict_reason": "Auto-proposition de traduction (lige99, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee.",
+    "board_closed": 92
   },
   "7222938115": {
     "board": 93,
@@ -692,7 +703,8 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition de traduction (js11343, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
+    "verdict_reason": "Auto-proposition de traduction (js11343, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee.",
+    "board_closed": 93
   },
   "7222495783": {
     "board": 94,
@@ -704,7 +716,8 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition de traduction (lige99, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
+    "verdict_reason": "Auto-proposition de traduction (lige99, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee.",
+    "board_closed": 94
   },
   "7220375181": {
     "board": 95,
@@ -716,7 +729,8 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition de traduction (ammansour2, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
+    "verdict_reason": "Auto-proposition de traduction (ammansour2, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee.",
+    "board_closed": 95
   },
   "7220290971": {
     "board": 96,
@@ -728,7 +742,8 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition de traduction (ammansour2, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
+    "verdict_reason": "Auto-proposition de traduction (ammansour2, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee.",
+    "board_closed": 96
   },
   "7219002423": {
     "board": 97,
@@ -740,7 +755,8 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition de traduction (ammansour2, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
+    "verdict_reason": "Auto-proposition de traduction (ammansour2, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee.",
+    "board_closed": 97
   },
   "7218883725": {
     "board": 98,
@@ -752,7 +768,8 @@
     "notified": true,
     "auto_claimed": true,
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition de region pack (rahmadn24, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
+    "verdict_reason": "Auto-proposition de region pack (rahmadn24, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee.",
+    "board_closed": 98
   },
   "7217088015": {
     "board": 99,
