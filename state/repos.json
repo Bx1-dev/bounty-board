@@ -139,5 +139,15 @@
     "lang": "C",
     "stars": 885,
     "pushed_at": "2026-09-21T15:49:04Z"
+  },
+  "Silimate/bounties": {
+    "lang": "Shell",
+    "stars": 1,
+    "pushed_at": "2026-12-23T23:38:37Z"
+  },
+  "asymcrypto/gitforge-template": {
+    "lang": "HTML",
+    "stars": 6,
+    "pushed_at": "2025-11-16T19:43:08Z"
   }
 }
