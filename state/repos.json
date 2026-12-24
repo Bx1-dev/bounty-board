@@ -129,5 +129,10 @@
     "lang": "C",
     "stars": 963,
     "pushed_at": "2026-11-12T00:40:56Z"
+  },
+  "copperheadhq/copperhead": {
+    "lang": "TypeScript",
+    "stars": 794,
+    "pushed_at": "2026-12-20T20:21:17Z"
   }
 }
