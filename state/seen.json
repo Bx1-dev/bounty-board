@@ -782,5 +782,15 @@
     "commission": 5.0,
     "commission_status": "pending",
     "notes": "Bounty #66 (50$) - PR #695 coverage E2E 8 stages (test-only, refs #66). Run live KiCad/provider non fait (pas de kicad-cli ni cle API ici). CLA signe (bot OK). Checks cla/template/label verts. Review greptile 00:26 : 1 P2 (args manquant sur steps no-tool) -> corrige en f5f6a64 + reponse postee 00:30. Reste : approbation mainteneur pour lancer la CI tests (PR fork) puis review."
+  },
+  "7234338985": {
+    "board": 105,
+    "amount": 100.0,
+    "lang": "TypeScript",
+    "score": 237.5,
+    "url": "https://github.com/firecrawl/firecrawl/issues/6622",
+    "at": "2026-12-24T02:18:51.065369+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
