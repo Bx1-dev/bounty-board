@@ -819,6 +819,15 @@ def test_is_fraud_flags_unconfirmed_translation_proposals(bot):
     assert bot.is_fraud({"title": "[BOUNTY PROPOSAL] Spanish guide — US$60 pilot proposal", "body": ""}) is True
     assert bot.is_fraud({"title": "Docs", "body": "I will not open a PR until scope is confirmed."}) is True
     assert bot.is_fraud({"title": "Docs", "body": "Amount is fine if the team accepts it."}) is True
+    # Variante nofx#1753 : « [BOUNTY] Proposal: … » (le crochet fermant cassait le motif).
+    assert bot.is_fraud({
+        "title": "[BOUNTY] Proposal: Russian FAQ guide (docs/guides/faq.ru.md) - $50",
+        "body": "",
+    }) is True
+    assert bot.is_fraud({
+        "title": "[Bounty $200] Fix parser crash",
+        "body": "Bounty $200 paid on merge via Algora.",
+    }) is False
 
 
 def test_is_fraud_blocks_auto_claim(bot, monkeypatch):
@@ -918,3 +927,51 @@ def test_close_rejected_closes_board_issue_and_marks_entry(bot, monkeypatch):
     assert posted[0][0] == f"{bot.API}/repos/{bot.BOARD_REPO}/issues/105/comments"
     assert patched == [(f"{bot.API}/repos/{bot.BOARD_REPO}/issues/105", {"state": "closed"})]
     assert seen["1"]["board_closed"] == 105
+
+
+def test_close_rejected_annule_la_reclamation_dune_prime_ecartee(bot, monkeypatch):
+    """Une prime écartée au tri mais déjà claimée : réclamation annulée, relances stoppées."""
+    seen = {
+        "7223544522": {
+            "board": 91,
+            "amount": 50.0,
+            "verdict": "passed",
+            "commission_status": "due",
+            "commission_dev": "dev1",
+            "reminded_at": "2026-12-24T02:27:10+00:00",
+        }
+    }
+    posted, patched, deleted = [], [], []
+    monkeypatch.setattr(bot, "gh_post", lambda url, payload: posted.append((url, payload)))
+    monkeypatch.setattr(bot, "gh_patch", lambda url, payload: patched.append((url, payload)))
+    monkeypatch.setattr(bot, "gh_delete", lambda url: deleted.append(url))
+
+    assert bot.close_rejected(seen) == 1
+
+    base = f"{bot.API}/repos/{bot.BOARD_REPO}/issues/91"
+    assert posted[0][0] == f"{base}/comments"
+    assert "@dev1" in posted[0][1]["body"]
+    assert "void" in posted[0][1]["body"].lower()
+    assert deleted == [f"{base}/labels/claimed"]
+    assert (f"{base}/labels", {"labels": ["wontfix"]}) in posted
+    assert patched == [(base, {"state": "closed"})]
+    assert seen["7223544522"]["commission_status"] == "cancelled"
+    assert seen["7223544522"]["board_closed"] == 91
+
+    # Plus aucune relance : la commission annulée est ignorée par sync_commissions.
+    reached = []
+    monkeypatch.setattr(bot, "gh_get", lambda url, params=None: reached.append(url) or [])
+    assert bot.sync_commissions(seen) == 0
+    assert reached == []
+
+    # Idempotent : un second passage ne retouche pas l'issue.
+    assert bot.close_rejected(seen) == 0
+
+
+def test_close_rejected_garde_la_prime_reclamee_par_le_courtier(bot, monkeypatch):
+    seen = {"4966618851": {"verdict": "passed", "claimed": True, "commission_status": "pending", "board": 5}}
+    posted = []
+    monkeypatch.setattr(bot, "gh_post", lambda url, payload: posted.append(url))
+    monkeypatch.setattr(bot, "gh_patch", lambda url, payload: posted.append(url))
+    assert bot.close_rejected(seen) == 0
+    assert posted == []

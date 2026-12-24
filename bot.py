@@ -99,7 +99,7 @@ DIGEST_LABELS = {"bounty-alert", "bounty-digest", "bounty-scan"}
 FRAUD_RX = re.compile(
     r"(delivery team|no ?kyc|address shared privately|shared privately after confirmation|"
     r"proposal first — no pr|fixed paid after merge|"
-    r"bounty\s*proposal|(?:us)?\$\s?\d+\s*(?:pilot\s+)?proposal|will not open a pr until|if the team accepts)",
+    r"bounty[\s\]]*proposal|(?:us)?\$\s?\d+\s*(?:pilot\s+)?proposal|will not open a pr until|if the team accepts)",
     re.I,
 )
 
@@ -141,6 +141,14 @@ def gh_post(url, payload):
 
 def gh_patch(url, payload):
     return gh.patch_json(url, HEADERS, payload)
+
+
+def gh_delete(url):
+    """DELETE tolérant : un 404 (label déjà retiré) n'est pas une erreur."""
+    response = requests.delete(url, headers=HEADERS, timeout=30)
+    if response.status_code != 404:
+        response.raise_for_status()
+    return response
 
 
 def search_bounties():
@@ -478,23 +486,43 @@ def reopen_unsettled():
 
 
 def close_rejected(seen):
-    """Ferme les issues du board dont la prime a été écartée au tri (verdict passed/rejected)."""
+    """Ferme les issues du board dont la prime a été écartée au tri (verdict passed/rejected).
+
+    Si un dev avait réclamé la prime (commission due), la réclamation est annulée :
+    commentaire explicite, label `claimed` retiré, commission `cancelled` (plus de relance).
+    """
     closed = 0
     for entry in seen.values():
-        if entry.get("verdict") not in {"passed", "rejected"} or entry.get("board_closed") or entry.get("claimed"):
+        if entry.get("verdict") not in {"passed", "rejected"} or entry.get("board_closed"):
             continue
+        if entry.get("claimed") and entry.get("commission_status") != "due":
+            continue  # prime réclamée par le courtier lui-même (PR en cours) : on ne ferme pas
         number = entry.get("board")
         if not number:
             continue
-        try:
-            gh_post(
-                f"{API}/repos/{BOARD_REPO}/issues/{number}/comments",
-                {"body": "⛔ Prime écartée au tri du courtier (montant non vérifié) — fermeture automatique."},
+        base = f"{API}/repos/{BOARD_REPO}/issues/{number}"
+        claimed = entry.get("commission_status") == "due"
+        if claimed:
+            dev = entry.get("commission_dev")
+            mention = f"@{dev} " if dev else ""
+            body = (
+                f"⛔ {mention}your claim is void: this bounty was discarded at triage "
+                "(unverified amount, third-party proposal without maintainer confirmation). "
+                "No work is expected and no broker fee is due. Sorry for the noise."
             )
-            gh_patch(f"{API}/repos/{BOARD_REPO}/issues/{number}", {"state": "closed"})
+        else:
+            body = "⛔ Prime écartée au tri du courtier (montant non vérifié) — fermeture automatique."
+        try:
+            gh_post(f"{base}/comments", {"body": body})
+            if claimed:
+                gh_delete(f"{base}/labels/claimed")
+                gh_post(f"{base}/labels", {"labels": ["wontfix"]})
+            gh_patch(base, {"state": "closed"})
         except requests.HTTPError as exc:
             print(f"reject: #{number} non fermée — {exc}")
             continue
+        if claimed:
+            entry["commission_status"] = "cancelled"
         entry["board_closed"] = number
         closed += 1
     return closed
@@ -516,7 +544,7 @@ def sync_commissions(seen):
     changed = 0
     for entry in seen.values():
         board = entry.get("board")
-        if not board or entry.get("commission_status") == "verified":
+        if not board or entry.get("commission_status") in {"verified", "cancelled"}:
             continue
         commission = round(float(entry.get("amount", 0.0)) * rate, 2)
         if commission <= 0:
