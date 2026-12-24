@@ -110,8 +110,8 @@ FRAUD_RX = re.compile(
     r"(delivery team|no ?kyc|address shared privately|shared privately after confirmation|"
     r"proposal first — no pr|fixed paid after merge|"
     r"bounty[\s\]]*proposal|bounty submission|(?:us)?\$\s?\d+\s*(?:pilot\s+)?proposal|"
-    r"will not open a pr until|if the team accepts|no identity check|"
-    r"(?:i'?d|i would) ask for|confirm the amount)",
+    r"submitted under[^\n]{0,80}\btrack\b|if it qualifies|will not open a pr until|"
+    r"if the team accepts|no identity check|(?:i'?d|i would) ask for|confirm the amount)",
     re.I,
 )
 
