@@ -119,5 +119,15 @@
     "lang": "TypeScript",
     "stars": 4014,
     "pushed_at": "2026-12-18T12:31:09Z"
+  },
+  "Tarsnap/kivaloo": {
+    "lang": "C",
+    "stars": 204,
+    "pushed_at": "2026-09-21T17:51:10Z"
+  },
+  "Tarsnap/tarsnap": {
+    "lang": "C",
+    "stars": 963,
+    "pushed_at": "2026-11-12T00:40:56Z"
   }
 }
