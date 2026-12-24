@@ -544,7 +544,9 @@
     "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4536",
     "at": "2026-12-23T20:26:36.148340+00:00",
     "notified": true,
-    "auto_claimed": true
+    "auto_claimed": true,
+    "verdict": "passed",
+    "verdict_reason": "Recompense reelle 25 USDC (le $875 du corps = gabarit bounty-plaza, 24.875 USDC net) < min_amount 50 ; repo miroir spam. Ecartee."
   },
   "7226664292": {
     "board": 82,
@@ -554,7 +556,9 @@
     "url": "https://github.com/akash-network/website/issues/1498",
     "at": "2026-12-23T20:26:38.455370+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "passed",
+    "verdict_reason": "Auto-proposition de traduction (aymanmeooq, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
   },
   "7225945866": {
     "board": 83,
@@ -564,7 +568,9 @@
     "url": "https://github.com/NoFxAiOS/nofx/issues/1743",
     "at": "2026-12-23T20:26:40.176518+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "passed",
+    "verdict_reason": "Auto-proposition de traduction (returntotor, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
   },
   "7225892489": {
     "board": 84,
@@ -574,7 +580,9 @@
     "url": "https://github.com/liana-banyan/librarian-mcp/issues/62",
     "at": "2026-12-23T20:26:42.306459+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "passed",
+    "verdict_reason": "Auto-proposition de traduction (aymanmeooq, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
   },
   "7225600084": {
     "board": 85,
@@ -584,7 +592,9 @@
     "url": "https://github.com/AI-WorkDeck/aiworkdeck/issues/2593",
     "at": "2026-12-23T20:26:44.442930+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "passed",
+    "verdict_reason": "Auto-proposition de traduction (aymanmeooq, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
   },
   "7225590576": {
     "board": 86,
@@ -594,7 +604,9 @@
     "url": "https://github.com/AI-WorkDeck/aiworkdeck/issues/2591",
     "at": "2026-12-23T20:26:46.424529+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "passed",
+    "verdict_reason": "Auto-proposition de traduction (gb256jp, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
   },
   "7225574101": {
     "board": 87,
@@ -604,7 +616,9 @@
     "url": "https://github.com/Hobie1Kenobi/agentic-crypto-swarm-prototype/issues/45",
     "at": "2026-12-23T20:26:48.523822+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "passed",
+    "verdict_reason": "Auto-proposition de traduction (gb256jp, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
   },
   "7225563780": {
     "board": 88,
@@ -614,7 +628,9 @@
     "url": "https://github.com/NoFxAiOS/nofx/issues/1741",
     "at": "2026-12-23T20:26:50.539616+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "passed",
+    "verdict_reason": "Auto-proposition de traduction (yuna-stdverse, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
   },
   "7223641348": {
     "board": 89,
@@ -624,7 +640,9 @@
     "url": "https://github.com/NoFxAiOS/nofx/issues/1739",
     "at": "2026-12-23T20:26:52.426074+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "passed",
+    "verdict_reason": "Auto-proposition de traduction (5himq, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
   },
   "7223608099": {
     "board": 90,
@@ -634,7 +652,9 @@
     "url": "https://github.com/NoFxAiOS/nofx/issues/1738",
     "at": "2026-12-23T20:26:54.230875+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "passed",
+    "verdict_reason": "Auto-proposition de traduction (aymanmeooq, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
   },
   "7223544522": {
     "board": 91,
@@ -658,7 +678,9 @@
     "url": "https://github.com/urllib3/urllib3/issues/5486",
     "at": "2026-12-23T20:26:59.175055+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "passed",
+    "verdict_reason": "Auto-proposition de traduction (lige99, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
   },
   "7222938115": {
     "board": 93,
@@ -668,7 +690,9 @@
     "url": "https://github.com/NoFxAiOS/nofx/issues/1737",
     "at": "2026-12-23T20:27:00.952333+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "passed",
+    "verdict_reason": "Auto-proposition de traduction (js11343, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
   },
   "7222495783": {
     "board": 94,
@@ -678,7 +702,9 @@
     "url": "https://github.com/liana-banyan/librarian-mcp/issues/61",
     "at": "2026-12-23T20:27:02.599825+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "passed",
+    "verdict_reason": "Auto-proposition de traduction (lige99, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
   },
   "7220375181": {
     "board": 95,
@@ -688,7 +714,9 @@
     "url": "https://github.com/NoFxAiOS/nofx/issues/1735",
     "at": "2026-12-23T20:27:04.808187+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "passed",
+    "verdict_reason": "Auto-proposition de traduction (ammansour2, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
   },
   "7220290971": {
     "board": 96,
@@ -698,7 +726,9 @@
     "url": "https://github.com/hashgraph/guardian/issues/7696",
     "at": "2026-12-23T20:27:07.275674+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "passed",
+    "verdict_reason": "Auto-proposition de traduction (ammansour2, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
   },
   "7219002423": {
     "board": 97,
@@ -708,7 +738,9 @@
     "url": "https://github.com/firecrawl/firecrawl/issues/6601",
     "at": "2026-12-23T20:27:09.600871+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "passed",
+    "verdict_reason": "Auto-proposition de traduction (ammansour2, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
   },
   "7218883725": {
     "board": 98,
@@ -718,7 +750,9 @@
     "url": "https://github.com/vivirony955/ShopVerse/issues/42",
     "at": "2026-12-23T20:27:12.341713+00:00",
     "notified": true,
-    "auto_claimed": true
+    "auto_claimed": true,
+    "verdict": "passed",
+    "verdict_reason": "Auto-proposition de region pack (rahmadn24, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee."
   },
   "7217088015": {
     "board": 99,
