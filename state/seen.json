@@ -15,7 +15,11 @@
     "score": 925.0,
     "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4432",
     "at": "2026-12-16T00:11:50.463141+00:00",
-    "notified": true
+    "notified": true,
+    "commission": 92.5,
+    "commission_dev": "Ziggibot0",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-24T22:09:36Z"
   },
   "6969895223": {
     "board": 3,
@@ -192,7 +196,11 @@
     "score": 2.1,
     "url": "https://github.com/madin-ll/bounty-pipeline-e2e-verify/issues/1",
     "at": "2026-12-16T16:11:01.388239+00:00",
-    "notified": true
+    "notified": true,
+    "commission": 5.0,
+    "commission_dev": "Ziggibot0",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-24T22:08:42Z"
   },
   "6360517571": {
     "board": 38,
@@ -546,7 +554,11 @@
     "url": "https://github.com/adityasaxena15/bounty-hunter/issues/28",
     "at": "2026-12-17T08:48:40.386003+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "commission": 43.0,
+    "commission_dev": "Ziggibot0",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-24T22:08:21Z"
   },
   "7079734358": {
     "board": 73,
@@ -556,7 +568,11 @@
     "url": "https://github.com/NoFxAiOS/nofx/issues/1578",
     "at": "2026-12-17T14:13:42.954133+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "commission": 5.0,
+    "commission_dev": "Ziggibot0",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-24T22:08:42Z"
   },
   "7142159233": {
     "board": 81,
@@ -647,7 +663,11 @@
     "auto_claimed": false,
     "verdict": "passed",
     "verdict_reason": "Auto-proposition de traduction (gb256jp, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee.",
-    "board_closed": 87
+    "board_closed": 87,
+    "commission": 5.0,
+    "commission_dev": "Ziggibot0",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-24T22:08:41Z"
   },
   "7225563780": {
     "board": 88,
