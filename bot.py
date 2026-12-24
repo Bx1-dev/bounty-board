@@ -96,6 +96,24 @@ DIGEST_TITLE_RX = re.compile(r"bounty\s+(alert|digest|scan|report)|new\s+opportu
 ISSUE_LINK_RX = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/issues/\d+")
 DIGEST_LABELS = {"bounty-alert", "bounty-digest", "bounty-scan"}
 
+FRAUD_RX = re.compile(
+    r"(delivery team|no ?kyc|address shared privately|shared privately after confirmation|"
+    r"proposal first — no pr|fixed paid after merge)",
+    re.I,
+)
+
+
+def is_fraud(issue):
+    """Filtre anti-arnaque : proposals de « delivery teams », paiement no-KYC/privé, gabarits suspects."""
+    text = f"{issue.get('title') or ''}\n{issue.get('body') or ''}"
+    for pattern in CFG.get("fraud_patterns", []):
+        try:
+            if re.search(pattern, text, re.I):
+                return True
+        except re.error:
+            continue
+    return bool(FRAUD_RX.search(text))
+
 
 def is_mirror(issue):
     """Issue qui pointe vers notre board, recopie un gabarit ou liste plusieurs primes (digest)."""
@@ -179,9 +197,11 @@ def auto_claim(issue, amount):
     """Réclame la prime sur l'issue source dès sa détection (commentaire via CLAIM_TOKEN)."""
     if not CFG.get("auto_claim", False):
         return False
+    if is_fraud(issue):
+        return False
     full_name = issue["repository_url"].split("/repos/")[-1]
     repos = {repo.lower() for repo in CFG.get("auto_claim_repos", [])}
-    if full_name.lower() not in repos and amount < float(CFG.get("auto_claim_min_amount", CFG.get("min_amount", 0))):
+    if full_name.lower() not in repos:
         return False
     if issue.get("assignee"):
         return False
@@ -533,7 +553,7 @@ def main():
         key = str(issue["id"])
         if key in seen or issue.get("pull_request"):
             continue
-        if not is_fresh(issue) or is_mirror(issue):
+        if not is_fresh(issue) or is_mirror(issue) or is_fraud(issue):
             continue
         full_name = issue["repository_url"].split("/repos/")[-1]
         # Ne jamais republier les issues du board lui-même (label bounty → boucle infinie)
