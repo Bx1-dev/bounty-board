@@ -853,6 +853,23 @@ def test_is_fraud_flags_unconfirmed_translation_proposals(bot):
     }) is False
 
 
+def test_is_fraud_flags_bounty_submissions(bot):
+    # Variante xode-wiki-site#12 : soumission spontanée « Bounty submission » + demandes de confirmation.
+    assert bot.is_fraud({
+        "title": "[Bounty submission: dApps & Tooling] Address check: is a Polkadot account linked?",
+        "body": "If it qualifies, I'd ask for 200 USDT. Could you confirm the amount, that AI-assisted work "
+                "is eligible, which network pays the USDT, and that no identity check is needed?",
+    }) is True
+    assert bot.is_fraud({
+        "title": "Bounty submission: docs tool",
+        "body": "",
+    }) is True
+    assert bot.is_fraud({
+        "title": "[Bounty $200] Fix parser crash",
+        "body": "Bounty $200 paid on merge via Algora. Comment /claim to claim it.",
+    }) is False
+
+
 def test_is_fraud_blocks_auto_claim(bot, monkeypatch):
     monkeypatch.setitem(bot.CFG, "auto_claim", True)
     monkeypatch.setitem(bot.CFG, "auto_claim_repos", ["a/b"])

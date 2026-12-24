@@ -109,7 +109,9 @@ DIGEST_LABELS = {"bounty-alert", "bounty-digest", "bounty-scan"}
 FRAUD_RX = re.compile(
     r"(delivery team|no ?kyc|address shared privately|shared privately after confirmation|"
     r"proposal first — no pr|fixed paid after merge|"
-    r"bounty[\s\]]*proposal|(?:us)?\$\s?\d+\s*(?:pilot\s+)?proposal|will not open a pr until|if the team accepts)",
+    r"bounty[\s\]]*proposal|bounty submission|(?:us)?\$\s?\d+\s*(?:pilot\s+)?proposal|"
+    r"will not open a pr until|if the team accepts|no identity check|"
+    r"(?:i'?d|i would) ask for|confirm the amount)",
     re.I,
 )
 

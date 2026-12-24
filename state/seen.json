@@ -877,8 +877,10 @@
     "lang": "JavaScript",
     "score": 395.8,
     "url": "https://github.com/D2-Xode/xode-wiki-site/issues/12",
-    "at": "2026-12-24T03:49:13.993907+00:00",
+    "at": "2026-12-24T03:48:56.076261+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "passed",
+    "verdict_reason": "Soumission spontanée « Bounty submission » (auteur chenyiheng162-byte, NONE) : outil déjà écrit, demande 200 USDT, « Could you confirm the amount ... no identity check is needed ». Repo 0 étoile, aucun label bounty, 0 commentaire mainteneur. Auto-proposition non vérifiée → écartée."
   }
 }
