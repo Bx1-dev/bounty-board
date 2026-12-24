@@ -896,6 +896,7 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "vjeux/slean#47 « Question: can the soundness bounty be paid in USDC? » (auteur apeirs, NONE, 0 commentaire, aucun label) est une QUESTION, pas une prime : le $100 vient du corps qui cite BOUNTY.md. Board #110 ferme. Le vrai programme (BOUNTY.md vjeux/slean : $100/root cause, pool $2 000, 10 slots ouverts au 23/12, PayPal OK — vjeux OWNER #42/#43/#46, paiements confirmés) est une prime RÉELLE en niche Rust, hors format issue : attaque directe du courtier (suivi mémoire ECC)."
+    "verdict_reason": "vjeux/slean#47 « Question: can the soundness bounty be paid in USDC? » (auteur apeirs, NONE, 0 commentaire, aucun label) est une QUESTION, pas une prime : le $100 vient du corps qui cite BOUNTY.md. Board #110 ferme. Le vrai programme (BOUNTY.md vjeux/slean : $100/root cause, pool $2 000, 10 slots ouverts au 23/12, PayPal OK — vjeux OWNER #42/#43/#46, paiements confirmés) est une prime RÉELLE en niche Rust, hors format issue : attaque directe du courtier (suivi mémoire ECC).",
+    "board_closed": 110
   }
 }
