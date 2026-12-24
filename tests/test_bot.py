@@ -892,6 +892,30 @@ def test_is_fraud_flags_chinese_bounty_proposals(bot):
     }) is False
 
 
+def test_is_fraud_flags_english_self_proposed_bounty_proposals(bot):
+    # Variante NoFxAiOS/nofx#1766 : « [BOUNTY CLAIM] Docs proposal… », l'auteur propose une nouvelle prime
+    # et attend l'accord du mainteneur (aucun label, aucun commentaire mainteneur).
+    assert bot.is_fraud({
+        "title": "[BOUNTY CLAIM] Docs proposal: English AI model & Claw402 cost-control guide "
+                 "(docs/guides/ai-model-cost-control.md) — $125",
+        "body": "**Claiming existing bounty?** No — this is a proposal for a new, fixed-price documentation "
+                "bounty. I am not starting work until maintainers approve the scope and amount.\n"
+                "Proposed fixed amount: **$125**",
+    }) is True
+    assert bot.is_fraud({
+        "title": "[BOUNTY CLAIM] Docs proposal: AI guide — $125",
+        "body": "",
+    }) is True
+    assert bot.is_fraud({
+        "title": "Write docs",
+        "body": "I will not touch it until maintainers approve the scope.",
+    }) is True
+    assert bot.is_fraud({
+        "title": "[Bounty $200] Fix parser crash",
+        "body": "Bounty $200 paid on merge via Algora.",
+    }) is False
+
+
 def test_main_skips_xode_bounty_submission_end_to_end(bot, tmp_path, monkeypatch):
     """Soumission spontanée xode-wiki-site#12 : rejetée avant toute création d'issue board."""
     monkeypatch.setattr(bot, "SEEN_FILE", tmp_path / "seen.json")

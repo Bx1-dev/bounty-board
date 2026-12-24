@@ -920,7 +920,9 @@
     "url": "https://github.com/paraspell/xcm-tools/issues/2895",
     "at": "2026-12-24T08:30:28.579843+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "passed",
+    "verdict_reason": "paraspell/xcm-tools#2895 (auteur rihid, label « Bug bounty 💰 », assigné auto dudo50 par le template) : le montant $100 affiché par le board est un FAUX POSITIF d'extraction (« 100 USDT » = montant du swap dans le script PoC, pas une prime). Barème réel ParaSpell (docs contribution-guidelines vérifiées) : $5–70 par rapport de bug, $5–250+ par fix, payé en DOT sur Polkadot Asset Hub ; exige une identité on-chain People Chain avec jugement registrar ≥ Reasonable + adresse AssetHub ; « autonomous agents that open PRs without a human reviewing and understanding the change are not eligible ». Concurrence : PR #2903 déjà ouverte par 4ever-delayed à 12:16Z (27 min après le rapport) ; 178 issues ouvertes dans le programme. → écartée."
   },
   "7245304169": {
     "board": 113,
@@ -930,6 +932,8 @@
     "url": "https://github.com/NoFxAiOS/nofx/issues/1766",
     "at": "2026-12-24T12:01:03.332688+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "passed",
+    "verdict_reason": "Auto-proposition NoFxAiOS/nofx#1766 « [BOUNTY CLAIM] Docs proposal: English AI model & Claw402 cost-control guide — $125 » (auteur creasylol, aucun label, 0 assigné, aucun commentaire mainteneur — seul commentaire d'un tiers 4ever-delayed) : l'auteur écrit « this is a proposal for a new, fixed-price documentation bounty. I am not starting work until maintainers approve the scope and amount » → montant proposé unilatéralement, aucun engagement du mainteneur. Même famille que nofx#1760/#1753 → écartée. Motif ajouté au filtre FRAUD : « proposal for a new … bounty », « not starting work until », « until maintainers approve », « [BOUNTY CLAIM] … proposal » + test."
   }
 }

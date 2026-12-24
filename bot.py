@@ -112,7 +112,9 @@ FRAUD_RX = re.compile(
     r"bounty[\s\]]*proposal|bounty submission|(?:us)?\$\s?\d+\s*(?:pilot\s+)?proposal|"
     r"赏金提案|懸賞提案|悬赏提案|提议金额|私下提供|"
     r"submitted under[^\n]{0,80}\btrack\b|if it qualifies|will not open a pr until|"
-    r"if the team accepts|no identity check|(?:i'?d|i would) ask for|confirm the amount)",
+    r"if the team accepts|no identity check|(?:i'?d|i would) ask for|confirm the amount|"
+    r"proposal for a new[^.\n]{0,80}\bbounty|not starting work until|until maintainers approve|"
+    r"\[bounty claim\][^\n]{0,80}proposal)",
     re.I,
 )
 
