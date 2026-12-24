@@ -110,6 +110,7 @@ FRAUD_RX = re.compile(
     r"(delivery team|no ?kyc|address shared privately|shared privately after confirmation|"
     r"proposal first — no pr|fixed paid after merge|"
     r"bounty[\s\]]*proposal|bounty submission|(?:us)?\$\s?\d+\s*(?:pilot\s+)?proposal|"
+    r"赏金提案|懸賞提案|悬赏提案|提议金额|私下提供|"
     r"submitted under[^\n]{0,80}\btrack\b|if it qualifies|will not open a pr until|"
     r"if the team accepts|no identity check|(?:i'?d|i would) ask for|confirm the amount)",
     re.I,
@@ -141,6 +142,14 @@ def is_mirror(issue):
         or bool(labels & DIGEST_LABELS)
         or len(ISSUE_LINK_RX.findall(body)) >= 4
     )
+
+
+QUESTION_TITLE_RX = re.compile(r"^\s*(?:\[)?(?:question|help|how\s+to|how\s+do\s+i|is\s+it\s+possible)\b", re.I)
+
+
+def is_question(issue):
+    """Question posée sur une prime (« Question: … ») : ce n'est pas l'annonce d'une prime."""
+    return bool(QUESTION_TITLE_RX.search(issue.get("title") or ""))
 
 
 def gh_get(url, params=None):
@@ -638,7 +647,7 @@ def main():
         key = str(issue["id"])
         if key in seen or issue.get("pull_request"):
             continue
-        if not is_fresh(issue) or is_mirror(issue) or is_fraud(issue):
+        if not is_fresh(issue) or is_mirror(issue) or is_fraud(issue) or is_question(issue):
             continue
         full_name = issue["repository_url"].split("/repos/")[-1]
         # Ne jamais republier les issues du board lui-même (label bounty → boucle infinie)

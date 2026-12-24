@@ -649,6 +649,14 @@ def test_is_mirror_detects_listing_title(bot):
     assert bot.is_mirror({"title": "[bounty] lsp-hover-signatures"}) is False
 
 
+def test_is_question_skips_question_issues(bot):
+    # vjeux/slean#47 : « Question: can the soundness bounty be paid in USDC? » — une question, pas une prime
+    assert bot.is_question({"title": "Question: can the soundness bounty be paid in USDC?"}) is True
+    assert bot.is_question({"title": "[Question] how does the reward work"}) is True
+    assert bot.is_question({"title": "Fix parser crash [Bounty $200]"}) is False
+    assert bot.is_question({"title": "[BOUNTY $50] Add docs"}) is False
+
+
 def test_main_silencieux_sans_drapeau_telegram(bot, tmp_path, monkeypatch):
     monkeypatch.setitem(bot.CFG, "telegram_new_bounties", False)
     monkeypatch.setattr(bot, "SEEN_FILE", tmp_path / "seen.json")
@@ -867,6 +875,20 @@ def test_is_fraud_flags_bounty_submissions(bot):
     assert bot.is_fraud({
         "title": "[Bounty $200] Fix parser crash",
         "body": "Bounty $200 paid on merge via Algora. Comment /claim to claim it.",
+    }) is False
+
+
+def test_is_fraud_flags_chinese_bounty_proposals(bot):
+    # Variante NoFxAiOS/nofx#1760 : « 新赏金提案 » (nouvelle proposition de prime) en chinois, sans accord mainteneur.
+    assert bot.is_fraud({
+        "title": "[BOUNTY CLAIM] 提议：简体中文（zh-CN）FAQ 翻译 — $50",
+        "body": "**这是新赏金提案**（不是认领已有赏金议题）。\n**提议金额：** **$50 固定金额**。\n"
+                "钱包地址将在提案获批后私下提供。在得到确认前，我不会开始撰写该文档。",
+    }) is True
+    assert bot.is_fraud({"title": "悬赏提案：文档翻译 — $50", "body": ""}) is True
+    assert bot.is_fraud({
+        "title": "[Bounty $200] Fix parser crash",
+        "body": "Bounty $200 paid on merge via Algora.",
     }) is False
 
 
