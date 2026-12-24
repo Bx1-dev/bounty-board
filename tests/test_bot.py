@@ -93,6 +93,7 @@ def test_main_skips_stale_and_mirror_issues(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "search_bounties", lambda: issues)
     monkeypatch.setattr(bot, "ensure_labels", lambda: 0)
     monkeypatch.setattr(bot, "dedupe_board", lambda s: 0)
+    monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
     monkeypatch.setattr(bot, "reopen_unsettled", lambda: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
@@ -169,6 +170,7 @@ def test_main_skips_board_and_seen_and_publishes_new(bot, tmp_path, monkeypatch)
     monkeypatch.setattr(bot, "search_bounties", lambda: issues)
     monkeypatch.setattr(bot, "ensure_labels", lambda: 0)
     monkeypatch.setattr(bot, "dedupe_board", lambda s: 0)
+    monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
     monkeypatch.setattr(bot, "reopen_unsettled", lambda: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
@@ -646,6 +648,7 @@ def test_main_silencieux_sans_drapeau_telegram(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "search_bounties", lambda: issues)
     monkeypatch.setattr(bot, "ensure_labels", lambda: 0)
     monkeypatch.setattr(bot, "dedupe_board", lambda s: 0)
+    monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
     monkeypatch.setattr(bot, "reopen_unsettled", lambda: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
@@ -788,12 +791,14 @@ def test_is_fraud_flags_third_party_proposals(bot):
     # Variante urllib3#5495 : « Bounty proposal » + « Terms requested ».
     assert bot.is_fraud({
         "title": "[Bounty proposal] Spanish (es) README (README.es.md) — $100",
-        "body": "Terms requested — please confirm in writing before I start. I will not start or open a PR before confirmation.",
+        "body": "Terms requested — please confirm in writing before I start. "
+        "I will not start or open a PR before confirmation.",
     }) is True
     # Variante ShopVerse#44 : « proposal first », aucun code avant confirmation.
     assert bot.is_fraud({
         "title": "Bounty proposal: Thailand region pack — US$75",
-        "body": "Proposal first: I will not start code or open a PR until you confirm scope, amount, assignment, payout rail.",
+        "body": "Proposal first: I will not start code or open a PR until you confirm scope, amount, "
+        "assignment, payout rail.",
     }) is True
     # Variante sans le mot « proposal » dans le titre : le gabarit suffit.
     assert bot.is_fraud({
@@ -839,3 +844,77 @@ def test_is_mirror_detects_digest_listings(bot):
     body = " ".join(f"https://github.com/a/b/issues/{n}" for n in range(1, 6))
     assert bot.is_mirror({"title": "Fix bug", "body": body, "labels": []}) is True
     assert bot.is_mirror({"title": "Fix bug", "body": "https://github.com/a/b/issues/1", "labels": []}) is False
+
+def test_board_live_urls_maps_source_url_to_board_number(bot, monkeypatch):
+    board_issues = [
+        {"number": 106, "title": "[BOUNTY $100] a/b#3 — x", "body": "Link: https://github.com/a/b/issues/3"},
+        {"number": 42, "title": "[BOUNTY $100] a/b#3 — x", "body": "Link: https://github.com/a/b/issues/3"},
+        {"number": 41, "title": "autre", "body": "Link: https://github.com/a/b/issues/4"},
+        {"number": 40, "title": "[BOUNTY $1] a/b#5", "body": "", "pull_request": {"url": "x"}},
+    ]
+    monkeypatch.setattr(bot, "gh_get", lambda url, params=None: board_issues)
+    live = bot.board_live_urls()
+    assert live == {"https://github.com/a/b/issues/3": 106}
+
+
+def test_main_adopte_une_prime_deja_sur_le_board(bot, tmp_path, monkeypatch):
+    """Deux scans en course (snapshot périmé) : pas de doublon, l’issue existante est adoptée."""
+    monkeypatch.setattr(bot, "SEEN_FILE", tmp_path / "seen.json")
+    monkeypatch.setattr(bot, "REPOS_FILE", tmp_path / "repos.json")
+    bot.save(bot.SEEN_FILE, {})
+    bot.save(bot.REPOS_FILE, {"a/b": "Python"})
+    issues = [
+        {
+            "id": 333,
+            "repository_url": "https://api.github.com/repos/a/b",
+            "html_url": "https://github.com/a/b/issues/3",
+            "title": "Fix [Bounty $800]",
+            "body": "",
+            "labels": [],
+            "comments": 0,
+            "created_at": "2026-12-16T00:00:00Z",
+            "number": 3,
+        }
+    ]
+    board_issues = [
+        {"number": 42, "title": "[BOUNTY $800] a/b#3 — Fix", "body": "Link: https://github.com/a/b/issues/3"}
+    ]
+
+    def fake_get(url, params=None):
+        if url.endswith("/issues"):
+            return board_issues
+        return {"language": "Python", "stargazers_count": 0, "pushed_at": None}
+
+    monkeypatch.setattr(bot, "search_bounties", lambda: issues)
+    monkeypatch.setattr(bot, "ensure_labels", lambda: 0)
+    monkeypatch.setattr(bot, "dedupe_board", lambda s: 0)
+    monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
+    monkeypatch.setattr(bot, "reopen_unsettled", lambda: 0)
+    monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
+    monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
+    monkeypatch.setattr(bot, "gh_get", fake_get)
+    created = []
+    monkeypatch.setattr(bot, "create_board_issue", lambda i, a, lang, s: created.append(i["id"]) or 7)
+    monkeypatch.setattr(bot, "telegram_post", lambda *a, **k: None)
+
+    bot.main()
+
+    assert created == []
+    saved = json.loads(bot.SEEN_FILE.read_text())
+    assert saved["333"]["board"] == 42
+
+
+def test_close_rejected_closes_board_issue_and_marks_entry(bot, monkeypatch):
+    seen = {
+        "1": {"board": 105, "verdict": "passed", "url": "https://github.com/a/b/issues/1"},
+        "2": {"board": 106, "claimed": True, "verdict": "passed"},
+        "3": {"board": 107, "verdict": "passed", "board_closed": 107},
+        "4": {"board": 108},
+    }
+    posted, patched = [], []
+    monkeypatch.setattr(bot, "gh_post", lambda url, payload: posted.append((url, payload)))
+    monkeypatch.setattr(bot, "gh_patch", lambda url, payload: patched.append((url, payload)))
+    assert bot.close_rejected(seen) == 1
+    assert posted[0][0] == f"{bot.API}/repos/{bot.BOARD_REPO}/issues/105/comments"
+    assert patched == [(f"{bot.API}/repos/{bot.BOARD_REPO}/issues/105", {"state": "closed"})]
+    assert seen["1"]["board_closed"] == 105

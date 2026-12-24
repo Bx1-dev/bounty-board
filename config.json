@@ -32,6 +32,9 @@
     "no ?kyc",
     "shared privately",
     "proposal first",
-    "fixed paid after merge"
+    "fixed paid after merge",
+    "terms requested",
+    "paid after the pr merges",
+    "would like to propose"
   ]
 }

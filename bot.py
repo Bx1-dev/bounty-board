@@ -221,6 +221,24 @@ def auto_claim(issue, amount):
     return True
 
 
+def board_live_urls():
+    """URLs sources déjà présentes sur le board ouvert → n° d’issue (anti-course entre deux scans)."""
+    try:
+        issues = gh_get(f"{API}/repos/{BOARD_REPO}/issues", {"state": "open", "per_page": 100})
+    except requests.HTTPError:
+        return {}
+    if not isinstance(issues, list):
+        return {}
+    live = {}
+    for issue in issues:
+        if issue.get("pull_request") or not (issue.get("title") or "").startswith("[BOUNTY"):
+            continue
+        match = re.search(r"https://github\.com/[^\s]+/issues/\d+", issue.get("body") or "")
+        if match:
+            live.setdefault(match.group(0), issue["number"])
+    return live
+
+
 def create_board_issue(issue, amount, language, sc):
     full_name = issue["repository_url"].split("/repos/")[-1]
     title = f"[BOUNTY ${amount:g}] {full_name}#{issue['number']} — {issue['title'][:80]}"
@@ -459,6 +477,29 @@ def reopen_unsettled():
     return reopened
 
 
+def close_rejected(seen):
+    """Ferme les issues du board dont la prime a été écartée au tri (verdict passed/rejected)."""
+    closed = 0
+    for entry in seen.values():
+        if entry.get("verdict") not in {"passed", "rejected"} or entry.get("board_closed") or entry.get("claimed"):
+            continue
+        number = entry.get("board")
+        if not number:
+            continue
+        try:
+            gh_post(
+                f"{API}/repos/{BOARD_REPO}/issues/{number}/comments",
+                {"body": "⛔ Prime écartée au tri du courtier (montant non vérifié) — fermeture automatique."},
+            )
+            gh_patch(f"{API}/repos/{BOARD_REPO}/issues/{number}", {"state": "closed"})
+        except requests.HTTPError as exc:
+            print(f"reject: #{number} non fermée — {exc}")
+            continue
+        entry["board_closed"] = number
+        closed += 1
+    return closed
+
+
 def _parse_dt(value):
     if not value:
         return None
@@ -550,6 +591,7 @@ def main():
     created = 0
 
     seen_urls = {entry.get("url") for entry in seen.values()}
+    live_urls = None
     for issue in search_bounties():
         key = str(issue["id"])
         if key in seen or issue.get("pull_request"):
@@ -570,6 +612,21 @@ def main():
         if niche and language.lower() not in niche:
             continue
         sc = round(score(amount, issue.get("comments", 0), issue["created_at"]) * trust_factor(info), 1)
+        if live_urls is None:
+            live_urls = board_live_urls()
+        if issue["html_url"] in live_urls:
+            # Course entre deux scans (état périmé) : déjà sur le board → on adopte l’issue existante.
+            seen[key] = {
+                "board": live_urls[issue["html_url"]],
+                "amount": amount,
+                "lang": language,
+                "score": sc,
+                "url": issue["html_url"],
+                "at": datetime.now(timezone.utc).isoformat(),
+                "notified": True,
+                "auto_claimed": False,
+            }
+            continue
         board_number = create_board_issue(issue, amount, language, sc)
         claimed = auto_claim(issue, amount)
         announce = bool(CFG.get("telegram_new_bounties", False))
@@ -590,6 +647,7 @@ def main():
 
     labels_fixed = ensure_labels()
     deduped = dedupe_board(seen)
+    rejected = close_rejected(seen)
     reopened = reopen_unsettled()
     solved = sync_claimed(seen)
     commissions = sync_commissions(seen)
@@ -598,7 +656,7 @@ def main():
     save(REPOS_FILE, repos)
     print(
         f"{created} nouvelle(s) bounty(ies) publiée(s), {labels_fixed} label(s) réparé(s), "
-        f"{deduped} doublon(s) fermé(s), {reopened} rouverte(s), "
+        f"{deduped} doublon(s) fermé(s), {rejected} rejetée(s) fermée(s), {reopened} rouverte(s), "
         f"{solved} réglée(s), {commissions} commission(s) mise(s) à jour, "
         f"{notified} annoncée(s) sur Telegram, {len(seen)} au total"
     )
