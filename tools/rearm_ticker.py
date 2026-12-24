@@ -9,7 +9,11 @@ ni récent, on rallume la mèche. Ne fait jamais échouer le job.
 """
 
 import os
+import sys
 from datetime import datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # racine du dépôt : module gh
 
 import gh
 

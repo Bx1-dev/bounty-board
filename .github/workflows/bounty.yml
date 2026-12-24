@@ -53,7 +53,12 @@ jobs:
           git config user.email "bounty-bot@users.noreply.github.com"
           git add state/
           git diff --cached --quiet || git commit -m "state: $(date -u +%FT%TZ)"
-          git pull --rebase origin main
+          if ! git pull --rebase origin main; then
+            # Conflit de state (scan + réveil manuel simultanés) : union des clés, la version locale gagne.
+            python tools/merge_state.py
+            git add state/
+            GIT_EDITOR=true git rebase --continue
+          fi
           git push
       - name: Notify failure
         if: failure()
