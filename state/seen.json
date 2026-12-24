@@ -921,5 +921,15 @@
     "at": "2026-12-24T08:30:28.579843+00:00",
     "notified": true,
     "auto_claimed": false
+  },
+  "7245304169": {
+    "board": 113,
+    "amount": 125.0,
+    "lang": "Go",
+    "score": 296.9,
+    "url": "https://github.com/NoFxAiOS/nofx/issues/1766",
+    "at": "2026-12-24T12:01:03.332688+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
