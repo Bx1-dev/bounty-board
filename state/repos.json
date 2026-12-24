@@ -169,5 +169,10 @@
     "lang": "Rust",
     "stars": 174,
     "pushed_at": "2026-12-24T07:14:34Z"
+  },
+  "Tarsnap/libcperciva": {
+    "lang": "C",
+    "stars": 116,
+    "pushed_at": "2026-11-23T21:33:14Z"
   }
 }
