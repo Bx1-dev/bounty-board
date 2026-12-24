@@ -1,6 +1,7 @@
 import importlib
 import json
 import sys
+from urllib.parse import urlparse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -339,7 +340,7 @@ def test_claim_envoie_alerte_telegram(monkeypatch, tmp_path):
 
     claim.main()
 
-    tg = [c for c in calls if "api.telegram.org" in c[0]]
+    tg = [c for c in calls if urlparse(c[0]).hostname == "api.telegram.org"]
     assert len(tg) == 1
     assert "@dev1" in tg[0][1]["text"]
     assert "300" in tg[0][1]["text"]
