@@ -870,5 +870,15 @@
     "verdict": "passed",
     "verdict_reason": "Auto-proposition de traduction (auteur BobAshfordWorks, NONE) : 'I have not started work — please confirm the slot is mine', **Terms** $50 USDC on Base sur wallet perso, aucun label bounty, 0 commentaire, mainteneur muet. Non verifiee -> ecartee, board #107 ferme.",
     "board_closed": 107
+  },
+  "7235946329": {
+    "board": 108,
+    "amount": 200.0,
+    "lang": "JavaScript",
+    "score": 395.8,
+    "url": "https://github.com/D2-Xode/xode-wiki-site/issues/12",
+    "at": "2026-12-24T03:49:13.993907+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
