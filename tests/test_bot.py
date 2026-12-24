@@ -870,6 +870,71 @@ def test_is_fraud_flags_bounty_submissions(bot):
     }) is False
 
 
+def test_main_skips_xode_bounty_submission_end_to_end(bot, tmp_path, monkeypatch):
+    """Soumission spontanée xode-wiki-site#12 : rejetée avant toute création d'issue board."""
+    monkeypatch.setattr(bot, "SEEN_FILE", tmp_path / "seen.json")
+    monkeypatch.setattr(bot, "REPOS_FILE", tmp_path / "repos.json")
+    bot.save(bot.SEEN_FILE, {})
+    bot.save(bot.REPOS_FILE, {"D2-Xode/xode-wiki-site": "JavaScript"})
+    now = datetime.now(timezone.utc).isoformat()
+    submission = {
+        "id": 7235946329,
+        "repository_url": "https://api.github.com/repos/D2-Xode/xode-wiki-site",
+        "html_url": "https://github.com/D2-Xode/xode-wiki-site/issues/12",
+        "title": "[Bounty submission: dApps & Tooling] Address check: is a Polkadot account linked?",
+        "body": "I built a small read-only tool for XODE and X1, submitted under the dApps & Tooling track. "
+                "If it qualifies, I'd ask for 200 USDT. Could you confirm the amount, that AI-assisted work "
+                "is eligible, and that no identity check is needed?",
+        "labels": [],
+        "comments": 0,
+        "state": "open",
+        "created_at": now,
+        "number": 12,
+    }
+    monkeypatch.setattr(bot, "search_bounties", lambda: [submission])
+    monkeypatch.setattr(bot, "ensure_labels", lambda: 0)
+    monkeypatch.setattr(bot, "dedupe_board", lambda s: 0)
+    monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
+    monkeypatch.setattr(bot, "reopen_unsettled", lambda: 0)
+    monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
+    monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
+    monkeypatch.setattr(bot, "notify_pending", lambda s: 0)
+    created = []
+    monkeypatch.setattr(bot, "create_board_issue", lambda i, a, lang, s: created.append(i["id"]) or 108)
+    claimed = []
+    monkeypatch.setattr(bot, "auto_claim", lambda i, a: claimed.append(i["id"]) or True)
+
+    bot.main()
+
+    assert created == []
+    assert claimed == []
+    assert json.loads(bot.SEEN_FILE.read_text(encoding="utf-8")) == {}
+
+
+def test_close_rejected_closes_xode_board_issue(bot, monkeypatch):
+    """Issue board #108 déjà publiée avant le filtre : fermée et marquée board_closed."""
+    seen = {
+        "7235946329": {
+            "board": 108,
+            "amount": 200.0,
+            "lang": "JavaScript",
+            "score": 395.8,
+            "url": "https://github.com/D2-Xode/xode-wiki-site/issues/12",
+            "verdict": "passed",
+        }
+    }
+    posted, patched = [], []
+    monkeypatch.setattr(bot, "gh_post", lambda url, payload: posted.append((url, payload)))
+    monkeypatch.setattr(bot, "gh_patch", lambda url, payload: patched.append((url, payload)))
+
+    assert bot.close_rejected(seen) == 1
+    base = f"{bot.API}/repos/{bot.BOARD_REPO}/issues/108"
+    assert posted[0][0] == f"{base}/comments"
+    assert patched == [(base, {"state": "closed"})]
+    assert seen["7235946329"]["board_closed"] == 108
+    assert bot.close_rejected(seen) == 0
+
+
 def test_is_fraud_blocks_auto_claim(bot, monkeypatch):
     monkeypatch.setitem(bot.CFG, "auto_claim", True)
     monkeypatch.setitem(bot.CFG, "auto_claim_repos", ["a/b"])
