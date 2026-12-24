@@ -753,18 +753,45 @@ def test_auto_claim_posts_comment_on_source_issue(bot, monkeypatch):
 
 def test_auto_claim_skips_assigned_low_amount_and_flag_off(bot, monkeypatch):
     monkeypatch.setitem(bot.CFG, "auto_claim", True)
-    monkeypatch.setitem(bot.CFG, "auto_claim_min_amount", 300)
     monkeypatch.setitem(bot.CFG, "auto_claim_repos", ["a/b"])
     calls = []
     monkeypatch.setattr(bot.gh, "post_json", lambda url, headers, payload: calls.append(url))
     base = {"repository_url": "https://api.github.com/repos/a/b", "number": 7, "labels": []}
     assert bot.auto_claim({**base, "assignee": {"login": "someone"}}, 800) is False
+    # Allowlist de confiance : un repo hors liste n'est jamais auto-claimé, même à montant élevé.
+    monkeypatch.setitem(bot.CFG, "auto_claim_repos", ["trusted/repo"])
+    assert bot.auto_claim(base, 800) is False
     monkeypatch.setitem(bot.CFG, "auto_claim_repos", [])
-    assert bot.auto_claim(base, 50) is False
+    assert bot.auto_claim(base, 800) is False
+    monkeypatch.setitem(bot.CFG, "auto_claim_repos", ["a/b"])
     assert bot.auto_claim(base, 800) is True
     monkeypatch.setitem(bot.CFG, "auto_claim", False)
     assert bot.auto_claim(base, 800) is False
     assert len(calls) == 1
+
+
+def test_is_fraud_flags_scam_templates(bot):
+    assert bot.is_fraud({"title": "Bounty $500", "body": "Join our delivery team, paid via no KYC wallet"}) is True
+    assert bot.is_fraud({"title": "Proposal first bounty", "body": "proposal first — no PR needed"}) is True
+    assert bot.is_fraud({"title": "Bounty", "body": "Amount is fixed paid after merge"}) is True
+    assert bot.is_fraud({"title": "Fix parser crash", "body": "Bounty $200 paid on merge via Algora"}) is False
+    assert bot.is_fraud({"title": "Add docs", "body": ""}) is False
+
+
+def test_is_fraud_blocks_auto_claim(bot, monkeypatch):
+    monkeypatch.setitem(bot.CFG, "auto_claim", True)
+    monkeypatch.setitem(bot.CFG, "auto_claim_repos", ["a/b"])
+    calls = []
+    monkeypatch.setattr(bot.gh, "post_json", lambda url, headers, payload: calls.append(url))
+    issue = {
+        "repository_url": "https://api.github.com/repos/a/b",
+        "number": 7,
+        "labels": [],
+        "title": "Bounty $800",
+        "body": "Join the delivery team, no KYC",
+    }
+    assert bot.auto_claim(issue, 800) is False
+    assert calls == []
 
 
 def test_is_mirror_detects_digest_listings(bot):
