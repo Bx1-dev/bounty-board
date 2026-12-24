@@ -176,8 +176,9 @@
     "reminded_at": "2026-12-23T20:27:53.022364+00:00",
     "solved": true,
     "paid": true,
-    "paid_evidence": "https://github.com/tenstorrent/tt-metal/issues/69121#issuecomment-7557252038",
-    "solved_at": "2026-12-23T20:27:36.023828+00:00"
+    "paid_evidence": "https://github.com/tenstorrent/tt-metal/issues/69121#issuecomment-7923560521",
+    "solved_at": "2026-12-23T20:27:36.023828+00:00",
+    "paid_evidence_note": "Preuve corrigée : l'ancien lien pointait la prose d'un commentateur NONE (adeel791, 'Tracked payout'). Vrai paiement annoncé par le mainteneur jberkowitzTT à l'assigné jasondavies (2026-12-21). La réclamante board laikhlas009-maker n'est ni assignée ni payée sur tt-metal#69121."
   },
   "6582907831": {
     "board": 37,

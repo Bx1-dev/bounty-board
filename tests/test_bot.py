@@ -385,6 +385,29 @@ def test_sync_claimed_flags_missing_payment_evidence(bot, monkeypatch):
     assert "no payment proof found" in comment
 
 
+def test_payment_evidence_ignore_les_commentaires_de_tiers(bot):
+    """tt-metal#69121 : la prose d'un inconnu qui dit « payout » n'est pas une preuve de paiement."""
+    comments = [
+        {
+            "body": "## Technical Proposal — Tracked payout: $5,000",
+            "html_url": "https://github.com/a/b/issues/3#issuecomment-1",
+            "author_association": "NONE",
+        },
+        {
+            "body": "paid ✅",
+            "html_url": "https://github.com/a/b/issues/3#issuecomment-2",
+            "author_association": "FIRST_TIMER",
+        },
+        {
+            "body": "I've initiated the payment process via email.",
+            "html_url": "https://github.com/a/b/issues/3#issuecomment-3",
+            "author_association": "CONTRIBUTOR",
+        },
+    ]
+    assert bot.payment_evidence(comments) == "https://github.com/a/b/issues/3#issuecomment-3"
+    assert bot.payment_evidence(comments[:2]) is None
+
+
 def test_sync_claimed_closes_unclaimed_board_issue(bot, monkeypatch):
     seen = {
         "333": {

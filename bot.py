@@ -50,9 +50,19 @@ REMIND_AFTER_HOURS = 6
 REMIND_EVERY_HOURS = 48
 
 
+TRUSTED_ASSOC = {"CONTRIBUTOR", "COLLABORATOR", "MEMBER", "OWNER"}
+
+
 def payment_evidence(comments):
-    """Retourne le lien du commentaire qui atteste le paiement, sinon None."""
+    """Retourne le lien du commentaire qui atteste le paiement, sinon None.
+
+    Seul un contributeur établi fait foi : la prose d'un inconnu qui parle de « payout »
+    n'est pas une preuve (faux positif tt-metal#69121 → board #36, commentaire d'un NONE).
+    """
     for item in comments or []:
+        assoc = item.get("author_association")
+        if assoc is not None and assoc not in TRUSTED_ASSOC:
+            continue
         if PAYMENT_RX.search(item.get("body") or ""):
             return item.get("html_url") or "commentaire"
     return None
