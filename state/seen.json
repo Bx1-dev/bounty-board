@@ -121,7 +121,8 @@
     "commission": 300.0,
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
-    "commission_due_at": "2026-12-23T20:26:53Z"
+    "commission_due_at": "2026-12-23T20:26:53Z",
+    "reminded_at": "2026-12-24T02:27:10.164167+00:00"
   },
   "7043549558": {
     "board": 23,
@@ -134,7 +135,8 @@
     "commission": 300.0,
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
-    "commission_due_at": "2026-12-23T20:26:49Z"
+    "commission_due_at": "2026-12-23T20:26:49Z",
+    "reminded_at": "2026-12-24T02:27:10.164167+00:00"
   },
   "7043549326": {
     "board": 24,
@@ -367,7 +369,8 @@
     "commission": 300.0,
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
-    "commission_due_at": "2026-12-23T20:26:53Z"
+    "commission_due_at": "2026-12-23T20:26:53Z",
+    "reminded_at": "2026-12-24T02:27:10.164167+00:00"
   },
   "7063587404": {
     "board": 23,
@@ -380,7 +383,8 @@
     "commission": 300.0,
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
-    "commission_due_at": "2026-12-23T20:26:49Z"
+    "commission_due_at": "2026-12-23T20:26:49Z",
+    "reminded_at": "2026-12-24T02:27:10.164167+00:00"
   },
   "7063586901": {
     "board": 20,
