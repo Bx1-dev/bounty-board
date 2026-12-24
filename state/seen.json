@@ -911,5 +911,15 @@
     "verdict": "passed",
     "verdict_reason": "Auto-proposition de traduction zh-CN FAQ (auteur zyycxz, NONE) : '新赏金提案' $50, paiement PayPal ou USDC Solana vers wallet perso fourni en privé, aucun label bounty, 0 commentaire, maintien muet, l'auteur refuse de commencer avant confirmation. Même schéma que nofx#1575/1735/1737-1743/1753 déjà écartés → non vérifiée, écartée.",
     "board_closed": 111
+  },
+  "7241009556": {
+    "board": 112,
+    "amount": 100.0,
+    "lang": "TypeScript",
+    "score": 217.7,
+    "url": "https://github.com/paraspell/xcm-tools/issues/2895",
+    "at": "2026-12-24T08:30:28.579843+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
