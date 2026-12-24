@@ -1013,5 +1013,15 @@
     "notified": true,
     "verdict": "passed",
     "verdict_reason": "paraspell/xcm-tools (auteur rihid, NONE, label « Bug bounty 💰 », assigné auto dudo50 par le template) : même lot que #2895 (24/12 08:28–08:35Z). Barème réel ParaSpell (contribution-guidelines vérifiées) : $5–70 par rapport, payé en DOT sur Asset Hub ; exige une identité on-chain People Chain (jugement registrar ≥ Reasonable) + adresse AssetHub ; « autonomous agents that open PRs without a human reviewing and understanding the change are not eligible ». Concurrence : 178 issues ouvertes dans le programme, PR #2903 déjà ouverte par 4ever-delayed sur #2895. → écartée."
+  },
+  "7253823382": {
+    "board": 115,
+    "amount": 7.472737279e+51,
+    "lang": "TypeScript",
+    "score": 1.6268771784489584e+52,
+    "url": "https://github.com/paraspell/xcm-tools/issues/2915",
+    "at": "2026-12-24T19:01:27.218341+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
