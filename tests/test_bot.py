@@ -998,3 +998,20 @@ def test_close_rejected_garde_la_prime_reclamee_par_le_courtier(bot, monkeypatch
     monkeypatch.setattr(bot, "gh_patch", lambda url, payload: posted.append(url))
     assert bot.close_rejected(seen) == 0
     assert posted == []
+
+
+def test_sync_commissions_relance_une_seule_fois_par_board(bot, monkeypatch):
+    """Deux entrées (prime + miroir) pointent sur le même board : une seule relance."""
+    old = (datetime.now(timezone.utc) - timedelta(hours=30)).isoformat()
+    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16).", "created_at": old}]
+    monkeypatch.setattr(bot, "gh_get", lambda url, params=None: comments)
+    posted = []
+    monkeypatch.setattr(bot, "gh_post", lambda url, payload: posted.append(payload))
+    seen = {
+        "1": {"board": 42, "amount": 3000},
+        "2": {"board": 42, "amount": 3000},
+    }
+
+    assert bot.sync_commissions(seen) == 1
+    assert len(posted) == 1
+    assert seen["1"]["commission_status"] == "due"

@@ -552,10 +552,12 @@ def sync_commissions(seen):
     rate = float(CFG.get("commission_rate", 0.10))
     now = datetime.now(timezone.utc)
     changed = 0
+    handled = set()  # plusieurs entrées peuvent pointer sur le même board (miroirs) : une seule relance
     for entry in seen.values():
         board = entry.get("board")
-        if not board or entry.get("commission_status") in {"verified", "cancelled"}:
+        if not board or board in handled or entry.get("commission_status") in {"verified", "cancelled"}:
             continue
+        handled.add(board)
         commission = round(float(entry.get("amount", 0.0)) * rate, 2)
         if commission <= 0:
             continue
