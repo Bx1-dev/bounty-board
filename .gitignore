@@ -9,3 +9,4 @@ _*.png
 state/decisions.json
 state/tg_offset.json
 work/
+payments-private.json
