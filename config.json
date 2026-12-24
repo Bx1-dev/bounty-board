@@ -1,7 +1,7 @@
 {
   "queries": [
     "label:bounty state:open is:issue",
-    "label:\"💎 Bounty\" state:open is:issue",
+    "label:\"\ud83d\udc8e Bounty\" state:open is:issue",
     "label:bounty-available state:open is:issue",
     "org:tenstorrent label:bounty state:open is:issue",
     "repo:tenstorrent/tt-metal author:jberkowitzTT is:issue state:open \"Bounty\" in:title",
@@ -26,5 +26,12 @@
   "auto_claim_repos": [
     "tenstorrent/tt-metal",
     "bad-antics/lateralus-lang"
+  ],
+  "fraud_patterns": [
+    "delivery team",
+    "no ?kyc",
+    "shared privately",
+    "proposal first",
+    "fixed paid after merge"
   ]
 }
