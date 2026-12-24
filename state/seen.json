@@ -950,5 +950,68 @@
     "verdict": "passed",
     "verdict_reason": "Auto-proposition NoFxAiOS/nofx#1771 « Proposal: Malayalam (മലയാളം) FAQ + Getting Started guide — Community Bounty $50 » (auteur spn9997, aucun label, 0 assigné, 0 commentaire) : l'auteur écrit « I'd like to propose … under the Community Bounty Program », « Before I start, could you please confirm: 1. Scope and fixed amount ($50) approved? » — montant $50 proposé unilatéralement par un tiers, aucun engagement ni label du mainteneur (même vague que nofx#1753/#1760/#1766/#1770, toutes écartées). → écartée. Motif ajouté au filtre FRAUD : titre « Proposal: … bounty $N », « I'd like to propose … bounty », « before I start … confirm », « fixed amount … approved? » + test.",
     "board_closed": 114
+  },
+  "7241046658": {
+    "amount": 0.0,
+    "lang": "TypeScript",
+    "url": "https://github.com/paraspell/xcm-tools/issues/2896",
+    "at": "2026-12-24T16:04:50.407401+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "paraspell/xcm-tools (auteur rihid, NONE, label « Bug bounty 💰 », assigné auto dudo50 par le template) : même lot que #2895 (24/12 08:28–08:35Z). Barème réel ParaSpell (contribution-guidelines vérifiées) : $5–70 par rapport, payé en DOT sur Asset Hub ; exige une identité on-chain People Chain (jugement registrar ≥ Reasonable) + adresse AssetHub ; « autonomous agents that open PRs without a human reviewing and understanding the change are not eligible ». Concurrence : 178 issues ouvertes dans le programme, PR #2903 déjà ouverte par 4ever-delayed sur #2895. → écartée."
+  },
+  "7241061413": {
+    "amount": 0.0,
+    "lang": "TypeScript",
+    "url": "https://github.com/paraspell/xcm-tools/issues/2897",
+    "at": "2026-12-24T16:04:50.407422+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "paraspell/xcm-tools (auteur rihid, NONE, label « Bug bounty 💰 », assigné auto dudo50 par le template) : même lot que #2895 (24/12 08:28–08:35Z). Barème réel ParaSpell (contribution-guidelines vérifiées) : $5–70 par rapport, payé en DOT sur Asset Hub ; exige une identité on-chain People Chain (jugement registrar ≥ Reasonable) + adresse AssetHub ; « autonomous agents that open PRs without a human reviewing and understanding the change are not eligible ». Concurrence : 178 issues ouvertes dans le programme, PR #2903 déjà ouverte par 4ever-delayed sur #2895. → écartée."
+  },
+  "7241074357": {
+    "amount": 0.0,
+    "lang": "TypeScript",
+    "url": "https://github.com/paraspell/xcm-tools/issues/2898",
+    "at": "2026-12-24T16:04:50.407427+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "paraspell/xcm-tools (auteur rihid, NONE, label « Bug bounty 💰 », assigné auto dudo50 par le template) : même lot que #2895 (24/12 08:28–08:35Z). Barème réel ParaSpell (contribution-guidelines vérifiées) : $5–70 par rapport, payé en DOT sur Asset Hub ; exige une identité on-chain People Chain (jugement registrar ≥ Reasonable) + adresse AssetHub ; « autonomous agents that open PRs without a human reviewing and understanding the change are not eligible ». Concurrence : 178 issues ouvertes dans le programme, PR #2903 déjà ouverte par 4ever-delayed sur #2895. → écartée."
+  },
+  "7241087868": {
+    "amount": 0.0,
+    "lang": "TypeScript",
+    "url": "https://github.com/paraspell/xcm-tools/issues/2899",
+    "at": "2026-12-24T16:04:50.407431+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "paraspell/xcm-tools (auteur rihid, NONE, label « Bug bounty 💰 », assigné auto dudo50 par le template) : même lot que #2895 (24/12 08:28–08:35Z). Barème réel ParaSpell (contribution-guidelines vérifiées) : $5–70 par rapport, payé en DOT sur Asset Hub ; exige une identité on-chain People Chain (jugement registrar ≥ Reasonable) + adresse AssetHub ; « autonomous agents that open PRs without a human reviewing and understanding the change are not eligible ». Concurrence : 178 issues ouvertes dans le programme, PR #2903 déjà ouverte par 4ever-delayed sur #2895. → écartée."
+  },
+  "7241113802": {
+    "amount": 0.0,
+    "lang": "TypeScript",
+    "url": "https://github.com/paraspell/xcm-tools/issues/2900",
+    "at": "2026-12-24T16:04:50.407435+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "paraspell/xcm-tools (auteur rihid, NONE, label « Bug bounty 💰 », assigné auto dudo50 par le template) : même lot que #2895 (24/12 08:28–08:35Z). Barème réel ParaSpell (contribution-guidelines vérifiées) : $5–70 par rapport, payé en DOT sur Asset Hub ; exige une identité on-chain People Chain (jugement registrar ≥ Reasonable) + adresse AssetHub ; « autonomous agents that open PRs without a human reviewing and understanding the change are not eligible ». Concurrence : 178 issues ouvertes dans le programme, PR #2903 déjà ouverte par 4ever-delayed sur #2895. → écartée."
+  },
+  "7241136205": {
+    "amount": 0.0,
+    "lang": "TypeScript",
+    "url": "https://github.com/paraspell/xcm-tools/issues/2901",
+    "at": "2026-12-24T16:04:50.407439+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "paraspell/xcm-tools (auteur rihid, NONE, label « Bug bounty 💰 », assigné auto dudo50 par le template) : même lot que #2895 (24/12 08:28–08:35Z). Barème réel ParaSpell (contribution-guidelines vérifiées) : $5–70 par rapport, payé en DOT sur Asset Hub ; exige une identité on-chain People Chain (jugement registrar ≥ Reasonable) + adresse AssetHub ; « autonomous agents that open PRs without a human reviewing and understanding the change are not eligible ». Concurrence : 178 issues ouvertes dans le programme, PR #2903 déjà ouverte par 4ever-delayed sur #2895. → écartée."
+  },
+  "7241150522": {
+    "amount": 0.0,
+    "lang": "TypeScript",
+    "url": "https://github.com/paraspell/xcm-tools/issues/2902",
+    "at": "2026-12-24T16:04:50.407443+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "paraspell/xcm-tools (auteur rihid, NONE, label « Bug bounty 💰 », assigné auto dudo50 par le template) : même lot que #2895 (24/12 08:28–08:35Z). Barème réel ParaSpell (contribution-guidelines vérifiées) : $5–70 par rapport, payé en DOT sur Asset Hub ; exige une identité on-chain People Chain (jugement registrar ≥ Reasonable) + adresse AssetHub ; « autonomous agents that open PRs without a human reviewing and understanding the change are not eligible ». Concurrence : 178 issues ouvertes dans le programme, PR #2903 déjà ouverte par 4ever-delayed sur #2895. → écartée."
   }
 }
