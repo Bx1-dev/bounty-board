@@ -885,5 +885,15 @@
     "verdict": "passed",
     "verdict_reason": "Soumission spontanée « Bounty submission » (auteur chenyiheng162-byte, NONE) : outil déjà écrit, demande 200 USDT, « Could you confirm the amount ... no identity check is needed ». Repo 0 étoile, aucun label bounty, 0 commentaire mainteneur. Auto-proposition non vérifiée → écartée.",
     "board_closed": 108
+  },
+  "7239812009": {
+    "board": 110,
+    "amount": 100.0,
+    "lang": "Rust",
+    "score": 237.5,
+    "url": "https://github.com/vjeux/slean/issues/47",
+    "at": "2026-12-24T07:27:40.004978+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }

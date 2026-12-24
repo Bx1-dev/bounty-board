@@ -164,5 +164,10 @@
     "lang": "HTML",
     "stars": 0,
     "pushed_at": "2026-12-24T05:10:56Z"
+  },
+  "vjeux/slean": {
+    "lang": "Rust",
+    "stars": 174,
+    "pushed_at": "2026-12-24T07:14:34Z"
   }
 }
