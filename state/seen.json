@@ -512,11 +512,12 @@
     "auto_claimed": false,
     "commission": 5.0,
     "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
+    "commission_status": "cancelled",
     "commission_due_at": "2026-12-17T09:06:29Z",
     "reminded_at": "2026-12-23T20:27:53.022364+00:00",
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition de doc (auteur blankerLi, NONE) : 'Could you confirm this scope qualifies, and the amount + payment method before I open the PR' — aucun label bounty alors que le programme nofx l'exige, aucun accord mainteneur, 0 commentaire mainteneur. Claim annule, board #70 ferme."
+    "verdict_reason": "Auto-proposition de doc (auteur blankerLi, NONE) : 'Could you confirm this scope qualifies, and the amount + payment method before I open the PR' — aucun label bounty alors que le programme nofx l'exige, aucun accord mainteneur, 0 commentaire mainteneur. Claim annule, board #70 ferme.",
+    "board_closed": 70
   },
   "7073489083": {
     "board": 71,
@@ -679,10 +680,11 @@
     "auto_claimed": false,
     "commission": 5.0,
     "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
+    "commission_status": "cancelled",
     "commission_due_at": "2026-12-23T20:56:03Z",
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition de traduction (auteur lige99, NONE) : 50 USDC 'paid after the PR merges', 'Terms requested', wallet partage en prive apres confirmation, aucun label bounty, 0 commentaire, repo 0 etoile. 3 motifs fraude matchent. Claim annule, board #91 ferme."
+    "verdict_reason": "Auto-proposition de traduction (auteur lige99, NONE) : 50 USDC 'paid after the PR merges', 'Terms requested', wallet partage en prive apres confirmation, aucun label bounty, 0 commentaire, repo 0 etoile. 3 motifs fraude matchent. Claim annule, board #91 ferme.",
+    "board_closed": 91
   },
   "7223004266": {
     "board": 92,
@@ -865,6 +867,7 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition de traduction (auteur BobAshfordWorks, NONE) : 'I have not started work — please confirm the slot is mine', **Terms** $50 USDC on Base sur wallet perso, aucun label bounty, 0 commentaire, mainteneur muet. Non verifiee -> ecartee, board #107 ferme."
+    "verdict_reason": "Auto-proposition de traduction (auteur BobAshfordWorks, NONE) : 'I have not started work — please confirm the slot is mine', **Terms** $50 USDC on Base sur wallet perso, aucun label bounty, 0 commentaire, mainteneur muet. Non verifiee -> ecartee, board #107 ferme.",
+    "board_closed": 107
   }
 }
