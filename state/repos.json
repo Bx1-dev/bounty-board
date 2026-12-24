@@ -149,5 +149,10 @@
     "lang": "HTML",
     "stars": 6,
     "pushed_at": "2025-11-16T19:43:08Z"
+  },
+  "Tarsnap/scrypt": {
+    "lang": "C",
+    "stars": 524,
+    "pushed_at": "2026-09-21T17:52:20Z"
   }
 }
