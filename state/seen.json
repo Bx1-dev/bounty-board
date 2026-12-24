@@ -898,5 +898,15 @@
     "verdict": "passed",
     "verdict_reason": "vjeux/slean#47 « Question: can the soundness bounty be paid in USDC? » (auteur apeirs, NONE, 0 commentaire, aucun label) est une QUESTION, pas une prime : le $100 vient du corps qui cite BOUNTY.md. Board #110 ferme. Le vrai programme (BOUNTY.md vjeux/slean : $100/root cause, pool $2 000, 10 slots ouverts au 23/12, PayPal OK — vjeux OWNER #42/#43/#46, paiements confirmés) est une prime RÉELLE en niche Rust, hors format issue : attaque directe du courtier (suivi mémoire ECC).",
     "board_closed": 110
+  },
+  "7240044476": {
+    "board": 111,
+    "amount": 50.0,
+    "lang": "Go",
+    "score": 118.8,
+    "url": "https://github.com/NoFxAiOS/nofx/issues/1760",
+    "at": "2026-12-24T07:40:24.754617+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
