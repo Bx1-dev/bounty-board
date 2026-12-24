@@ -4,6 +4,11 @@ name: ticker
 # Ce workflow s'auto-entretient : watchdog, attente 2 min, dispatch bounty-scan + auto-merge, puis se ré-arme.
 on:
   workflow_dispatch:
+  # Réamorçage : la chaîne ne repart qu'avec un run ticker. Un push sur ce fichier la démarre
+  # (la restauration du 23/12 avait recréé les workflows sans relancer l'horloge).
+  push:
+    paths:
+      - ".github/workflows/ticker.yml"
   schedule:
     - cron: "13 */6 * * *" # filet de sécurité si le scheduler GitHub se réveille
 permissions:
