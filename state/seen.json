@@ -791,6 +791,9 @@
     "url": "https://github.com/firecrawl/firecrawl/issues/6622",
     "at": "2026-12-24T02:18:51.065369+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "passed",
+    "verdict_reason": "Auto-proposal de traduction (auteur anthobodart24) : $100 seulement 'si l'equipe accepte', aucun label bounty, aucun accord mainteneur, 0 commentaire. Meme vague que les proposals Kavi Li (FRAUD). Board #105 ferme.",
+    "board_closed": 105
   }
 }

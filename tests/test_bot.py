@@ -778,6 +778,44 @@ def test_is_fraud_flags_scam_templates(bot):
     assert bot.is_fraud({"title": "Add docs", "body": ""}) is False
 
 
+def test_is_fraud_flags_third_party_proposals(bot):
+    # Variante firecrawl#6622 : « proposal » dans le titre, montant conditionné à l'accord de l'équipe.
+    assert bot.is_fraud({
+        "title": "[BOUNTY][Docs] French (fr) README (README.fr.md) — US$100 proposal",
+        "body": "I would like to propose a documentation bounty. Amount: US$100 fixed, paid after the PR merges, "
+                "if the team accepts this scope. I will not open a PR until scope, amount and payout are confirmed.",
+    }) is True
+    # Variante urllib3#5495 : « Bounty proposal » + « Terms requested ».
+    assert bot.is_fraud({
+        "title": "[Bounty proposal] Spanish (es) README (README.es.md) — $100",
+        "body": "Terms requested — please confirm in writing before I start. I will not start or open a PR before confirmation.",
+    }) is True
+    # Variante ShopVerse#44 : « proposal first », aucun code avant confirmation.
+    assert bot.is_fraud({
+        "title": "Bounty proposal: Thailand region pack — US$75",
+        "body": "Proposal first: I will not start code or open a PR until you confirm scope, amount, assignment, payout rail.",
+    }) is True
+    # Variante sans le mot « proposal » dans le titre : le gabarit suffit.
+    assert bot.is_fraud({
+        "title": "[BOUNTY] French README",
+        "body": "Terms requested — please confirm scope and payout before I start. Paid after the PR merges.",
+    }) is True
+    # Une vraie prime annoncée par le mainteneur reste valide.
+    assert bot.is_fraud({
+        "title": "[Bounty $200] Fix parser crash",
+        "body": "Bounty $200 paid on merge via Algora. Comment /claim to claim it.",
+    }) is False
+
+
+def test_is_fraud_flags_unconfirmed_translation_proposals(bot):
+    # Vague de "bounty proposals" auto-proposées (traductions README) : aucun engagement du mainteneur.
+    assert bot.is_fraud({"title": "[Bounty proposal] Spanish (es) README — $100", "body": ""}) is True
+    assert bot.is_fraud({"title": "[BOUNTY][Docs] French (fr) README — US$100 proposal", "body": ""}) is True
+    assert bot.is_fraud({"title": "[BOUNTY PROPOSAL] Spanish guide — US$60 pilot proposal", "body": ""}) is True
+    assert bot.is_fraud({"title": "Docs", "body": "I will not open a PR until scope is confirmed."}) is True
+    assert bot.is_fraud({"title": "Docs", "body": "Amount is fine if the team accepts it."}) is True
+
+
 def test_is_fraud_blocks_auto_claim(bot, monkeypatch):
     monkeypatch.setitem(bot.CFG, "auto_claim", True)
     monkeypatch.setitem(bot.CFG, "auto_claim_repos", ["a/b"])
