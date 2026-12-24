@@ -833,5 +833,15 @@
     "verdict": "passed",
     "verdict_reason": "Auto-proposal de traduction (auteur anthobodart24) : $100 seulement 'si l'equipe accepte', aucun label bounty, aucun accord mainteneur, 0 commentaire. Meme vague que les proposals Kavi Li (FRAUD). Board #105 ferme.",
     "board_closed": 105
+  },
+  "7234814728": {
+    "board": 107,
+    "amount": 50.0,
+    "lang": "Go",
+    "score": 118.8,
+    "url": "https://github.com/NoFxAiOS/nofx/issues/1753",
+    "at": "2026-12-24T02:45:50.775990+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
