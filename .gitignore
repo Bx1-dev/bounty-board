@@ -8,3 +8,4 @@ _cs.sqlite*
 _*.png
 state/decisions.json
 state/tg_offset.json
+work/
