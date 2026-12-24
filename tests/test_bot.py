@@ -545,6 +545,41 @@ def test_instruction_text_is_not_a_payment_reference():
     assert payments.payment_reference(body) is None
 
 
+def test_load_config_merges_private_payments_only_whitelisted(monkeypatch, tmp_path):
+    import payments
+
+    cfg = tmp_path / "config.json"
+    priv = tmp_path / "payments-private.json"
+    cfg.write_text('{"commission_rate": 0.1}')
+    priv.write_text(
+        '{"_note": "x", "binance_uid": "123123123", "paypal": "paypal.me/priv", "usdt_bep20": "0xdead"}'
+    )
+    monkeypatch.setattr(payments, "CONFIG_FILE", cfg)
+    monkeypatch.setattr(payments, "PRIVATE_FILE", priv)
+
+    loaded = payments.load_config()
+    assert loaded["binance_uid"] == "123123123"
+    assert loaded["paypal"] == "paypal.me/priv"
+    assert loaded["commission_rate"] == 0.1
+    assert "usdt_bep20" not in loaded
+    block = payments.instructions(100)
+    assert "123123123" in block
+    assert "0xdead" not in block
+    assert "USDT" not in block
+
+
+def test_load_config_public_keys_win_and_missing_private_is_ok(monkeypatch, tmp_path):
+    import payments
+
+    cfg = tmp_path / "config.json"
+    cfg.write_text('{"binance_uid": "555555555"}')
+    monkeypatch.setattr(payments, "CONFIG_FILE", cfg)
+    monkeypatch.setattr(payments, "PRIVATE_FILE", tmp_path / "absent.json")
+
+    assert payments.load_config()["binance_uid"] == "555555555"
+    assert payments.methods() == [("binance", "Binance UID: `555555555`")]
+
+
 def test_sync_commissions_marks_paid_on_confirmation(bot, monkeypatch):
     comments = [
         {"body": "✅ **@dev1** claimed this bounty (PR #16).", "created_at": "2026-12-16T00:00:00Z"},
@@ -566,7 +601,7 @@ def test_sync_commissions_marks_paid_on_confirmation(bot, monkeypatch):
     assert bot.sync_commissions(seen) == 0
 
 
-def test_sync_commissions_reminds_with_binance_uid(bot, monkeypatch):
+def test_sync_commissions_reminds_with_binance_uid(bot, monkeypatch, pay_config):
     old = (datetime.now(timezone.utc) - timedelta(hours=30)).isoformat()
     comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16).", "created_at": old}]
     monkeypatch.setattr(bot, "gh_get", lambda url, params=None: comments)
@@ -578,7 +613,7 @@ def test_sync_commissions_reminds_with_binance_uid(bot, monkeypatch):
     assert seen["1"]["commission_status"] == "due"
     assert "@dev1 reminder" in posted[0]["body"]
     assert "Binance UID" in posted[0]["body"]
-    assert "747986613" in posted[0]["body"]
+    assert pay_config["binance_uid"] in posted[0]["body"]
     assert "USDT" not in posted[0]["body"]
     assert bot.sync_commissions(seen) == 0
 

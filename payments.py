@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Moyens de paiement de la commission courtier : Binance UID et PayPal uniquement.
 
-`config.json` porte les deux clés lues ici :
+`payments-private.json` (non versionné, ignoré par git) porte les identifiants :
 
-    "binance_uid": "747986613",
+    "binance_uid": "<uid>",
     "paypal": "paypal.me/xxx ou email PayPal"
 
+`config.json` reste lu en priorité s'il porte encore ces clés (rétro-compatibilité) ;
+les autres clés du fichier privé (USDT on-chain, etc.) ne sont jamais exposées.
 Une clé absente ou vide retire simplement le moyen correspondant des messages :
 aucun autre moyen (USDT on-chain, NOWPayments, carte) n'est affiché.
 """
@@ -15,6 +17,10 @@ import re
 from pathlib import Path
 
 CONFIG_FILE = Path("config.json")
+PRIVATE_FILE = Path("payments-private.json")
+
+# Seules ces clés du stockage privé sont publiables dans les messages de commission.
+PRIVATE_KEYS = ("binance_uid", "binance_pay_id", "paypal")
 
 # Référence de paiement postée par le dev : identifiant de commande Binance,
 # identifiant de transaction PayPal (17 caractères alphanumériques) ou txid crypto.
@@ -38,12 +44,28 @@ INSTRUCTION_RX = re.compile(
 PAID_RX = re.compile(r"(?:^|\s)/paid\b", re.I)
 
 
-def load_config():
-    """config.json sous forme de dict (dict vide si absent ou invalide)."""
+def _private_payments():
+    """Clés de paiement publiques lues dans `payments-private.json` (jamais les autres)."""
     try:
-        return json.loads(CONFIG_FILE.read_text())
+        data = json.loads(PRIVATE_FILE.read_text())
     except (OSError, ValueError):
         return {}
+    if not isinstance(data, dict):
+        return {}
+    return {k: data[k] for k in PRIVATE_KEYS if str(data.get(k) or "").strip()}
+
+
+def load_config():
+    """config.json + surcouche paiement privée (dict vide si absent ou invalide)."""
+    try:
+        cfg = json.loads(CONFIG_FILE.read_text())
+    except (OSError, ValueError):
+        cfg = {}
+    if not isinstance(cfg, dict):
+        cfg = {}
+    for key, value in _private_payments().items():
+        cfg.setdefault(key, value)
+    return cfg
 
 
 def methods(cfg=None):

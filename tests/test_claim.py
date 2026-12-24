@@ -67,7 +67,7 @@ def claim_comment(user, source="PR #16"):
     return {"body": f"✅ **@{user}** claimed this bounty ({source}).\nBroker fee: **$300** (10%)."}
 
 
-def test_claim_assigns_labels_and_comments(monkeypatch, tmp_path):
+def test_claim_assigns_labels_and_comments(monkeypatch, tmp_path, pay_config):
     claim = load_claim(monkeypatch, tmp_path, make_event())
     calls = capture_posts(claim)
 
@@ -80,7 +80,7 @@ def test_claim_assigns_labels_and_comments(monkeypatch, tmp_path):
     assert "@dev1" in comment
     assert "$300" in comment
     assert "Binance UID" in comment
-    assert "747986613" in comment
+    assert pay_config["binance_uid"] in comment
     assert "USDT" not in comment
     assert "NOWPayments" not in comment
     assert len(urls) == 3

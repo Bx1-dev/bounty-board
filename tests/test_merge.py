@@ -118,7 +118,7 @@ def test_merge_skips_red_or_draft(monkeypatch):
     assert merge.main() == []
 
 
-def test_merge_waits_for_commission_and_reminds_once(monkeypatch, tmp_path):
+def test_merge_waits_for_commission_and_reminds_once(monkeypatch, tmp_path, pay_config):
     import json
 
     merge = load_merge(monkeypatch)
@@ -159,7 +159,7 @@ def test_merge_waits_for_commission_and_reminds_once(monkeypatch, tmp_path):
     assert merge.main() == []
     assert len(posts) == 1 and "Broker fee" in posts[0][1]["body"]
     assert "Binance UID" in posts[0][1]["body"]
-    assert "747986613" in posts[0][1]["body"]
+    assert pay_config["binance_uid"] in posts[0][1]["body"]
     assert "USDT" not in posts[0][1]["body"]
 
     comments.append({"body": posts[0][1]["body"]})

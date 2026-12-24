@@ -19,3 +19,13 @@ def set_env():
     os.environ.setdefault("GITHUB_TOKEN", "test-token")
     os.environ.setdefault("BOARD_REPO", "test/board")
     os.environ.setdefault("PAYMENT_LINK", "https://example.com/pay")
+
+
+@pytest.fixture
+def pay_config(monkeypatch):
+    """Moyens de paiement synthétiques : les tests ne dépendent ni de config.json ni du fichier privé."""
+    import payments
+
+    cfg = {"binance_uid": "999000111", "paypal": "paypal.me/test"}
+    monkeypatch.setattr(payments, "load_config", lambda: dict(cfg))
+    return cfg
