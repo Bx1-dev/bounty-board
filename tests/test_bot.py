@@ -916,6 +916,33 @@ def test_is_fraud_flags_english_self_proposed_bounty_proposals(bot):
     }) is False
 
 
+def test_is_fraud_flags_proposal_colon_community_bounty(bot):
+    # Variante NoFxAiOS/nofx#1771 : « Proposal: … Community Bounty $50 » sans accord mainteneur.
+    assert bot.is_fraud({
+        "title": "Proposal: Malayalam (മലയാളം) FAQ + Getting Started guide — Community Bounty $50",
+        "body": "I'd like to propose a Malayalam translation of the FAQ under the Community Bounty Program "
+                "(Documentation $50–200).\nBefore I start, could you please confirm:\n"
+                "1. Scope and fixed amount ($50) approved?",
+    }) is True
+    assert bot.is_fraud({
+        "title": "Proposal: Hindi FAQ guide",
+        "body": "I'd like to propose a Hindi FAQ under the Community Bounty Program. "
+                "Before I start, could you please confirm the scope?",
+    }) is True
+    assert bot.is_fraud({
+        "title": "Fix parser crash",
+        "body": "Before I start, please confirm the reproduction steps. Fixed amount approved?",
+    }) is True
+    assert bot.is_fraud({
+        "title": "[Bounty $200] Fix parser crash",
+        "body": "Bounty $200 paid on merge via Algora. Comment /claim to claim it.",
+    }) is False
+    assert bot.is_fraud({
+        "title": "Proposal: add a --json flag to the CLI",
+        "body": "This RFC proposes a --json flag. No bounty attached.",
+    }) is False
+
+
 def test_main_skips_xode_bounty_submission_end_to_end(bot, tmp_path, monkeypatch):
     """Soumission spontanée xode-wiki-site#12 : rejetée avant toute création d'issue board."""
     monkeypatch.setattr(bot, "SEEN_FILE", tmp_path / "seen.json")
