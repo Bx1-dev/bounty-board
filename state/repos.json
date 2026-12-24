@@ -134,5 +134,10 @@
     "lang": "TypeScript",
     "stars": 794,
     "pushed_at": "2026-12-20T20:21:17Z"
+  },
+  "Tarsnap/spiped": {
+    "lang": "C",
+    "stars": 885,
+    "pushed_at": "2026-09-21T15:49:04Z"
   }
 }
