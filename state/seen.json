@@ -948,6 +948,7 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "Auto-proposition NoFxAiOS/nofx#1771 « Proposal: Malayalam (മലയാളം) FAQ + Getting Started guide — Community Bounty $50 » (auteur spn9997, aucun label, 0 assigné, 0 commentaire) : l'auteur écrit « I'd like to propose … under the Community Bounty Program », « Before I start, could you please confirm: 1. Scope and fixed amount ($50) approved? » — montant $50 proposé unilatéralement par un tiers, aucun engagement ni label du mainteneur (même vague que nofx#1753/#1760/#1766/#1770, toutes écartées). → écartée. Motif ajouté au filtre FRAUD : titre « Proposal: … bounty $N », « I'd like to propose … bounty », « before I start … confirm », « fixed amount … approved? » + test."
+    "verdict_reason": "Auto-proposition NoFxAiOS/nofx#1771 « Proposal: Malayalam (മലയാളം) FAQ + Getting Started guide — Community Bounty $50 » (auteur spn9997, aucun label, 0 assigné, 0 commentaire) : l'auteur écrit « I'd like to propose … under the Community Bounty Program », « Before I start, could you please confirm: 1. Scope and fixed amount ($50) approved? » — montant $50 proposé unilatéralement par un tiers, aucun engagement ni label du mainteneur (même vague que nofx#1753/#1760/#1766/#1770, toutes écartées). → écartée. Motif ajouté au filtre FRAUD : titre « Proposal: … bounty $N », « I'd like to propose … bounty », « before I start … confirm », « fixed amount … approved? » + test.",
+    "board_closed": 114
   }
 }
