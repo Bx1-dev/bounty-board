@@ -51,7 +51,8 @@ def test_parse_amount_usdc(bot):
 def test_is_fresh_skips_closed_and_old(bot):
     now = datetime.now(timezone.utc)
     assert bot.is_fresh({"state": "open", "created_at": now.isoformat()}) is True
-    assert bot.is_fresh({"state": "open", "created_at": (now - timedelta(days=60)).isoformat()}) is False
+    old = (now - timedelta(days=bot.MAX_AGE_DAYS + 1)).isoformat()
+    assert bot.is_fresh({"state": "open", "created_at": old}) is False
     assert bot.is_fresh({"state": "closed", "created_at": now.isoformat()}) is False
 
 
@@ -73,7 +74,7 @@ def test_main_skips_stale_and_mirror_issues(bot, tmp_path, monkeypatch):
     bot.save(bot.REPOS_FILE, {"a/b": "Python"})
     now = datetime.now(timezone.utc)
     issues = [
-        {  # périmée (60 jours)
+        {  # périmée (au-delà du seuil max_age_days)
             "id": 1,
             "repository_url": "https://api.github.com/repos/a/b",
             "html_url": "https://github.com/a/b/issues/1",
@@ -82,7 +83,7 @@ def test_main_skips_stale_and_mirror_issues(bot, tmp_path, monkeypatch):
             "labels": [],
             "comments": 0,
             "state": "open",
-            "created_at": (now - timedelta(days=60)).isoformat(),
+            "created_at": (now - timedelta(days=bot.MAX_AGE_DAYS + 1)).isoformat(),
             "number": 1,
         },
         {  # miroir de notre board
