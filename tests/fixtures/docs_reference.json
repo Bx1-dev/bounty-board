@@ -1,0 +1,5 @@
+{
+  "title": "feat: add pnpm/bun install docs to Getting Started",
+  "body": "This PR updates the Getting Started guide to include installation instructions for pnpm and bun alongside npm.\n\nCloses #7475",
+  "files_changed": ["docs/Getting-Started.md"]
+}
