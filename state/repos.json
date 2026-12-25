@@ -132,7 +132,8 @@
   "Tarsnap/tarsnap": {
     "lang": "C",
     "stars": 963,
-    "pushed_at": "2026-11-12T00:40:56Z"
+    "pushed_at": "2026-11-12T00:40:56Z",
+    "merged_prs": 0
   },
   "copperheadhq/copperhead": {
     "lang": "TypeScript",
@@ -187,6 +188,7 @@
   "askmorse/morse-integrations-bounty": {
     "lang": "unknown",
     "stars": 0,
-    "pushed_at": "2026-12-02T04:29:16Z"
+    "pushed_at": "2026-12-02T04:29:16Z",
+    "merged_prs": 0
   }
 }
