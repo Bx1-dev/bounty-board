@@ -1060,7 +1060,8 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "paraspell/xcm-tools#2915 (auteur reverseSHA256, NONE, label « Bug bounty 💰 », assigné auto dudo50 par le template) : le montant $7,47e51 affiché par le board est un FAUX POSITIF d'extraction (entier de 52 chiffres suivi de « USD » dans les logs) — plafond ajouté à parse_amount. Même programme ParaSpell que #2895-2902 (barème $5–70/rapport de bug, $5–250+ par fix, payé en DOT sur Polkadot Asset Hub ; identité on-chain People Chain avec jugement registrar ≥ Reasonable + adresse AssetHub exigées ; « autonomous agents that open PRs without a human reviewing and understanding the change are not eligible »). Vague d'auto-rapports reverseSHA256 (#2910-2918, 24/12) sans PR encore, 212 issues ouvertes. → écartée."
+    "verdict_reason": "paraspell/xcm-tools#2915 (auteur reverseSHA256, NONE, label « Bug bounty 💰 », assigné auto dudo50 par le template) : le montant $7,47e51 affiché par le board est un FAUX POSITIF d'extraction (entier de 52 chiffres suivi de « USD » dans les logs) — plafond ajouté à parse_amount. Même programme ParaSpell que #2895-2902 (barème $5–70/rapport de bug, $5–250+ par fix, payé en DOT sur Polkadot Asset Hub ; identité on-chain People Chain avec jugement registrar ≥ Reasonable + adresse AssetHub exigées ; « autonomous agents that open PRs without a human reviewing and understanding the change are not eligible »). Vague d'auto-rapports reverseSHA256 (#2910-2918, 24/12) sans PR encore, 212 issues ouvertes. → écartée.",
+    "board_closed": 115
   },
   "7258114383": {
     "board": 116,
@@ -1072,6 +1073,7 @@
     "notified": true,
     "auto_claimed": false,
     "verdict": "passed",
-    "verdict_reason": "welshDog/HyperCode-V1#81 (auteur StrillexC, NONE, aucun label, 0 commentaire) : « Claim: crear 3 ejemplos … — confirmación previa » est un message de candidature d'un tiers qui demande au mainteneur de confirmer que la prime de $50 est toujours valable et de l'assigner — pas une annonce de prime vérifiée. Repo 2★, 73 issues ouvertes, dernier commentaire du mainteneur welshDog = nov. 2025 ; les claims depuis le 14/12 (#28, #29, #35) sont restés sans réponse ni paiement. → écartée. Filtre ajouté : is_claim_request() (titres « Claim: … ») + motifs espagnols dans FRAUD_RX."
+    "verdict_reason": "welshDog/HyperCode-V1#81 (auteur StrillexC, NONE, aucun label, 0 commentaire) : « Claim: crear 3 ejemplos … — confirmación previa » est un message de candidature d'un tiers qui demande au mainteneur de confirmer que la prime de $50 est toujours valable et de l'assigner — pas une annonce de prime vérifiée. Repo 2★, 73 issues ouvertes, dernier commentaire du mainteneur welshDog = nov. 2025 ; les claims depuis le 14/12 (#28, #29, #35) sont restés sans réponse ni paiement. → écartée. Filtre ajouté : is_claim_request() (titres « Claim: … ») + motifs espagnols dans FRAUD_RX.",
+    "board_closed": 116
   }
 }
