@@ -498,7 +498,8 @@
     "commission": 30.0,
     "commission_dev": "Ziggibot0",
     "commission_status": "due",
-    "commission_due_at": "2026-12-24T22:07:52Z"
+    "commission_due_at": "2026-12-24T22:07:52Z",
+    "reminded_at": "2026-12-25T04:07:54.751708+00:00"
   },
   "7063126304": {
     "board": 64,
@@ -511,7 +512,8 @@
     "commission": 20.0,
     "commission_dev": "Ziggibot0",
     "commission_status": "due",
-    "commission_due_at": "2026-12-24T22:07:46Z"
+    "commission_due_at": "2026-12-24T22:07:46Z",
+    "reminded_at": "2026-12-25T04:07:54.751708+00:00"
   },
   "7063126083": {
     "board": 65,
