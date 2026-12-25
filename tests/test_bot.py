@@ -94,6 +94,7 @@ def test_main_skips_stale_and_mirror_issues(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "ensure_labels", lambda: 0)
     monkeypatch.setattr(bot, "dedupe_board", lambda s: 0)
     monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
+    monkeypatch.setattr(bot, "tidy_closed_labels", lambda s: 0)
     monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
@@ -171,6 +172,7 @@ def test_main_skips_board_and_seen_and_publishes_new(bot, tmp_path, monkeypatch)
     monkeypatch.setattr(bot, "ensure_labels", lambda: 0)
     monkeypatch.setattr(bot, "dedupe_board", lambda s: 0)
     monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
+    monkeypatch.setattr(bot, "tidy_closed_labels", lambda s: 0)
     monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
@@ -312,6 +314,10 @@ def test_sync_claimed_marks_solved(bot, monkeypatch):
 
     class Resp:
         ok = True
+        status_code = 204
+
+        def raise_for_status(self):
+            pass
 
     def fake_post(url, headers=None, json=None, timeout=None):
         calls.append(("POST", url, json))
@@ -321,8 +327,13 @@ def test_sync_claimed_marks_solved(bot, monkeypatch):
         calls.append(("PATCH", url, json))
         return Resp()
 
+    def fake_delete(url, headers=None, json=None, timeout=None):
+        calls.append(("DELETE", url, json))
+        return Resp()
+
     monkeypatch.setattr(bot.requests, "post", fake_post)
     monkeypatch.setattr(bot.requests, "patch", fake_patch)
+    monkeypatch.setattr(bot.requests, "delete", fake_delete)
 
     assert bot.sync_claimed(seen) == 1
     assert seen["333"]["solved"] is True
@@ -367,6 +378,10 @@ def test_sync_claimed_flags_missing_payment_evidence(bot, monkeypatch):
 
     class Resp:
         ok = True
+        status_code = 204
+
+        def raise_for_status(self):
+            pass
 
     def fake_post(url, headers=None, json=None, timeout=None):
         calls.append(("POST", url, json))
@@ -376,8 +391,13 @@ def test_sync_claimed_flags_missing_payment_evidence(bot, monkeypatch):
         calls.append(("PATCH", url, json))
         return Resp()
 
+    def fake_delete(url, headers=None, json=None, timeout=None):
+        calls.append(("DELETE", url, json))
+        return Resp()
+
     monkeypatch.setattr(bot.requests, "post", fake_post)
     monkeypatch.setattr(bot.requests, "patch", fake_patch)
+    monkeypatch.setattr(bot.requests, "delete", fake_delete)
 
     assert bot.sync_claimed(seen) == 1
     assert seen["333"]["paid"] is False
@@ -443,6 +463,10 @@ def test_sync_claimed_closes_unclaimed_board_issue(bot, monkeypatch):
 
     class Resp:
         ok = True
+        status_code = 204
+
+        def raise_for_status(self):
+            pass
 
     def fake_post(url, headers=None, json=None, timeout=None):
         calls.append(("POST", url, json))
@@ -452,8 +476,13 @@ def test_sync_claimed_closes_unclaimed_board_issue(bot, monkeypatch):
         calls.append(("PATCH", url, json))
         return Resp()
 
+    def fake_delete(url, headers=None, json=None, timeout=None):
+        calls.append(("DELETE", url, json))
+        return Resp()
+
     monkeypatch.setattr(bot.requests, "post", fake_post)
     monkeypatch.setattr(bot.requests, "patch", fake_patch)
+    monkeypatch.setattr(bot.requests, "delete", fake_delete)
 
     assert bot.sync_claimed(seen) == 1
     assert seen["333"]["solved"] is True
@@ -461,6 +490,7 @@ def test_sync_claimed_closes_unclaimed_board_issue(bot, monkeypatch):
     comment = [c[2]["body"] for c in calls if c[0] == "POST" and c[1].endswith("/comments")][0]
     assert "No claim" in comment
     assert any(c[0] == "PATCH" and c[2] == {"state": "closed"} for c in calls)
+    assert any(c[0] == "DELETE" and c[1].endswith("/labels/open") for c in calls)
 
 
 def test_notify_pending_posts_unannounced_once(bot, monkeypatch):
@@ -715,6 +745,7 @@ def test_main_silencieux_sans_drapeau_telegram(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "ensure_labels", lambda: 0)
     monkeypatch.setattr(bot, "dedupe_board", lambda s: 0)
     monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
+    monkeypatch.setattr(bot, "tidy_closed_labels", lambda s: 0)
     monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
@@ -1003,6 +1034,7 @@ def test_main_skips_xode_bounty_submission_end_to_end(bot, tmp_path, monkeypatch
     monkeypatch.setattr(bot, "ensure_labels", lambda: 0)
     monkeypatch.setattr(bot, "dedupe_board", lambda s: 0)
     monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
+    monkeypatch.setattr(bot, "tidy_closed_labels", lambda s: 0)
     monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
@@ -1032,6 +1064,7 @@ def test_close_rejected_closes_xode_board_issue(bot, monkeypatch):
         }
     }
     posted, patched = [], []
+    monkeypatch.setattr(bot, "gh_delete", lambda url: None)
     monkeypatch.setattr(bot, "gh_post", lambda url, payload: posted.append((url, payload)))
     monkeypatch.setattr(bot, "gh_patch", lambda url, payload: patched.append((url, payload)))
 
@@ -1111,6 +1144,7 @@ def test_main_adopte_une_prime_deja_sur_le_board(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "ensure_labels", lambda: 0)
     monkeypatch.setattr(bot, "dedupe_board", lambda s: 0)
     monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
+    monkeypatch.setattr(bot, "tidy_closed_labels", lambda s: 0)
     monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
@@ -1134,6 +1168,7 @@ def test_close_rejected_closes_board_issue_and_marks_entry(bot, monkeypatch):
         "4": {"board": 108},
     }
     posted, patched = [], []
+    monkeypatch.setattr(bot, "gh_delete", lambda url: None)
     monkeypatch.setattr(bot, "gh_post", lambda url, payload: posted.append((url, payload)))
     monkeypatch.setattr(bot, "gh_patch", lambda url, payload: patched.append((url, payload)))
     assert bot.close_rejected(seen) == 1
@@ -1166,7 +1201,7 @@ def test_close_rejected_annule_la_reclamation_dune_prime_ecartee(bot, monkeypatc
     assert posted[0][0] == f"{base}/comments"
     assert "@dev1" in posted[0][1]["body"]
     assert "void" in posted[0][1]["body"].lower()
-    assert deleted == [f"{base}/labels/claimed"]
+    assert deleted == [f"{base}/labels/claimed", f"{base}/labels/open"]
     assert unassigned == [(f"{base}/assignees", "dev1")]
     assert (f"{base}/labels", {"labels": ["wontfix"]}) in posted
     assert patched == [(base, {"state": "closed"})]
@@ -1190,6 +1225,46 @@ def test_close_rejected_garde_la_prime_reclamee_par_le_courtier(bot, monkeypatch
     monkeypatch.setattr(bot, "gh_patch", lambda url, payload: posted.append(url))
     assert bot.close_rejected(seen) == 0
     assert posted == []
+
+
+def test_close_rejected_retire_le_label_open_et_pose_wontfix(bot, monkeypatch):
+    """Une prime écartée non claimée sort aussi du filtre label:open et reçoit wontfix."""
+    seen = {"1": {"board": 77, "verdict": "passed", "url": "https://github.com/a/b/issues/1"}}
+    posted, deleted, patched = [], [], []
+    monkeypatch.setattr(bot, "gh_post", lambda url, payload: posted.append((url, payload)))
+    monkeypatch.setattr(bot, "gh_delete", lambda url: deleted.append(url))
+    monkeypatch.setattr(bot, "gh_patch", lambda url, payload: patched.append((url, payload)))
+    assert bot.close_rejected(seen) == 1
+    base = f"{bot.API}/repos/{bot.BOARD_REPO}/issues/77"
+    assert (f"{base}/labels", {"labels": ["wontfix"]}) in posted
+    assert deleted == [f"{base}/labels/open"]
+    assert patched == [(base, {"state": "closed"})]
+
+
+def test_tidy_closed_labels_retire_open_et_pose_wontfix_aux_ecartees(bot, monkeypatch):
+    """Rattrapage : les boards fermés ne portent plus le label `open` ; les écartées gagnent wontfix."""
+    seen = {
+        "1": {"board": 50, "verdict": "passed", "url": "https://github.com/a/b/issues/1"},
+        "2": {"board": 51, "url": "https://github.com/a/b/issues/2", "solved": True},
+    }
+    issues = [
+        {"number": 50, "title": "[BOUNTY $50] a/b#1 — x", "labels": [{"name": "open"}, {"name": "bounty"}]},
+        {"number": 51, "title": "[BOUNTY $50] a/b#2 — y", "labels": [{"name": "open"}, {"name": "solved"}]},
+    ]
+    monkeypatch.setattr(bot, "gh_get", lambda url, params=None: issues)
+    monkeypatch.setattr(bot.time, "sleep", lambda s: None)
+    posted, deleted = [], []
+    monkeypatch.setattr(bot, "gh_post", lambda url, payload: posted.append((url, payload)))
+    monkeypatch.setattr(bot, "gh_delete", lambda url: deleted.append(url))
+
+    assert bot.tidy_closed_labels(seen) == 2
+    base = f"{bot.API}/repos/{bot.BOARD_REPO}/issues"
+    assert deleted == [f"{base}/50/labels/open", f"{base}/51/labels/open"]
+    assert posted == [(f"{base}/50/labels", {"labels": ["wontfix"]})]
+
+    # Plus aucune issue fermée avec `open` → no-op idempotent.
+    monkeypatch.setattr(bot, "gh_get", lambda url, params=None: [])
+    assert bot.tidy_closed_labels(seen) == 0
 
 
 def test_sync_commissions_relance_une_seule_fois_par_board(bot, monkeypatch):
@@ -1311,7 +1386,7 @@ def test_close_rejected_reannule_un_claim_accepte_apres_cloture(bot, monkeypatch
     base = f"{bot.API}/repos/{bot.BOARD_REPO}/issues/87"
     assert "@Ziggibot0" in posted[0][1]["body"]
     assert "void" in posted[0][1]["body"].lower()
-    assert deleted == [f"{base}/labels/claimed"]
+    assert deleted == [f"{base}/labels/claimed", f"{base}/labels/open"]
     assert unassigned == [(f"{base}/assignees", "Ziggibot0")]
     assert (f"{base}/labels", {"labels": ["wontfix"]}) in posted
     assert patched == [(base, {"state": "closed"})]

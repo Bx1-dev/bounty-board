@@ -366,3 +366,69 @@ def test_claim_refuse_une_prime_ecartee_au_tri(monkeypatch, tmp_path):
     claim.main()
 
     assert calls == []
+
+
+def test_reconcile_assignees_does_not_repeat_pending_comment(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, {"ref": "refs/heads/main"})
+    calls = capture_posts(claim)
+    issue = {
+        "number": 4,
+        "title": "[BOUNTY $3000] repo#1 — x",
+        "labels": [{"name": "bounty"}, {"name": "claimed"}],
+        "assignee": {"login": "dev2"},
+    }
+    prior = [
+        claim_comment("dev1"),
+        {
+            "body": "@dev1 claimed this bounty first but cannot be assigned yet (invite pending). "
+            "The assignee will be fixed once they accept the invite or comment on the issue."
+        },
+    ]
+
+    def fake_requests_get(url, headers=None, params=None, timeout=None):
+        if url.endswith("/issues"):
+            return FakeResp([issue])
+        if url.endswith("/issues/4/comments"):
+            return FakeResp(prior)
+        if url.endswith("/issues/4"):
+            return FakeResp(issue)
+        return FakeResp([])
+
+    monkeypatch.setattr(claim.requests, "get", fake_requests_get)
+
+    claim.main()
+
+    assert not any(u.endswith("/issues/4/comments") for u, _ in calls)
+
+
+def test_reconcile_assignees_does_not_repeat_pending_comment_fr(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, {"ref": "refs/heads/main"})
+    calls = capture_posts(claim)
+    issue = {
+        "number": 65,
+        "title": "[BOUNTY $150] repo#1 — x",
+        "labels": [{"name": "bounty"}, {"name": "claimed"}],
+        "assignee": None,
+    }
+    prior = [
+        claim_comment("dev1"),
+        {
+            "body": "⚠️ @dev1 est le premier réclamant de cette prime mais n'est pas encore assignable "
+            "(invitation en attente)."
+        },
+    ]
+
+    def fake_requests_get(url, headers=None, params=None, timeout=None):
+        if url.endswith("/issues"):
+            return FakeResp([issue])
+        if url.endswith("/issues/65/comments"):
+            return FakeResp(prior)
+        if url.endswith("/issues/65"):
+            return FakeResp(issue)
+        return FakeResp([])
+
+    monkeypatch.setattr(claim.requests, "get", fake_requests_get)
+
+    claim.main()
+
+    assert not any(u.endswith("/issues/65/comments") for u, _ in calls)

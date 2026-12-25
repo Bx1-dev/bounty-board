@@ -59,8 +59,9 @@ def original_claimant(issue_number):
     return None
 
 
-def has_comment(issue_number, needle):
-    return any(needle in (item.get("body") or "") for item in issue_comments(issue_number))
+def has_comment(issue_number, *needles):
+    comments = issue_comments(issue_number)
+    return any(needle in (item.get("body") or "") for item in comments for needle in needles)
 
 
 def claim_issue(issue, user, source=""):
@@ -130,7 +131,9 @@ def reconcile_assignees():
         if new_assignee and new_assignee.lower() == owner.lower():
             if assignee and not has_comment(issue["number"], "Assignee fixed"):
                 comment(issue["number"], f"Assignee fixed: @{owner} (first claimant).")
-        elif not has_comment(issue["number"], "first claimant"):
+        elif not has_comment(
+            issue["number"], "cannot be assigned yet", "n'est pas encore assignable"
+        ):
             comment(
                 issue["number"],
                 f"@{owner} claimed this bounty first but cannot be assigned yet (invite pending). "

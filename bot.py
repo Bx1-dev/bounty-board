@@ -451,6 +451,7 @@ def sync_claimed(seen):
             f"{API}/repos/{BOARD_REPO}/issues/{board_issue['number']}/labels",
             {"labels": ["solved"]},
         )
+        gh_delete(f"{API}/repos/{BOARD_REPO}/issues/{board_issue['number']}/labels/open")
         gh_patch(
             f"{API}/repos/{BOARD_REPO}/issues/{board_issue['number']}",
             {"state": "closed"},
@@ -584,7 +585,8 @@ def close_rejected(seen):
                 gh_delete(f"{base}/labels/claimed")
                 if dev:
                     gh_unassign(f"{base}/assignees", dev)
-                gh_post(f"{base}/labels", {"labels": ["wontfix"]})
+            gh_post(f"{base}/labels", {"labels": ["wontfix"]})
+            gh_delete(f"{base}/labels/open")
             gh_patch(base, {"state": "closed"})
         except requests.HTTPError as exc:
             print(f"reject: #{number} non fermée — {exc}")
@@ -594,6 +596,43 @@ def close_rejected(seen):
         entry["board_closed"] = number
         closed += 1
     return closed
+
+
+def tidy_closed_labels(seen, limit=25):
+    """Hygiène des boards fermés : retire le label `open` résiduel (filtres trompeurs).
+
+    Une issue `[BOUNTY …` fermée ne doit plus apparaître dans un filtre `label:open`.
+    Les primes écartées reçoivent aussi `wontfix` si absent. Plafonné par passage (limite
+    l'écriture API) : les passages suivants terminent le rattrapage.
+    """
+    try:
+        issues = gh_get(
+            f"{API}/repos/{BOARD_REPO}/issues",
+            {"state": "closed", "labels": "open", "per_page": 100},
+        )
+    except requests.HTTPError:
+        return 0
+    if not isinstance(issues, list):
+        return 0
+    discarded = {
+        entry.get("board")
+        for entry in seen.values()
+        if entry.get("verdict") in {"passed", "rejected"} and entry.get("board")
+    }
+    fixed = 0
+    for issue in issues:
+        if fixed >= limit:
+            break
+        if issue.get("pull_request") or not (issue.get("title") or "").startswith("[BOUNTY"):
+            continue
+        number = issue["number"]
+        gh_delete(f"{API}/repos/{BOARD_REPO}/issues/{number}/labels/open")
+        names = {label["name"] for label in issue.get("labels", [])}
+        if number in discarded and "wontfix" not in names:
+            gh_post(f"{API}/repos/{BOARD_REPO}/issues/{number}/labels", {"labels": ["wontfix"]})
+        fixed += 1
+        time.sleep(0.3)
+    return fixed
 
 
 def _parse_dt(value):
@@ -759,6 +798,7 @@ def main():
     labels_fixed = ensure_labels()
     deduped = dedupe_board(seen)
     rejected = close_rejected(seen)
+    tidied = tidy_closed_labels(seen)
     reopened = reopen_unsettled(seen)
     solved = sync_claimed(seen)
     commissions = sync_commissions(seen)
@@ -767,8 +807,8 @@ def main():
     save(REPOS_FILE, repos)
     print(
         f"{created} nouvelle(s) bounty(ies) publiée(s), {labels_fixed} label(s) réparé(s), "
-        f"{deduped} doublon(s) fermé(s), {rejected} rejetée(s) fermée(s), {reopened} rouverte(s), "
-        f"{solved} réglée(s), {commissions} commission(s) mise(s) à jour, "
+        f"{deduped} doublon(s) fermé(s), {rejected} rejetée(s) fermée(s), {tidied} board(s) nettoyé(s), "
+        f"{reopened} rouverte(s), {solved} réglée(s), {commissions} commission(s) mise(s) à jour, "
         f"{notified} annoncée(s) sur Telegram, {len(seen)} au total"
     )
 
