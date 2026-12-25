@@ -1,7 +1,7 @@
 # BOUNTY-BROKER
 
-[![tests](https://github.com/digitopia376-sketch/bounty-board/actions/workflows/tests.yml/badge.svg)](https://github.com/digitopia376-sketch/bounty-board/actions/workflows/tests.yml)
-[![bounty-scan](https://github.com/digitopia376-sketch/bounty-board/actions/workflows/bounty.yml/badge.svg)](https://github.com/digitopia376-sketch/bounty-board/actions/workflows/bounty.yml)
+[![tests](https://github.com/Bx1-dev/bounty-board/actions/workflows/tests.yml/badge.svg)](https://github.com/Bx1-dev/bounty-board/actions/workflows/tests.yml)
+[![bounty-scan](https://github.com/Bx1-dev/bounty-board/actions/workflows/bounty.yml/badge.svg)](https://github.com/Bx1-dev/bounty-board/actions/workflows/bounty.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 An autonomous open-source bounty board. It scans GitHub for fresh bounties in
@@ -103,7 +103,7 @@ ID), then the broker confirms with `/paid`.
 ```bash
 pip install -r requirements.txt
 export GITHUB_TOKEN=...        # token with issues:write on the board
-export BOARD_REPO=digitopia376-sketch/bounty-board
+export BOARD_REPO=Bx1-dev/bounty-board
 python bot.py
 ```
 
@@ -128,7 +128,7 @@ python -m pytest -q
   "auto_claim": true,
   "auto_claim_min_amount": 300,
   "auto_claim_repos": ["tenstorrent/tt-metal", "bad-antics/lateralus-lang"],
-  "board_url": "https://github.com/digitopia376-sketch/bounty-board"
+  "board_url": "https://github.com/Bx1-dev/bounty-board"
 }
 ```
 
