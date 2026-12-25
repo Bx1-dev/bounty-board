@@ -33,8 +33,15 @@ STATE_DIR = Path("state")
 SEEN_FILE = STATE_DIR / "seen.json"
 REPOS_FILE = STATE_DIR / "repos.json"
 MENTIONS_FILE = STATE_DIR / "mentions.json"
-MENTION_WINDOW_DAYS = 7
-MENTIONS_KEEP = 500
+NOTIFICATIONS_FILE = STATE_DIR / "notifications.json"
+NOTIF_QUERIES = (
+    "involves:{owner} is:issue",
+    "involves:{owner} is:pr",
+    "assignee:{owner} is:issue",
+    "assignee:{owner} is:pr",
+    "review-requested:{owner} is:pr",
+)
+NOTIF_IGNORED = ("github-actions[bot]",)
 
 AMOUNT_PATTERNS = [
     (re.compile(r"(?:US)?\$\s?([\d,]+(?:\.\d+)?)\s?k\b", re.I), 1000),
@@ -648,71 +655,98 @@ def _parse_dt(value):
         return None
 
 
-def sync_mentions(state, owner=None, now=None):
-    """Veille des mentions @owner : commentaire ou corps d'un tiers jamais vu → Telegram.
+def _search_threads(query, owner):
+    """Résultats d'une recherche de fils ; une erreur réseau ne casse jamais le scan."""
+    try:
+        data = gh.get_json(
+            f"{API}/search/issues",
+            HEADERS,
+            params={"q": query.format(owner=owner), "sort": "updated", "order": "desc", "per_page": 50},
+        )
+    except requests.RequestException:
+        return []
+    return data.get("items", [])
 
-    `state` = {"seen": [ids déjà notifiés]} ; les ids gardent le dernier état pour ne
-    jamais notifier deux fois. La recherche `mentions:` passe par l'API search (le
-    GITHUB_TOKEN du workflow y a droit) ; l'endpoint /notifications, lui, exige un
-    scope utilisateur que la CI n'a pas.
+
+def sync_notifications(state, owner=None):
+    """Veille de TOUTE la boîte : participating (involves), assigned, review-requested, mentions.
+
+    L'API /notifications exige un scope utilisateur que la CI n'a pas : les mêmes fils
+    sont reconstruits via la recherche, puis on alerte sur ce qui a bougé depuis le
+    dernier passage — commentaire d'un tiers, review, changement d'état. Premier
+    passage = amorçage silencieux (aucune alerte de rattrapage).
     """
     owner = owner or BOARD_REPO.split("/")[0]
-    handle = f"@{owner}".lower()
-    seen = list(state.get("seen") or [])
-    known = set(seen)
-    now = now or datetime.now(timezone.utc)
-    fresh = 0
+    ignored = {owner.lower(), *NOTIF_IGNORED}
+    threads = state.setdefault("threads", {})
+    alerts = 0
 
-    def alert(item, login, body):
-        repo = item.get("repository_url", "").split("/repos/")[-1]
-        notify.telegram(
-            f"🔔 Mention de @{login} sur {repo}#{item.get('number')} : "
-            f"{' '.join(body.split())[:200]} {item.get('html_url', '')}"
-        )
+    found = {}
+    for query in NOTIF_QUERIES:
+        for item in _search_threads(query, owner):
+            key = f"{item['repository_url'].split('/repos/')[-1]}#{item['number']}"
+            found.setdefault(key, item)
 
-    for kind in ("issue", "pr"):
-        try:
-            data = gh.get_json(
-                f"{API}/search/issues",
-                HEADERS,
-                params={"q": f"mentions:{owner} is:{kind}", "sort": "updated", "order": "desc", "per_page": 20},
-            )
-        except requests.RequestException:
-            return fresh
-        for item in data.get("items", []):
+    for key, item in found.items():
+        prev = threads.get(key)
+        updated = item.get("updated_at") or ""
+        if prev and prev.get("updated_at") == updated and prev.get("state") == item.get("state"):
+            continue
+        repo, _, num = key.partition("#")
+        if item.get("comments_url"):
             try:
-                updated = datetime.fromisoformat(str(item.get("updated_at", "")).replace("Z", "+00:00"))
-            except ValueError:
-                continue
-            if (now - updated).days > MENTION_WINDOW_DAYS:
-                continue
-            body = item.get("body") or ""
-            login = ((item.get("user") or {}).get("login") or "")
-            if handle in body.lower() and login.lower() != owner.lower() and item.get("id") not in known:
-                known.add(item["id"])
-                seen.append(item["id"])
-                fresh += 1
-                alert(item, login, body)
-            try:
-                comments = gh_get(item["comments_url"], {"per_page": 100}) if item.get("comments_url") else []
+                got = gh_get(item["comments_url"], {"per_page": 100, "sort": "created", "direction": "desc"})
             except requests.RequestException:
+                continue  # on retentera au prochain scan
+            comments = got if isinstance(got, list) else []
+        else:
+            comments = []
+        reviews = []
+        if item.get("pull_request"):
+            try:
+                got = gh_get(f"{API}/repos/{repo}/pulls/{num}/reviews", {"per_page": 100})
+                reviews = got if isinstance(got, list) else []
+            except requests.RequestException:
+                reviews = []
+        last_comment = max((c.get("id") or 0 for c in comments), default=0)
+        last_review = max((r.get("id") or 0 for r in reviews), default=0)
+        if prev is None:
+            threads[key] = {
+                "updated_at": updated,
+                "state": item.get("state"),
+                "last_comment": last_comment,
+                "last_review": last_review,
+            }
+            continue
+
+        fresh = []
+        for comment in comments:
+            if (comment.get("id") or 0) <= (prev.get("last_comment") or 0):
                 continue
-            for comment in comments if isinstance(comments, list) else []:
-                cid = comment.get("id")
-                if cid in known:
-                    continue
-                body = comment.get("body") or ""
-                if handle not in body.lower():
-                    continue
-                login = ((comment.get("user") or {}).get("login") or "")
-                if login.lower() == owner.lower():
-                    continue
-                known.add(cid)
-                seen.append(cid)
-                fresh += 1
-                alert(item, login, body)
-    state["seen"] = seen[-MENTIONS_KEEP:]
-    return fresh
+            login = ((comment.get("user") or {}).get("login") or "")
+            if login.lower() in ignored:
+                continue
+            body = " ".join((comment.get("body") or "").split())[:200]
+            fresh.append(f"💬 {login} sur {key} : {body}")
+        for review in reviews:
+            if (review.get("id") or 0) <= (prev.get("last_review") or 0):
+                continue
+            login = ((review.get("user") or {}).get("login") or "")
+            if login.lower() in ignored:
+                continue
+            fresh.append(f"🔎 review {review.get('state', '')} de {login} sur {key}")
+        if item.get("state") != prev.get("state"):
+            fresh.append(f"📌 {key} est passé {item.get('state')}")
+        for text in fresh:
+            notify.telegram(f"{text} {item.get('html_url', '')}")
+            alerts += 1
+        threads[key] = {
+            "updated_at": updated,
+            "state": item.get("state"),
+            "last_comment": max(last_comment, prev.get("last_comment") or 0),
+            "last_review": max(last_review, prev.get("last_review") or 0),
+        }
+    return alerts
 
 
 def sync_commissions(seen):
@@ -874,16 +908,16 @@ def main():
     solved = sync_claimed(seen)
     commissions = sync_commissions(seen)
     notified = notify_pending(seen)
-    mentions_state = load(MENTIONS_FILE, {})
-    mentioned = sync_mentions(mentions_state)
-    save(MENTIONS_FILE, mentions_state)
+    notif_state = load(NOTIFICATIONS_FILE, {})
+    mentioned = sync_notifications(notif_state)
+    save(NOTIFICATIONS_FILE, notif_state)
     save(SEEN_FILE, seen)
     save(REPOS_FILE, repos)
     print(
         f"{created} nouvelle(s) bounty(ies) publiée(s), {labels_fixed} label(s) réparé(s), "
         f"{deduped} doublon(s) fermé(s), {rejected} rejetée(s) fermée(s), {tidied} board(s) nettoyé(s), "
         f"{reopened} rouverte(s), {solved} réglée(s), {commissions} commission(s) mise(s) à jour, "
-        f"{notified} annoncée(s) sur Telegram, {mentioned} mention(s) notifiée(s), {len(seen)} au total"
+        f"{notified} annoncée(s) sur Telegram, {mentioned} notification(s) GitHub, {len(seen)} au total"
     )
 
 
