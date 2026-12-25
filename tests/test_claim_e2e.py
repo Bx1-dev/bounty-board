@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 # Mock environment before importing claim module
 os.environ["GITHUB_TOKEN"] = "mock-token"
-os.environ["BOARD_REPO"] = "digitopia376-sketch/bounty-board"
+os.environ["BOARD_REPO"] = "Bx1-dev/bounty-board"
 os.environ["PAYMENT_LINK"] = "https://pay.crypto/usdt"
 os.environ["GITHUB_EVENT_PATH"] = os.path.join(tempfile.gettempdir(), "mock_event.json")
 

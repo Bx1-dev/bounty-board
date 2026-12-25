@@ -1493,12 +1493,12 @@ def test_sync_notifications_bootstraps_then_alerts_new_comment(bot, monkeypatch)
     # premier passage : amorçage silencieux
     search["items"] = [_notif_item("2026-12-24T10:00:00Z")]
     comments[:] = [{"id": 100, "user": {"login": "61465"}, "body": "hello"}]
-    assert bot.sync_notifications(state, owner="digitopia376-sketch") == 0
+    assert bot.sync_notifications(state, owner="Bx1-dev") == 0
     assert sent == []
     assert state["threads"]["nodejs/node#55422"]["last_comment"] == 100
 
     # rien n'a bougé → rien
-    assert bot.sync_notifications(state, owner="digitopia376-sketch") == 0
+    assert bot.sync_notifications(state, owner="Bx1-dev") == 0
 
     # nouveau commentaire d'un tiers
     search["items"] = [_notif_item("2026-12-24T12:00:00Z")]
@@ -1506,7 +1506,7 @@ def test_sync_notifications_bootstraps_then_alerts_new_comment(bot, monkeypatch)
         {"id": 101, "user": {"login": "61465"}, "body": "new answer"},
         {"id": 100, "user": {"login": "61465"}, "body": "hello"},
     ]
-    assert bot.sync_notifications(state, owner="digitopia376-sketch") == 1
+    assert bot.sync_notifications(state, owner="Bx1-dev") == 1
     assert "@61465" not in sent[0] and "61465" in sent[0]
     assert "nodejs/node#55422" in sent[0]
 
@@ -1516,7 +1516,7 @@ def test_sync_notifications_ignores_self_and_bot_comments(bot, monkeypatch):
         "updated_at": "2026-12-24T10:00:00Z", "state": "open", "last_comment": 100, "last_review": 0}}}
     search = {"items": [_notif_item("2026-12-24T12:00:00Z")]}
     comments = [
-        {"id": 101, "user": {"login": "digitopia376-sketch"}, "body": "my own reply"},
+        {"id": 101, "user": {"login": "Bx1-dev"}, "body": "my own reply"},
         {"id": 102, "user": {"login": "github-actions[bot]"}, "body": "bot noise"},
     ]
     monkeypatch.setattr(bot.gh, "get_json", lambda url, headers=None, params=None: search)
@@ -1524,7 +1524,7 @@ def test_sync_notifications_ignores_self_and_bot_comments(bot, monkeypatch):
     sent = []
     monkeypatch.setattr(bot.notify, "telegram", lambda text: sent.append(text) or True)
 
-    assert bot.sync_notifications(state, owner="digitopia376-sketch") == 0
+    assert bot.sync_notifications(state, owner="Bx1-dev") == 0
     assert sent == []
     assert state["threads"]["nodejs/node#55422"]["last_comment"] == 102
 
@@ -1544,7 +1544,7 @@ def test_sync_notifications_alerts_review_and_state_change(bot, monkeypatch):
     sent = []
     monkeypatch.setattr(bot.notify, "telegram", lambda text: sent.append(text) or True)
 
-    assert bot.sync_notifications(state, owner="digitopia376-sketch") == 2
+    assert bot.sync_notifications(state, owner="Bx1-dev") == 2
     assert any("review" in t and "mike" in t for t in sent)
     assert any("closed" in t for t in sent)
 
@@ -1555,7 +1555,7 @@ def test_sync_notifications_survives_search_failure(bot, monkeypatch):
 
     monkeypatch.setattr(bot.gh, "get_json", boom)
     monkeypatch.setattr(bot.notify, "telegram", lambda text: True)
-    assert bot.sync_notifications({}, owner="digitopia376-sketch") == 0
+    assert bot.sync_notifications({}, owner="Bx1-dev") == 0
 
 
 def test_sync_notifications_api_alerts_and_marks_read(bot, monkeypatch):
