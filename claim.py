@@ -68,6 +68,10 @@ def claim_issue(issue, user, source=""):
     labels = [label["name"] for label in issue.get("labels", [])]
     if "bounty" not in labels:
         return
+    # Prime fermée ou écartée au tri : aucune réclamation (le sweep /claim du 24/12 a assigné
+    # 11 issues fermées d'un coup, dont des primes déjà annulées → commissions fantômes).
+    if issue.get("state", "open") != "open" or "wontfix" in labels:
+        return
     assignee = (issue.get("assignee") or {}).get("login")
     if "claimed" in labels:
         owner = original_claimant(issue["number"]) or assignee

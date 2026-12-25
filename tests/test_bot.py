@@ -94,7 +94,7 @@ def test_main_skips_stale_and_mirror_issues(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "ensure_labels", lambda: 0)
     monkeypatch.setattr(bot, "dedupe_board", lambda s: 0)
     monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
-    monkeypatch.setattr(bot, "reopen_unsettled", lambda: 0)
+    monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(bot, "notify_pending", lambda s: 0)
@@ -171,7 +171,7 @@ def test_main_skips_board_and_seen_and_publishes_new(bot, tmp_path, monkeypatch)
     monkeypatch.setattr(bot, "ensure_labels", lambda: 0)
     monkeypatch.setattr(bot, "dedupe_board", lambda s: 0)
     monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
-    monkeypatch.setattr(bot, "reopen_unsettled", lambda: 0)
+    monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(
@@ -715,7 +715,7 @@ def test_main_silencieux_sans_drapeau_telegram(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "ensure_labels", lambda: 0)
     monkeypatch.setattr(bot, "dedupe_board", lambda s: 0)
     monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
-    monkeypatch.setattr(bot, "reopen_unsettled", lambda: 0)
+    monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(
@@ -1003,7 +1003,7 @@ def test_main_skips_xode_bounty_submission_end_to_end(bot, tmp_path, monkeypatch
     monkeypatch.setattr(bot, "ensure_labels", lambda: 0)
     monkeypatch.setattr(bot, "dedupe_board", lambda s: 0)
     monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
-    monkeypatch.setattr(bot, "reopen_unsettled", lambda: 0)
+    monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(bot, "notify_pending", lambda s: 0)
@@ -1111,7 +1111,7 @@ def test_main_adopte_une_prime_deja_sur_le_board(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "ensure_labels", lambda: 0)
     monkeypatch.setattr(bot, "dedupe_board", lambda s: 0)
     monkeypatch.setattr(bot, "close_rejected", lambda s: 0)
-    monkeypatch.setattr(bot, "reopen_unsettled", lambda: 0)
+    monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(bot, "gh_get", fake_get)
@@ -1239,3 +1239,93 @@ def test_is_fraud_flags_spanish_claim_requests(bot):
         "title": "[Bounty $200] Fix parser crash",
         "body": "Bounty $200 paid on merge via Algora.",
     }) is False
+
+
+def test_parse_amount_usd_exige_une_frontiere_de_mot(bot):
+    # Cause racine de paraspell#2915 : le motif USD/USDT acceptait un nombre collé à un token
+    # (hexa de calldata) et sautait le retour à la ligne avant « USDC ». Le plafond ne suffit pas :
+    # un petit entier collé à de l'hexa passait encore.
+    assert bot.parse_amount("calldata 0xabc12345 USD") == 0
+    assert bot.parse_amount("balance 12345\nUSDC Pendulum") == 0
+    assert bot.parse_amount("0x360000005039278c9472737279000000\nUSD") == 0
+    # Les vrais montants en USD/USDT restent lus.
+    assert bot.parse_amount("1,500 USD reward") == 1500
+    assert bot.parse_amount("prix 200USDT") == 200
+    assert bot.parse_amount("US$50") == 50
+
+
+def test_reopen_unsettled_ne_rouvre_pas_une_prime_ecartee(bot, monkeypatch):
+    """Un /claim tardif sur une prime écartée ne doit pas rouvrir son issue (sweep Ziggibot0 24/12)."""
+    board_issues = [
+        {"number": 87, "body": "**Lien :** https://github.com/a/b/issues/8", "labels": [{"name": "claimed"}]},
+        {
+            "number": 91,
+            "body": "**Lien :** https://github.com/a/b/issues/9",
+            "labels": [{"name": "claimed"}, {"name": "wontfix"}],
+        },
+        {"number": 4, "body": "**Lien :** https://github.com/a/b/issues/10", "labels": [{"name": "claimed"}]},
+    ]
+
+    def fake_gh_get(url, params=None):
+        if url.endswith("/issues"):
+            return board_issues
+        if url.endswith("/repos/a/b/issues/10"):
+            return {"state": "open"}
+        raise AssertionError(url)
+
+    monkeypatch.setattr(bot, "gh_get", fake_gh_get)
+    patched = []
+    monkeypatch.setattr(bot, "gh_patch", lambda url, payload: patched.append((url, payload)))
+
+    seen = {
+        "1": {"board": 87, "verdict": "passed"},
+        "2": {"board": 91, "verdict": "passed"},
+    }
+    assert bot.reopen_unsettled(seen) == 1
+    assert patched == [(f"{bot.API}/repos/{bot.BOARD_REPO}/issues/4", {"state": "open"})]
+
+
+def test_close_rejected_reannule_un_claim_accepte_apres_cloture(bot, monkeypatch):
+    """Prime écartée déjà fermée mais ré-ouverte par un /claim accepté : réclamation annulée à nouveau."""
+    seen = {
+        "7225574101": {
+            "board": 87,
+            "amount": 50.0,
+            "verdict": "passed",
+            "board_closed": 87,
+            "commission": 5.0,
+            "commission_dev": "Ziggibot0",
+            "commission_status": "due",
+        }
+    }
+    posted, patched, deleted = [], [], []
+    monkeypatch.setattr(bot, "gh_post", lambda url, payload: posted.append((url, payload)))
+    monkeypatch.setattr(bot, "gh_patch", lambda url, payload: patched.append((url, payload)))
+    monkeypatch.setattr(bot, "gh_delete", lambda url: deleted.append(url))
+
+    assert bot.close_rejected(seen) == 1
+
+    base = f"{bot.API}/repos/{bot.BOARD_REPO}/issues/87"
+    assert "@Ziggibot0" in posted[0][1]["body"]
+    assert "void" in posted[0][1]["body"].lower()
+    assert deleted == [f"{base}/labels/claimed"]
+    assert (f"{base}/labels", {"labels": ["wontfix"]}) in posted
+    assert patched == [(base, {"state": "closed"})]
+    assert seen["7225574101"]["commission_status"] == "cancelled"
+
+    # Idempotent ensuite : plus rien à faire.
+    assert bot.close_rejected(seen) == 0
+
+
+def test_sync_commissions_ignore_une_prime_ecartee(bot, monkeypatch):
+    """Verdict passed/rejected : aucune commission due, même si un commentaire « claimed » existe."""
+    seen = {"1": {"board": 87, "amount": 50.0, "verdict": "passed"}}
+    reached = []
+    monkeypatch.setattr(bot, "gh_get", lambda url, params=None: reached.append(url) or [])
+    posted = []
+    monkeypatch.setattr(bot, "gh_post", lambda url, payload: posted.append(url))
+
+    assert bot.sync_commissions(seen) == 0
+    assert reached == []
+    assert posted == []
+    assert "commission_status" not in seen["1"]

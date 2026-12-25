@@ -35,7 +35,8 @@ REPOS_FILE = STATE_DIR / "repos.json"
 AMOUNT_PATTERNS = [
     (re.compile(r"(?:US)?\$\s?([\d,]+(?:\.\d+)?)\s?k\b", re.I), 1000),
     (re.compile(r"(?:US)?\$\s?([\d,]+(?:\.\d+)?)"), 1),
-    (re.compile(r"([\d,]+(?:\.\d+)?)\s?(?:USD|USDT)"), 1),
+    # frontière de mot obligatoire : jamais un entier collé à un token (hexa 0xabc12345) ni « USDC »
+    (re.compile(r"(?<![0-9A-Za-z])([\d,]+(?:\.\d+)?)[ \t]?(?:USD|USDT)\b"), 1),
     (re.compile(r"💎\s*([\d,]+)"), 1),
     (re.compile(r"([\d,]+)\s?€"), 1),
 ]
@@ -499,12 +500,22 @@ def dedupe_board(seen):
     return closed
 
 
-def reopen_unsettled():
-    """Rouvre les issues claimed fermées par un merge de PR alors que la prime source est ouverte."""
+def reopen_unsettled(seen=None):
+    """Rouvre les issues claimed fermées par un merge de PR alors que la prime source est ouverte.
+
+    Ne rouvre jamais une prime écartée au tri (verdict passed/rejected ou label wontfix) :
+    un /claim tardif sur une issue fermée ne doit pas ressusciter une prime annulée.
+    """
+    discarded = {
+        entry.get("board")
+        for entry in (seen or {}).values()
+        if entry.get("verdict") in {"passed", "rejected"}
+    }
     board_issues = gh_get(f"{API}/repos/{BOARD_REPO}/issues", {"labels": "claimed", "state": "closed", "per_page": 100})
     reopened = 0
     for board_issue in board_issues:
-        if "solved" in {label["name"] for label in board_issue.get("labels", [])}:
+        labels = {label["name"] for label in board_issue.get("labels", [])}
+        if "solved" in labels or "wontfix" in labels or board_issue["number"] in discarded:
             continue
         match = re.search(r"https://github\.com/[^\s]+/issues/\d+", board_issue.get("body") or "")
         if not match:
@@ -532,7 +543,7 @@ def close_rejected(seen):
     """
     closed = 0
     for entry in seen.values():
-        if entry.get("verdict") not in {"passed", "rejected"} or entry.get("board_closed"):
+        if entry.get("verdict") not in {"passed", "rejected"}:
             continue
         if entry.get("claimed") and entry.get("commission_status") != "due":
             continue  # prime réclamée par le courtier lui-même (PR en cours) : on ne ferme pas
@@ -541,6 +552,8 @@ def close_rejected(seen):
             continue
         base = f"{API}/repos/{BOARD_REPO}/issues/{number}"
         claimed = entry.get("commission_status") == "due"
+        if entry.get("board_closed") and not claimed:
+            continue  # déjà close et annulée : idempotent
         if claimed:
             dev = entry.get("commission_dev")
             mention = f"@{dev} " if dev else ""
@@ -586,6 +599,8 @@ def sync_commissions(seen):
         board = entry.get("board")
         if not board or board in handled or entry.get("commission_status") in {"verified", "cancelled"}:
             continue
+        if entry.get("verdict") in {"passed", "rejected"}:
+            continue  # prime écartée au tri : jamais de commission, même si un /claim a été accepté
         handled.add(board)
         commission = round(float(entry.get("amount", 0.0)) * rate, 2)
         if commission <= 0:
@@ -723,7 +738,7 @@ def main():
     labels_fixed = ensure_labels()
     deduped = dedupe_board(seen)
     rejected = close_rejected(seen)
-    reopened = reopen_unsettled()
+    reopened = reopen_unsettled(seen)
     solved = sync_claimed(seen)
     commissions = sync_commissions(seen)
     notified = notify_pending(seen)

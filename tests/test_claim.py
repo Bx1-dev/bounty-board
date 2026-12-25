@@ -344,3 +344,25 @@ def test_claim_envoie_alerte_telegram(monkeypatch, tmp_path):
     assert len(tg) == 1
     assert "@dev1" in tg[0][1]["text"]
     assert "300" in tg[0][1]["text"]
+
+
+def test_claim_refuse_une_issue_fermee(monkeypatch, tmp_path):
+    """Un /claim sur une issue fermée (prime écartée, réglée ou retirée) ne fait rien."""
+    event = make_event()
+    event["issue"]["state"] = "closed"
+    claim = load_claim(monkeypatch, tmp_path, event)
+    calls = capture_posts(claim)
+
+    claim.main()
+
+    assert calls == []
+
+
+def test_claim_refuse_une_prime_ecartee_au_tri(monkeypatch, tmp_path):
+    """Label wontfix (prime écartée au tri) : la réclamation est refusée même si l'issue est ouverte."""
+    claim = load_claim(monkeypatch, tmp_path, make_event(labels=("bounty", "wontfix")))
+    calls = capture_posts(claim)
+
+    claim.main()
+
+    assert calls == []
