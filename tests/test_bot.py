@@ -1594,6 +1594,7 @@ def test_sync_notifications_api_survives_failure(bot, monkeypatch):
 def test_warn_token_expiry_alerts_once_per_day(bot, monkeypatch):
     from datetime import date
 
+    monkeypatch.setattr(bot, "TOKEN_EXPIRY", "2027-01-24")
     sent = []
     monkeypatch.setattr(bot.notify, "telegram", lambda text: sent.append(text) or True)
     state = {}

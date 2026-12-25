@@ -43,7 +43,8 @@ NOTIF_QUERIES = (
 )
 NOTIF_IGNORED = ("github-actions[bot]",)
 NOTIF_TOKEN = os.environ.get("NOTIFICATIONS_TOKEN", "")
-TOKEN_EXPIRY = "2027-01-24"  # PAT classic bounty-broker (NOTIFICATIONS_TOKEN + CLAIM_TOKEN)
+TOKEN_EXPIRY = ""  # tous les PAT sont sans expiration depuis 2026-12-25 (bounty-broker-core, VIPER-BOT-PC*)
+#  → laisser vide : l'alerte d'expiration dormante ne se déclenche que si une date est posée
 TOKEN_WARN_DAYS = 7
 EXPIRY_FILE = STATE_DIR / "token_expiry.json"
 
