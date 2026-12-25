@@ -32,7 +32,8 @@
   "bad-antics/lateralus-lang": {
     "lang": "Python",
     "stars": 16,
-    "pushed_at": "2026-12-16T07:08:18Z"
+    "pushed_at": "2026-12-16T07:08:18Z",
+    "merged_prs": 0
   },
   "nick-transition/fitapp": {
     "lang": "Dart",
