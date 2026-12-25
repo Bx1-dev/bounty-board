@@ -839,7 +839,10 @@
     "url": "https://github.com/paraspell/xcm-tools/issues/2876",
     "at": "2026-12-23T20:27:15.685577+00:00",
     "notified": true,
-    "auto_claimed": true
+    "auto_claimed": true,
+    "verdict": "passed",
+    "verdict_reason": "paraspell/xcm-tools#2876 : montant board $11 155 111 = FAUX POSITIF d'extraction — le parseur a lu `chainId: 11155111` (Sepolia, EthereumTestnet) du rapport de bug comme un montant en $. Issue sans label « Bug bounty 💰 » ni assigné, 1 seul commentaire (notre claim auto du 23/12 20:27Z, émis avant le plafond parse_amount). Programme ParaSpell : $5–70/rapport, identité on-chain People Chain, agents autonomes exclus. Board #99 fermé le 23/12 21:59Z. → écartée. Rétractation du commentaire impossible : le PAT n'a pas issues:write sur paraspell/xcm-tools.",
+    "board_closed": 99
   },
   "7229651356": {
     "board": 101,
