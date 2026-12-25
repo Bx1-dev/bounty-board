@@ -77,14 +77,20 @@ def save(path, data):
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False))
 
 
+# au-delà : chiffre aberrant (log, chain id, hash) — paraspell#2915 (7.47e51), #2876 (11155111)
+MAX_PLAUSIBLE_AMOUNT = 1_000_000
+
+
 def parse_amount(text):
     best = 0.0
     for rx, mult in AMOUNT_PATTERNS:
         for match in rx.finditer(text or ""):
             try:
-                best = max(best, float(match.group(1).replace(",", "")) * mult)
+                value = float(match.group(1).replace(",", "")) * mult
             except ValueError:
-                pass
+                continue
+            if 0 < value <= MAX_PLAUSIBLE_AMOUNT:
+                best = max(best, value)
     return best
 
 
@@ -117,7 +123,8 @@ FRAUD_RX = re.compile(
     r"\[bounty claim\][^\n]{0,80}proposal|"
     r"^proposal:[^\n]{0,200}\bbounty\b[^\n]*\$\s?\d|"
     r"i'?d like to propose[^\n]{0,160}\b(?:community )?bounty\b|"
-    r"before i start,?[^\n]{0,80}\bconfirm|fixed amount[^\n]{0,30}approved\?)",
+    r"before i start,?[^\n]{0,80}\bconfirm|fixed amount[^\n]{0,30}approved\?|"
+    r"confirmaci[oó]n previa|me confirmes|confirmarme|sigue vigente|antes de empezar)",
     re.I,
 )
 
@@ -150,11 +157,17 @@ def is_mirror(issue):
 
 
 QUESTION_TITLE_RX = re.compile(r"^\s*(?:\[)?(?:question|help|how\s+to|how\s+do\s+i|is\s+it\s+possible)\b", re.I)
+CLAIM_TITLE_RX = re.compile(r"^\s*(?:\[)?claim(?:ing)?\b(?:\s*[:\-–—\]]|\s+[—–-])", re.I)
 
 
 def is_question(issue):
     """Question posée sur une prime (« Question: … ») : ce n'est pas l'annonce d'une prime."""
     return bool(QUESTION_TITLE_RX.search(issue.get("title") or ""))
+
+
+def is_claim_request(issue):
+    """Message d'un tiers qui demande à prendre une prime (« Claim: … ») : pas une annonce de prime."""
+    return bool(CLAIM_TITLE_RX.search(issue.get("title") or ""))
 
 
 def gh_get(url, params=None):
@@ -652,7 +665,13 @@ def main():
         key = str(issue["id"])
         if key in seen or issue.get("pull_request"):
             continue
-        if not is_fresh(issue) or is_mirror(issue) or is_fraud(issue) or is_question(issue):
+        if (
+            not is_fresh(issue)
+            or is_mirror(issue)
+            or is_fraud(issue)
+            or is_question(issue)
+            or is_claim_request(issue)
+        ):
             continue
         full_name = issue["repository_url"].split("/repos/")[-1]
         # Ne jamais republier les issues du board lui-même (label bounty → boucle infinie)

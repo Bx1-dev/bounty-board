@@ -1205,3 +1205,37 @@ def test_sync_commissions_relance_une_seule_fois_par_board(bot, monkeypatch):
     assert bot.sync_commissions(seen) == 1
     assert len(posted) == 1
     assert seen["1"]["commission_status"] == "due"
+
+
+def test_parse_amount_ignore_les_montants_absurdes(bot):
+    # paraspell#2915 : un entier de 52 chiffres suivi de « USD » dans les logs → montant aberrant 7.47e51.
+    assert bot.parse_amount("7472737279000000000000000000000000000000000000000000\nUSD") == 0
+    assert bot.parse_amount("chain id 11155111 USD") == 0
+    assert bot.parse_amount("Bounty $50000") == 50000
+    assert bot.parse_amount("[Bounty $500k] Migration") == 500000
+
+
+def test_is_claim_request_skips_claim_messages(bot):
+    # welshDog/HyperCode-V1#81 : un tiers demande l'assignation, ce n'est pas une annonce de prime.
+    assert bot.is_claim_request({
+        "title": "Claim: crear 3 ejemplos de HyperCode (bounty de US$50) — confirmación previa",
+    }) is True
+    assert bot.is_claim_request({"title": "[Claim] Add tests — $50"}) is True
+    assert bot.is_claim_request({"title": "[BOUNTY $50] Add docs"}) is False
+    assert bot.is_claim_request({"title": "Claiming rewards on testnet for bridge"}) is False
+
+
+def test_is_fraud_flags_spanish_claim_requests(bot):
+    assert bot.is_fraud({
+        "title": "Tarea de ejemplos",
+        "body": "Quiero asegurarme de que sigue vigente y de que no estaría duplicando el esfuerzo. "
+                "¿Podrías confirmarme, por favor? En cuanto me confirmes la asignación, me pongo con ello.",
+    }) is True
+    assert bot.is_fraud({
+        "title": "Me gustaría tomar la tarea de crear 3 ejemplos — confirmación previa",
+        "body": "",
+    }) is True
+    assert bot.is_fraud({
+        "title": "[Bounty $200] Fix parser crash",
+        "body": "Bounty $200 paid on merge via Algora.",
+    }) is False
