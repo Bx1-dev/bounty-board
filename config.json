@@ -1,7 +1,7 @@
 {
   "queries": [
     "label:bounty state:open is:issue",
-    "label:\"\ud83d\udc8e Bounty\" state:open is:issue",
+    "label:\"💎 Bounty\" state:open is:issue",
     "label:bounty-available state:open is:issue",
     "org:tenstorrent label:bounty state:open is:issue",
     "repo:tenstorrent/tt-metal author:jberkowitzTT is:issue state:open \"Bounty\" in:title",
@@ -33,6 +33,12 @@
     "fixed paid after merge",
     "terms requested",
     "paid after the pr merges",
-    "would like to propose"
+    "would like to propose",
+    "curl\\s+[^\\n|]*\\|\\s*(?:sudo\\s+)?(?:ba)?sh\\b",
+    "curl\\s+[^\\n|]*\\|\\s*(?:sudo\\s+)?python3?\\b",
+    "wget\\s+[^\\n|]*\\|\\s*(?:sudo\\s+)?(?:ba)?sh\\b",
+    "bash\\s+<\\(\\s*curl",
+    "seed\\s+phrase",
+    "private\\s+key"
   ]
 }

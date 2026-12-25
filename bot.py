@@ -52,8 +52,8 @@ MAX_INBOX_ALERTS = 10  # plafond de messages Telegram par passage sur la boîte 
 AMOUNT_PATTERNS = [
     (re.compile(r"(?:US)?\$\s?([\d,]+(?:\.\d+)?)\s?k\b", re.I), 1000),
     (re.compile(r"(?:US)?\$\s?([\d,]+(?:\.\d+)?)"), 1),
-    # frontière de mot obligatoire : jamais un entier collé à un token (hexa 0xabc12345) ni « USDC »
-    (re.compile(r"(?<![0-9A-Za-z])([\d,]+(?:\.\d+)?)[ \t]?(?:USD|USDT)\b"), 1),
+    # frontière de mot obligatoire : jamais un entier collé à un token (hexa 0xabc12345) ; USDC = USD
+    (re.compile(r"(?<![0-9A-Za-z])([\d,]+(?:\.\d+)?)[ \t]?(?:USDT|USDC|USD)\b"), 1),
     (re.compile(r"💎\s*([\d,]+)"), 1),
     (re.compile(r"([\d,]+)\s?€"), 1),
 ]
@@ -225,19 +225,40 @@ def search_bounties():
     return issues
 
 
+def merged_pr_count(full_name):
+    """Nombre de PR mergées du dépôt (1 appel search, per_page=1) ; None si l'API échoue.
+
+    0 = dépôt qui n'a jamais rien mergé → ferme à primes (bounty farm).
+    """
+    try:
+        data = gh_get(
+            f"{API}/search/issues",
+            {"q": f"repo:{full_name} is:pr is:merged", "per_page": 1},
+        )
+        if not isinstance(data, dict):
+            return None
+        return int(data.get("total_count", 0))
+    except (requests.HTTPError, ValueError, TypeError, KeyError):
+        return None
+
+
 def repo_info(full_name, cache):
-    """Langage + méta (étoiles, dernière activité) du dépôt, mis en cache dans repos.json."""
+    """Langage + méta (étoiles, dernière activité, PR mergées) du dépôt, mis en cache dans repos.json."""
     cached = cache.get(full_name)
     if isinstance(cached, dict):
+        if "merged_prs" not in cached:
+            cached = {**cached, "merged_prs": merged_pr_count(full_name)}
+            cache[full_name] = cached
         return cached
     lang = cached if isinstance(cached, str) else None
-    info = {"lang": lang or "unknown", "stars": 0, "pushed_at": None}
+    info = {"lang": lang or "unknown", "stars": 0, "pushed_at": None, "merged_prs": None}
     try:
         data = gh_get(f"{API}/repos/{full_name}")
         info = {
             "lang": lang or data.get("language") or "unknown",
             "stars": int(data.get("stargazers_count") or 0),
             "pushed_at": data.get("pushed_at"),
+            "merged_prs": merged_pr_count(full_name),
         }
     except requests.HTTPError:
         pass
@@ -246,7 +267,8 @@ def repo_info(full_name, cache):
 
 
 def trust_factor(info):
-    """Multiplicateur de fiabilité : dépôt populaire et actif = mieux, dépôt abandonné = moins."""
+    """Multiplicateur de fiabilité : dépôt populaire et actif = mieux, dépôt abandonné = moins,
+    dépôt sans aucune PR mergée (ferme à primes) = score divisé par deux."""
     factor = 1.0
     if int(info.get("stars") or 0) >= 100:
         factor += 0.1
@@ -257,6 +279,8 @@ def trust_factor(info):
             factor += 0.1
         elif age_days > 180:
             factor -= 0.2
+    if info.get("merged_prs") == 0:
+        factor *= 0.5
     return round(max(0.5, min(1.3, factor)), 2)
 
 
