@@ -1090,5 +1090,131 @@
     "verdict": "passed",
     "verdict_reason": "welshDog/HyperCode-V1#81 (auteur StrillexC, NONE, aucun label, 0 commentaire) : « Claim: crear 3 ejemplos … — confirmación previa » est un message de candidature d'un tiers qui demande au mainteneur de confirmer que la prime de $50 est toujours valable et de l'assigner — pas une annonce de prime vérifiée. Repo 2★, 73 issues ouvertes, dernier commentaire du mainteneur welshDog = nov. 2025 ; les claims depuis le 14/12 (#28, #29, #35) sont restés sans réponse ni paiement. → écartée. Filtre ajouté : is_claim_request() (titres « Claim: … ») + motifs espagnols dans FRAUD_RX.",
     "board_closed": 116
+  },
+  "7260090019": {
+    "amount": 500.0,
+    "lang": "HTML",
+    "url": "https://github.com/remtion/payout-skip-index/issues/18",
+    "at": "2026-12-25T02:24:59.761421+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "remtion/payout-skip-index#18 : label `evidence-submission` sur un index statique d'évidences (repo « Who Pays Agents — AU Payout & Skip Index », 0★, créé 22/12) — PAS une offre de prime. Le $500 venait de la somme de 79 paiements USDC observés (=$43.70 réels) → faux positif. → écartée."
+  },
+  "7258257839": {
+    "amount": 50.0,
+    "lang": "C",
+    "url": "https://github.com/Tarsnap/libcperciva/issues/595",
+    "at": "2026-12-25T02:24:59.761421+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "Tarsnap (Tarsnap/libcperciva#595) : prime « [bug bounty] » $50 ouverte le 24/12 par quellmusik (rapport LLM-disclosed, 0 commentaire, 0 assigné, aucun label) — projet en C : HORS-NICHE (config.languages = Python/Rust/Go/TypeScript/JavaScript). Pas de mainteneur confirmé sur l'issue. → écartée."
+  },
+  "7258172057": {
+    "amount": 50.0,
+    "lang": "C",
+    "url": "https://github.com/Tarsnap/libcperciva/issues/594",
+    "at": "2026-12-25T02:24:59.761421+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "Tarsnap (Tarsnap/libcperciva#594) : prime « [bug bounty] » $50 ouverte le 24/12 par quellmusik (rapport LLM-disclosed, 0 commentaire, 0 assigné, aucun label) — projet en C : HORS-NICHE (config.languages = Python/Rust/Go/TypeScript/JavaScript). Pas de mainteneur confirmé sur l'issue. → écartée."
+  },
+  "7258112162": {
+    "amount": 50.0,
+    "lang": "C",
+    "url": "https://github.com/Tarsnap/libcperciva/issues/593",
+    "at": "2026-12-25T02:24:59.761421+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "Tarsnap (Tarsnap/libcperciva#593) : prime « [bug bounty] » $50 ouverte le 24/12 par quellmusik (rapport LLM-disclosed, 0 commentaire, 0 assigné, aucun label) — projet en C : HORS-NICHE (config.languages = Python/Rust/Go/TypeScript/JavaScript). Pas de mainteneur confirmé sur l'issue. → écartée."
+  },
+  "7258005492": {
+    "amount": 50.0,
+    "lang": "C",
+    "url": "https://github.com/Tarsnap/libcperciva/issues/592",
+    "at": "2026-12-25T02:24:59.761421+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "Tarsnap (Tarsnap/libcperciva#592) : prime « [bug bounty] » $50 ouverte le 24/12 par quellmusik (rapport LLM-disclosed, 0 commentaire, 0 assigné, aucun label) — projet en C : HORS-NICHE (config.languages = Python/Rust/Go/TypeScript/JavaScript). Pas de mainteneur confirmé sur l'issue. → écartée."
+  },
+  "7257628723": {
+    "amount": 50.0,
+    "lang": "C",
+    "url": "https://github.com/Tarsnap/libcperciva/issues/591",
+    "at": "2026-12-25T02:24:59.761421+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "Tarsnap (Tarsnap/libcperciva#591) : prime « [bug bounty] » $50 ouverte le 24/12 par quellmusik (rapport LLM-disclosed, 0 commentaire, 0 assigné, aucun label) — projet en C : HORS-NICHE (config.languages = Python/Rust/Go/TypeScript/JavaScript). Pas de mainteneur confirmé sur l'issue. → écartée."
+  },
+  "7256486515": {
+    "amount": 50.0,
+    "lang": "C",
+    "url": "https://github.com/Tarsnap/tarsnap/issues/1094",
+    "at": "2026-12-25T02:24:59.761421+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "Tarsnap (Tarsnap/tarsnap#1094) : prime « [bug bounty] » $50 ouverte le 24/12 par quellmusik (rapport LLM-disclosed, 0 commentaire, 0 assigné, aucun label) — projet en C : HORS-NICHE (config.languages = Python/Rust/Go/TypeScript/JavaScript). Pas de mainteneur confirmé sur l'issue. → écartée."
+  },
+  "7256268850": {
+    "amount": 50.0,
+    "lang": "C",
+    "url": "https://github.com/Tarsnap/scrypt/issues/458",
+    "at": "2026-12-25T02:24:59.761421+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "Tarsnap (Tarsnap/scrypt#458) : prime « [bug bounty] » $50 ouverte le 24/12 par quellmusik (rapport LLM-disclosed, 0 commentaire, 0 assigné, aucun label) — projet en C : HORS-NICHE (config.languages = Python/Rust/Go/TypeScript/JavaScript). Pas de mainteneur confirmé sur l'issue. → écartée."
+  },
+  "7256031717": {
+    "amount": 50.0,
+    "lang": "C",
+    "url": "https://github.com/Tarsnap/scrypt/issues/457",
+    "at": "2026-12-25T02:24:59.761421+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "Tarsnap (Tarsnap/scrypt#457) : prime « [bug bounty] » $50 ouverte le 24/12 par quellmusik (rapport LLM-disclosed, 0 commentaire, 0 assigné, aucun label) — projet en C : HORS-NICHE (config.languages = Python/Rust/Go/TypeScript/JavaScript). Pas de mainteneur confirmé sur l'issue. → écartée."
+  },
+  "7255950420": {
+    "amount": 50.0,
+    "lang": "C",
+    "url": "https://github.com/Tarsnap/libcperciva/issues/590",
+    "at": "2026-12-25T02:24:59.761421+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "Tarsnap (Tarsnap/libcperciva#590) : prime « [bug bounty] » $50 ouverte le 24/12 par quellmusik (rapport LLM-disclosed, 0 commentaire, 0 assigné, aucun label) — projet en C : HORS-NICHE (config.languages = Python/Rust/Go/TypeScript/JavaScript). Pas de mainteneur confirmé sur l'issue. → écartée."
+  },
+  "7255831215": {
+    "amount": 50.0,
+    "lang": "C",
+    "url": "https://github.com/Tarsnap/kivaloo/issues/504",
+    "at": "2026-12-25T02:24:59.761421+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "Tarsnap (Tarsnap/kivaloo#504) : prime « [bug bounty] » $50 ouverte le 24/12 par quellmusik (rapport LLM-disclosed, 0 commentaire, 0 assigné, aucun label) — projet en C : HORS-NICHE (config.languages = Python/Rust/Go/TypeScript/JavaScript). Pas de mainteneur confirmé sur l'issue. → écartée."
+  },
+  "7255219749": {
+    "amount": 50.0,
+    "lang": "C",
+    "url": "https://github.com/Tarsnap/kivaloo/issues/502",
+    "at": "2026-12-25T02:24:59.761421+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "Tarsnap (Tarsnap/kivaloo#502) : prime « [bug bounty] » $50 ouverte le 24/12 par quellmusik (rapport LLM-disclosed, 0 commentaire, 0 assigné, aucun label) — projet en C : HORS-NICHE (config.languages = Python/Rust/Go/TypeScript/JavaScript). Pas de mainteneur confirmé sur l'issue. → écartée."
+  },
+  "7254244166": {
+    "amount": 50.0,
+    "lang": "C",
+    "url": "https://github.com/Tarsnap/tarsnap/issues/1088",
+    "at": "2026-12-25T02:24:59.761421+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "Tarsnap (Tarsnap/tarsnap#1088) : prime « [bug bounty] » $50 ouverte le 24/12 par quellmusik (rapport LLM-disclosed, 0 commentaire, 0 assigné, aucun label) — projet en C : HORS-NICHE (config.languages = Python/Rust/Go/TypeScript/JavaScript). Pas de mainteneur confirmé sur l'issue. → écartée."
+  },
+  "7254143614": {
+    "amount": 50.0,
+    "lang": "C",
+    "url": "https://github.com/Tarsnap/tarsnap/issues/1087",
+    "at": "2026-12-25T02:24:59.761421+00:00",
+    "notified": true,
+    "verdict": "passed",
+    "verdict_reason": "Tarsnap (Tarsnap/tarsnap#1087) : prime « [bug bounty] » $50 ouverte le 24/12 par quellmusik (rapport LLM-disclosed, 0 commentaire, 0 assigné, aucun label) — projet en C : HORS-NICHE (config.languages = Python/Rust/Go/TypeScript/JavaScript). Pas de mainteneur confirmé sur l'issue. → écartée."
   }
 }
