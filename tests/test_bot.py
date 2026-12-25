@@ -99,6 +99,7 @@ def test_main_skips_stale_and_mirror_issues(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(bot, "sync_notifications", lambda s: 0)
+    monkeypatch.setattr(bot, "warn_token_expiry", lambda s: 0)
     monkeypatch.setattr(bot, "notify_pending", lambda s: 0)
     created = []
     monkeypatch.setattr(bot, "create_board_issue", lambda i, a, lang, s: created.append(i["id"]) or 42)
@@ -178,6 +179,7 @@ def test_main_skips_board_and_seen_and_publishes_new(bot, tmp_path, monkeypatch)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(bot, "sync_notifications", lambda s: 0)
+    monkeypatch.setattr(bot, "warn_token_expiry", lambda s: 0)
     monkeypatch.setattr(
         bot,
         "gh_get",
@@ -752,6 +754,7 @@ def test_main_silencieux_sans_drapeau_telegram(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(bot, "sync_notifications", lambda s: 0)
+    monkeypatch.setattr(bot, "warn_token_expiry", lambda s: 0)
     monkeypatch.setattr(
         bot,
         "gh_get",
@@ -1042,6 +1045,7 @@ def test_main_skips_xode_bounty_submission_end_to_end(bot, tmp_path, monkeypatch
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(bot, "sync_notifications", lambda s: 0)
+    monkeypatch.setattr(bot, "warn_token_expiry", lambda s: 0)
     monkeypatch.setattr(bot, "notify_pending", lambda s: 0)
     created = []
     monkeypatch.setattr(bot, "create_board_issue", lambda i, a, lang, s: created.append(i["id"]) or 108)
@@ -1153,6 +1157,7 @@ def test_main_adopte_une_prime_deja_sur_le_board(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
     monkeypatch.setattr(bot, "sync_notifications", lambda s: 0)
+    monkeypatch.setattr(bot, "warn_token_expiry", lambda s: 0)
     monkeypatch.setattr(bot, "gh_get", fake_get)
     created = []
     monkeypatch.setattr(bot, "create_board_issue", lambda i, a, lang, s: created.append(i["id"]) or 7)
@@ -1584,3 +1589,17 @@ def test_sync_notifications_api_survives_failure(bot, monkeypatch):
     monkeypatch.setattr(bot.gh, "get_json", boom)
     monkeypatch.setattr(bot.notify, "telegram", lambda text: True)
     assert bot.sync_notifications({}) == 0
+
+
+def test_warn_token_expiry_alerts_once_per_day(bot, monkeypatch):
+    from datetime import date
+
+    sent = []
+    monkeypatch.setattr(bot.notify, "telegram", lambda text: sent.append(text) or True)
+    state = {}
+    assert bot.warn_token_expiry(state, today=date(2027, 1, 20)) == 1
+    assert "bounty-broker" in sent[0] and "NOTIFICATIONS_TOKEN" in sent[0]
+    assert bot.warn_token_expiry(state, today=date(2027, 1, 20)) == 0  # une seule par jour
+    assert bot.warn_token_expiry(state, today=date(2027, 1, 21)) == 1
+    assert bot.warn_token_expiry(state, today=date(2027, 1, 1)) == 0  # trop tôt
+    assert bot.warn_token_expiry(state, today=date(2027, 2, 1)) == 0  # déjà expiré

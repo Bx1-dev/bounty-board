@@ -6,7 +6,7 @@ import json
 import os
 import re
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import requests
@@ -43,6 +43,9 @@ NOTIF_QUERIES = (
 )
 NOTIF_IGNORED = ("github-actions[bot]",)
 NOTIF_TOKEN = os.environ.get("NOTIFICATIONS_TOKEN", "")
+TOKEN_EXPIRY = "2027-01-24"  # PAT classic bounty-broker (NOTIFICATIONS_TOKEN + CLAIM_TOKEN)
+TOKEN_WARN_DAYS = 7
+EXPIRY_FILE = STATE_DIR / "token_expiry.json"
 
 AMOUNT_PATTERNS = [
     (re.compile(r"(?:US)?\$\s?([\d,]+(?:\.\d+)?)\s?k\b", re.I), 1000),
@@ -656,6 +659,26 @@ def _parse_dt(value):
         return None
 
 
+def warn_token_expiry(state, today=None):
+    """Alerte Telegram (1 fois par jour) quand le PAT classic approche de l'expiration."""
+    today = today or datetime.now(timezone.utc).date()
+    try:
+        expiry = date.fromisoformat(TOKEN_EXPIRY)
+    except ValueError:
+        return 0
+    days_left = (expiry - today).days
+    if days_left < 0 or days_left > TOKEN_WARN_DAYS:
+        return 0
+    if state.get("last_warn") == today.isoformat():
+        return 0
+    state["last_warn"] = today.isoformat()
+    notify.telegram(
+        f"⚠️ PAT classic « bounty-broker » (NOTIFICATIONS_TOKEN + CLAIM_TOKEN) expire dans {days_left} j "
+        f"le {expiry}. À renouveler : Settings → Developer settings → Tokens (classic)."
+    )
+    return 1
+
+
 def _notif_api_headers():
     return {
         "Authorization": f"Bearer {NOTIF_TOKEN}",
@@ -952,13 +975,17 @@ def main():
     notif_state = load(NOTIFICATIONS_FILE, {})
     mentioned = sync_notifications(notif_state)
     save(NOTIFICATIONS_FILE, notif_state)
+    expiry_state = load(EXPIRY_FILE, {})
+    expiry_warned = warn_token_expiry(expiry_state)
+    save(EXPIRY_FILE, expiry_state)
     save(SEEN_FILE, seen)
     save(REPOS_FILE, repos)
     print(
         f"{created} nouvelle(s) bounty(ies) publiée(s), {labels_fixed} label(s) réparé(s), "
         f"{deduped} doublon(s) fermé(s), {rejected} rejetée(s) fermée(s), {tidied} board(s) nettoyé(s), "
         f"{reopened} rouverte(s), {solved} réglée(s), {commissions} commission(s) mise(s) à jour, "
-        f"{notified} annoncée(s) sur Telegram, {mentioned} notification(s) GitHub, {len(seen)} au total"
+        f"{notified} annoncée(s) sur Telegram, {mentioned} notification(s) GitHub, "
+        f"{expiry_warned} alerte expiration, {len(seen)} au total"
     )
 
 
