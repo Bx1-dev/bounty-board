@@ -193,5 +193,11 @@
     "stars": 0,
     "pushed_at": "2026-12-02T04:29:16Z",
     "merged_prs": 0
+  },
+  "fastify/fastify": {
+    "lang": "JavaScript",
+    "stars": 37569,
+    "pushed_at": "2026-12-23T12:56:46Z",
+    "merged_prs": 0
   }
 }

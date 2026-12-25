@@ -1256,5 +1256,15 @@
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
     "commission_due_at": "2026-12-25T20:41:17Z"
+  },
+  "7278428520": {
+    "board": 121,
+    "amount": 100.0,
+    "lang": "JavaScript",
+    "score": 118.7,
+    "url": "https://github.com/fastify/fastify/issues/7475",
+    "at": "2026-12-25T21:16:35.832788+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
