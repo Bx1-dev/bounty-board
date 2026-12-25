@@ -25,8 +25,12 @@ class Resp:
 
 
 def test_merge_merges_claimant_green_pr(monkeypatch, tmp_path):
+    import json
+
     merge = load_merge(monkeypatch)
-    monkeypatch.setattr(merge, "SEEN_FILE", tmp_path / "none.json")
+    seen = tmp_path / "seen.json"
+    seen.write_text(json.dumps({"1": {"board": 4, "commission": 300, "commission_status": "verified"}}))
+    monkeypatch.setattr(merge, "SEEN_FILE", seen)
     pr = {
         "number": 16,
         "node_id": "PR_16",
@@ -46,6 +50,8 @@ def test_merge_merges_claimant_green_pr(monkeypatch, tmp_path):
     def fake_get(url, params=None):
         if url.endswith("/pulls"):
             return [pr]
+        if url.endswith("/pulls/16/files"):
+            return [{"filename": "solution.py"}]
         if url.endswith("/pulls/16"):
             return {"mergeable_state": "clean"}
         if url.endswith("/issues/4"):
@@ -103,6 +109,8 @@ def test_merge_skips_red_or_draft(monkeypatch):
     def fake_get(url, params=None):
         if url.endswith("/pulls"):
             return [pr]
+        if url.endswith("/pulls/16/files"):
+            return [{"filename": "solution.py"}]
         if url.endswith("/pulls/16"):
             return {"mergeable_state": "clean"}
         if url.endswith("/issues/4"):
@@ -142,6 +150,8 @@ def test_merge_waits_for_commission_and_reminds_once(monkeypatch, tmp_path, pay_
     def fake_get(url, params=None):
         if url.endswith("/pulls"):
             return [pr]
+        if url.endswith("/pulls/16/files"):
+            return [{"filename": "solution.py"}]
         if url.endswith("/pulls/16"):
             return {"mergeable_state": "clean"}
         if url.endswith("/issues/4"):
@@ -167,7 +177,7 @@ def test_merge_waits_for_commission_and_reminds_once(monkeypatch, tmp_path, pay_
     assert len(posts) == 1  # pas de second rappel
 
 
-def test_merge_merges_when_commission_declared(monkeypatch, tmp_path):
+def test_merge_waits_when_commission_declared(monkeypatch, tmp_path):
     import json
 
     merge = load_merge(monkeypatch)
@@ -189,6 +199,8 @@ def test_merge_merges_when_commission_declared(monkeypatch, tmp_path):
     def fake_get(url, params=None):
         if url.endswith("/pulls"):
             return [pr]
+        if url.endswith("/pulls/16/files"):
+            return [{"filename": "solution.py"}]
         if url.endswith("/pulls/16"):
             return {"mergeable_state": "clean"}
         if url.endswith("/issues/4"):
@@ -204,5 +216,47 @@ def test_merge_merges_when_commission_declared(monkeypatch, tmp_path):
     monkeypatch.setattr(merge.gh, "post_json", lambda url, headers, payload: posts.append((url, payload)) or Resp())
     monkeypatch.setattr(merge.gh, "patch_json", lambda url, headers, payload: Resp())
 
-    assert merge.main() == [16]
-    assert posts[0][0].endswith("/graphql")
+    assert merge.main() == []
+    assert posts and not any(url.endswith("/graphql") for url, _ in posts)
+    assert "Broker fee due before merge" in posts[0][1]["body"]
+
+
+def test_merge_refuses_pr_touching_sensitive_path(monkeypatch, tmp_path):
+    import json
+
+    merge = load_merge(monkeypatch)
+    seen = tmp_path / "seen.json"
+    seen.write_text(json.dumps({"1": {"board": 4, "commission": 300, "commission_status": "verified"}}))
+    monkeypatch.setattr(merge, "SEEN_FILE", seen)
+    pr = {
+        "number": 16,
+        "node_id": "PR_16",
+        "draft": False,
+        "user": {"login": "dev1"},
+        "body": "Closes #4 /claim #4",
+        "head": {"sha": "abc"},
+    }
+    issue = {"number": 4, "state": "open", "labels": [{"name": "claimed"}], "assignee": None}
+    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16)."}]
+    runs = {"workflow_runs": [{"name": "tests", "head_sha": "abc", "conclusion": "success", "created_at": "x"}]}
+
+    def fake_get(url, params=None):
+        if url.endswith("/pulls"):
+            return [pr]
+        if url.endswith("/pulls/16/files"):
+            return [{"filename": ".github/workflows/bounty.yml"}]
+        if url.endswith("/pulls/16/files"):
+            return [{"filename": "solution.py"}]
+        if url.endswith("/pulls/16"):
+            return {"mergeable_state": "clean"}
+        if url.endswith("/issues/4"):
+            return issue
+        if url.endswith("/issues/4/comments"):
+            return comments
+        if url.endswith("/actions/runs"):
+            return runs
+        raise AssertionError(url)
+
+    monkeypatch.setattr(merge, "gh_get", fake_get)
+    monkeypatch.setattr(merge.gh, "post_json", lambda *a, **k: (_ for _ in ()).throw(AssertionError("merge")))
+    assert merge.main() == []

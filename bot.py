@@ -843,6 +843,7 @@ def sync_commissions(seen):
         claimed_at = None
         reference = None
         confirmed = False
+        owner_login = BOARD_REPO.split("/")[0].lower()
         for item in comments:
             body = item.get("body") or ""
             match = CLAIMED_RX.search(body)
@@ -854,7 +855,10 @@ def sync_commissions(seen):
             found = payments.payment_reference(body)
             if found:
                 reference = found
-            if payments.marked_paid(body):
+            # seul le propriétaire du board peut confirmer un paiement (/paid) — un tiers ne doit pas pouvoir
+            # faire passer une commission en « verified » pour débloquer l'auto-merge
+            author = ((item.get("user") or {}).get("login") or "").lower()
+            if payments.marked_paid(body) and author == owner_login:
                 confirmed = True
         if not dev:
             continue

@@ -27,6 +27,22 @@ CLAIM_RX = re.compile(r"/claim\s+#?(\d+)", re.I)
 CLOSES_RX = re.compile(r"(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)", re.I)
 CLAIMED_RX = re.compile(r"✅\s*\*\*@([\w-]+)\*\*\s+(?:a réclamé cette prime|claimed this bounty)")
 COMMISSION_RX = re.compile(r"💸\s*(?:Commission courtier|Broker fee)")
+SENSITIVE_FILES = {
+    "bot.py",
+    "claim.py",
+    "merge.py",
+    "payments.py",
+    "notify.py",
+    "gh.py",
+    "solve.py",
+    "watchdog.py",
+    "config.json",
+    "requirements.txt",
+    "requirements-dev.txt",
+    "ruff.toml",
+}
+SENSITIVE_DIRS = (".github/", "tools/")
+
 MERGE_MUTATION = (
     "mutation($id: ID!) { mergePullRequest(input: {pullRequestId: $id, mergeMethod: SQUASH}) "
     "{ pullRequest { merged } } }"
@@ -105,6 +121,20 @@ def merge_pr(node_id):
     return bool(data["data"]["mergePullRequest"]["pullRequest"]["merged"])
 
 
+def touches_sensitive(pr_number):
+    """Vrai si la PR touche un fichier d'orchestration (workflows, bot, config, deps).
+
+    Une PR de dev ne doit jamais pouvoir modifier le code qui tourne avec les secrets
+    (bot.py, workflows, tools) ni la config qui pilote les commissions.
+    """
+    files = gh_get(f"{API}/repos/{BOARD_REPO}/pulls/{pr_number}/files", {"per_page": 100})
+    for item in files if isinstance(files, list) else []:
+        name = item.get("filename") or ""
+        if name in SENSITIVE_FILES or name.startswith(SENSITIVE_DIRS):
+            return True
+    return False
+
+
 def main():
     merged = []
     prs = gh_get(f"{API}/repos/{BOARD_REPO}/pulls", {"state": "open", "per_page": 100})
@@ -132,9 +162,16 @@ def main():
             continue
         if not tests_green(pr["head"]["sha"]):
             continue
+        if touches_sensitive(pr["number"]):
+            print(f"merge: PR #{pr['number']} touche un fichier sensible — merge refusé")
+            continue
         entry = commission_entry(number)
-        if entry and entry.get("commission_status") not in ("declared", "verified"):
-            remind_commission(number, entry)
+        # commission vérifiée uniquement (le /paid owner-only de bot.py est le verrou) :
+        # un simple commentaire « référence » (declared) ne débloque plus le merge, et une
+        # prime absente de l'état n'est jamais mergée à l'aveugle.
+        if not entry or entry.get("commission_status") != "verified":
+            if entry:
+                remind_commission(number, entry)
             continue
         try:
             ok = merge_pr(pr["node_id"])

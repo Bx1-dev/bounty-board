@@ -618,7 +618,7 @@ def test_sync_commissions_marks_paid_on_confirmation(bot, monkeypatch):
     comments = [
         {"body": "✅ **@dev1** claimed this bounty (PR #16).", "created_at": "2026-12-16T00:00:00Z"},
         {"body": "Binance order ID 1234567890", "created_at": "2026-12-16T01:00:00Z"},
-        {"body": "/paid", "created_at": "2026-12-16T02:00:00Z"},
+        {"body": "/paid", "user": {"login": "owner"}, "created_at": "2026-12-16T02:00:00Z"},
     ]
     monkeypatch.setattr(bot, "gh_get", lambda url, params=None: comments)
     posted = []
@@ -633,6 +633,20 @@ def test_sync_commissions_marks_paid_on_confirmation(bot, monkeypatch):
     assert entry["commission_ref"] == "1234567890"
     assert any("confirmed" in p["body"] for p in posted)
     assert bot.sync_commissions(seen) == 0
+
+
+def test_sync_commissions_ignores_paid_by_third_party(bot, monkeypatch):
+    comments = [
+        {"body": "✅ **@dev1** claimed this bounty (PR #16).", "created_at": "2026-12-16T00:00:00Z"},
+        {"body": "Binance order ID 1234567890", "created_at": "2026-12-16T01:00:00Z"},
+        {"body": "/paid", "user": {"login": "mallory"}, "created_at": "2026-12-16T02:00:00Z"},
+    ]
+    monkeypatch.setattr(bot, "gh_get", lambda url, params=None: comments)
+    monkeypatch.setattr(bot, "gh_post", lambda url, payload: None)
+    seen = {"1": {"board": 42, "amount": 3000}}
+
+    bot.sync_commissions(seen)
+    assert seen["1"]["commission_status"] != "verified"
 
 
 def test_sync_commissions_reminds_with_binance_uid(bot, monkeypatch, pay_config):
