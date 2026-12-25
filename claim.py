@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-# bounty-broker/claim.py — gère /claim sur les issues du board
+# bounty-broker/claim.py — gère /claim sur les issues du board (commentaire ou corps de PR)
 import json
 import os
 import re
 from pathlib import Path
 
-import requests
+import requests  # noqa: F401 — exposé pour les tests (monkeypatch claim.requests)
+
+import gh
+import notify
+import payments
 
 API = "https://api.github.com"
 TOKEN = os.environ["GITHUB_TOKEN"]
@@ -17,57 +21,60 @@ HEADERS = {
     "Accept": "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
 }
+CLAIM_RX = re.compile(r"/claim\s+#?(\d+)", re.I)
+CLOSES_RX = re.compile(r"(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)", re.I)
+CLAIMED_RX = re.compile(r"✅\s*\*\*@([\w-]+)\*\*\s+(?:a réclamé cette prime|claimed this bounty)")
 
 
 def comment(issue_number, body):
-    requests.post(
+    gh.post_json(
         f"{API}/repos/{BOARD_REPO}/issues/{issue_number}/comments",
-        headers=HEADERS,
-        json={"body": body},
-        timeout=30,
+        HEADERS,
+        {"body": body},
     )
 
 
-def main():
-    issue = EVENT["issue"]
-    body = EVENT["comment"]["body"].strip().lower()
-    if not body.startswith("/claim"):
+def gh_get(url, params=None):
+    return gh.get_json(url, HEADERS, params=params)
+
+
+def assign(issue_number, user):
+    gh.post_json(
+        f"{API}/repos/{BOARD_REPO}/issues/{issue_number}/assignees",
+        HEADERS,
+        {"assignees": [user]},
+    )
+
+
+def issue_comments(issue_number):
+    return gh_get(f"{API}/repos/{BOARD_REPO}/issues/{issue_number}/comments", params={"per_page": 100})
+
+
+def is_already_claimed(issue_number):
+    comments = issue_comments(issue_number)
+    for c in comments:
+        if CLAIMED_RX.search(c.get("body", "")):
+            return True
+    return False
+
+
+def process_claim():
+    event = EVENT
+    if event.get("action") != "created":
         return
-    labels = [label["name"] for label in issue.get("labels", [])]
-    if "bounty" not in labels:
+    
+    comment_body = event.get("comment", {}).get("body", "")
+    match = CLAIM_RX.search(comment_body)
+    if not match:
         return
-    if "claimed" in labels:
-        assignee = issue.get("assignee") or {}
-        comment(issue["number"], f"⛔ Déjà réclamée par @{assignee.get('login', 'quelqu’un')}.")
+    
+    issue_number = int(match.group(1))
+    user = event.get("comment", {}).get("user", {}).get("login", "")
+    
+    if is_already_claimed(issue_number):
+        comment(issue_number, f"⚠️ This bounty has already been claimed by another user.")
         return
-
-    user = EVENT["comment"]["user"]["login"]
-    requests.post(
-        f"{API}/repos/{BOARD_REPO}/issues/{issue['number']}/assignees",
-        headers=HEADERS,
-        json={"assignees": [user]},
-        timeout=30,
-    )
-    requests.post(
-        f"{API}/repos/{BOARD_REPO}/issues/{issue['number']}/labels",
-        headers=HEADERS,
-        json={"labels": ["claimed"]},
-        timeout=30,
-    )
-
-    cfg = json.loads(Path("config.json").read_text()) if Path("config.json").exists() else {}
-    rate = float(cfg.get("commission_rate", 0.10))
-    match = re.search(r"\$([\d.]+)", issue["title"])
-    amount = float(match.group(1)) if match else 0.0
-    commission = round(amount * rate, 2)
-    message = (
-        f"✅ **@{user}** a réclamé cette prime.\n"
-        f"Commission courtier : **${commission:g}** ({int(rate * 100)} %).\n"
-        + (f"Payer la commission → {PAYMENT_LINK}\n" if PAYMENT_LINK else "")
-        + "La prime est à toi quand la PR est mergée."
-    )
-    comment(issue["number"], message)
-
-
-if __name__ == "__main__":
-    main()
+    
+    assign(issue_number, user)
+    comment(issue_number, f"✅ **@{user}** claimed this bounty")
+    notify.notify_claim(issue_number, user)
