@@ -13,6 +13,7 @@ aucun autre moyen (USDT on-chain, NOWPayments, carte) n'est affiché.
 """
 
 import json
+import os
 import re
 from pathlib import Path
 
@@ -44,15 +45,32 @@ INSTRUCTION_RX = re.compile(
 PAID_RX = re.compile(r"(?:^|\s)/paid\b", re.I)
 
 
+# En CI (GitHub Actions), `payments-private.json` n'existe pas : les secrets du
+# dépôt passent par ces variables d'environnement. Le fichier local reste prioritaire.
+ENV_KEYS = {
+    "binance_uid": "BINANCE_UID",
+    "binance_pay_id": "BINANCE_PAY_ID",
+    "paypal": "PAYPAL",
+}
+
+
 def _private_payments():
-    """Clés de paiement publiques lues dans `payments-private.json` (jamais les autres)."""
+    """Clés de paiement publiques lues dans `payments-private.json` (jamais les autres).
+
+    Complétées par les variables d'environnement `BINANCE_UID`, `BINANCE_PAY_ID`,
+    `PAYPAL` quand le fichier privé est absent (CI) ou incomplet.
+    """
     try:
         data = json.loads(PRIVATE_FILE.read_text())
     except (OSError, ValueError):
-        return {}
+        data = {}
     if not isinstance(data, dict):
-        return {}
-    return {k: data[k] for k in PRIVATE_KEYS if str(data.get(k) or "").strip()}
+        data = {}
+    found = {k: str(data.get(k) or "").strip() for k in PRIVATE_KEYS}
+    for key, env_name in ENV_KEYS.items():
+        if not found.get(key):
+            found[key] = os.environ.get(env_name, "").strip()
+    return {k: v for k, v in found.items() if v}
 
 
 def load_config():

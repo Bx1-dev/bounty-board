@@ -46,6 +46,9 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PAYMENT_LINK: ${{ secrets.PAYMENT_LINK }}
+          BINANCE_UID: ${{ secrets.BINANCE_UID }}
+          BINANCE_PAY_ID: ${{ secrets.BINANCE_PAY_ID }}
+          PAYPAL: ${{ secrets.PAYPAL }}
           CLAIM_TOKEN: ${{ secrets.CLAIM_TOKEN }}
       - name: Commit state
         run: |

@@ -1408,3 +1408,33 @@ def test_sync_commissions_ignore_une_prime_ecartee(bot, monkeypatch):
     assert reached == []
     assert posted == []
     assert "commission_status" not in seen["1"]
+
+
+def test_private_payments_env_fallback_for_ci(monkeypatch, tmp_path):
+    """En CI (pas de payments-private.json), les secrets du repo via env prennent le relais."""
+    import payments
+
+    monkeypatch.setattr(payments, "PRIVATE_FILE", tmp_path / "absent.json")
+    monkeypatch.setenv("BINANCE_UID", "123123123")
+    monkeypatch.setenv("PAYPAL", "paypal.me/ci")
+    monkeypatch.delenv("BINANCE_PAY_ID", raising=False)
+
+    found = payments._private_payments()
+    assert found == {"binance_uid": "123123123", "paypal": "paypal.me/ci"}
+    block = payments.instructions(30, found)
+    assert "123123123" in block
+    assert "paypal.me/ci" in block
+
+
+def test_private_payments_file_wins_over_env(monkeypatch, tmp_path):
+    import payments
+
+    priv = tmp_path / "payments-private.json"
+    priv.write_text('{"binance_uid": "from-file"}')
+    monkeypatch.setattr(payments, "PRIVATE_FILE", priv)
+    monkeypatch.setenv("BINANCE_UID", "from-env")
+    monkeypatch.setenv("PAYPAL", "paypal.me/env")
+    monkeypatch.delenv("BINANCE_PAY_ID", raising=False)
+
+    found = payments._private_payments()
+    assert found == {"binance_uid": "from-file", "paypal": "paypal.me/env"}

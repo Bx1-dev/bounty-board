@@ -15,10 +15,12 @@ if not os.environ.get("GITHUB_EVENT_PATH"):
 
 
 @pytest.fixture(autouse=True)
-def set_env():
+def set_env(monkeypatch):
     os.environ.setdefault("GITHUB_TOKEN", "test-token")
     os.environ.setdefault("BOARD_REPO", "test/board")
     os.environ.setdefault("PAYMENT_LINK", "https://example.com/pay")
+    for name in ("BINANCE_UID", "BINANCE_PAY_ID", "PAYPAL"):
+        monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture

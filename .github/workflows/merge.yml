@@ -29,6 +29,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BOARD_REPO: ${{ github.repository }}
           PAYMENT_LINK: ${{ secrets.PAYMENT_LINK }}
+          BINANCE_UID: ${{ secrets.BINANCE_UID }}
+          BINANCE_PAY_ID: ${{ secrets.BINANCE_PAY_ID }}
+          PAYPAL: ${{ secrets.PAYPAL }}
       - name: Notify failure
         if: failure()
         run: |
