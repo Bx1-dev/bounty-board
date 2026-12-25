@@ -98,6 +98,7 @@ def test_main_skips_stale_and_mirror_issues(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
+    monkeypatch.setattr(bot, "sync_mentions", lambda s: 0)
     monkeypatch.setattr(bot, "notify_pending", lambda s: 0)
     created = []
     monkeypatch.setattr(bot, "create_board_issue", lambda i, a, lang, s: created.append(i["id"]) or 42)
@@ -176,6 +177,7 @@ def test_main_skips_board_and_seen_and_publishes_new(bot, tmp_path, monkeypatch)
     monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
+    monkeypatch.setattr(bot, "sync_mentions", lambda s: 0)
     monkeypatch.setattr(
         bot,
         "gh_get",
@@ -749,6 +751,7 @@ def test_main_silencieux_sans_drapeau_telegram(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
+    monkeypatch.setattr(bot, "sync_mentions", lambda s: 0)
     monkeypatch.setattr(
         bot,
         "gh_get",
@@ -1038,6 +1041,7 @@ def test_main_skips_xode_bounty_submission_end_to_end(bot, tmp_path, monkeypatch
     monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
+    monkeypatch.setattr(bot, "sync_mentions", lambda s: 0)
     monkeypatch.setattr(bot, "notify_pending", lambda s: 0)
     created = []
     monkeypatch.setattr(bot, "create_board_issue", lambda i, a, lang, s: created.append(i["id"]) or 108)
@@ -1148,6 +1152,7 @@ def test_main_adopte_une_prime_deja_sur_le_board(bot, tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "reopen_unsettled", lambda s: 0)
     monkeypatch.setattr(bot, "sync_claimed", lambda s: 0)
     monkeypatch.setattr(bot, "sync_commissions", lambda s: 0)
+    monkeypatch.setattr(bot, "sync_mentions", lambda s: 0)
     monkeypatch.setattr(bot, "gh_get", fake_get)
     created = []
     monkeypatch.setattr(bot, "create_board_issue", lambda i, a, lang, s: created.append(i["id"]) or 7)
@@ -1438,3 +1443,76 @@ def test_private_payments_file_wins_over_env(monkeypatch, tmp_path):
 
     found = payments._private_payments()
     assert found == {"binance_uid": "from-file", "paypal": "paypal.me/env"}
+
+
+def _mention_item(updated_at):
+    return {
+        "id": 9001,
+        "number": 55422,
+        "repository_url": "https://api.github.com/repos/nodejs/node",
+        "html_url": "https://github.com/nodejs/node/issues/55422",
+        "updated_at": updated_at,
+        "user": {"login": "someone"},
+        "body": "no handle in the body",
+        "comments_url": "https://api.github.com/repos/nodejs/node/issues/55422/comments",
+    }
+
+
+def test_sync_mentions_notifies_new_mention_once(bot, monkeypatch):
+    today = datetime.now(timezone.utc).isoformat()
+    search = {"items": [_mention_item(today)]}
+    comments = [
+        {"id": 777, "user": {"login": "61465"}, "body": "Thanks @digitopia376-sketch for the review!"},
+        {"id": 778, "user": {"login": "digitopia376-sketch"}, "body": "self @digitopia376-sketch note"},
+    ]
+    monkeypatch.setattr(bot.gh, "get_json", lambda url, headers=None, params=None: search)
+    monkeypatch.setattr(bot, "gh_get", lambda url, params=None: comments)
+    sent = []
+    monkeypatch.setattr(bot.notify, "telegram", lambda text: sent.append(text) or True)
+
+    state = {}
+    assert bot.sync_mentions(state, owner="digitopia376-sketch") == 1
+    assert state["seen"] == [777]
+    assert "nodejs/node#55422" in sent[0]
+    assert "@61465" in sent[0]
+    # déjà notifié : aucun renvoi
+    assert bot.sync_mentions(state, owner="digitopia376-sketch") == 0
+    assert len(sent) == 1
+
+
+def test_sync_mentions_ignores_old_threads(bot, monkeypatch):
+    old = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+    monkeypatch.setattr(bot.gh, "get_json", lambda url, headers=None, params=None: {"items": [_mention_item(old)]})
+    called = []
+    monkeypatch.setattr(bot, "gh_get", lambda url, params=None: called.append(url) or [])
+    monkeypatch.setattr(bot.notify, "telegram", lambda text: True)
+
+    state = {}
+    assert bot.sync_mentions(state, owner="digitopia376-sketch") == 0
+    assert called == []
+    assert state.get("seen") == []
+
+
+def test_sync_mentions_notifies_body_mention_from_third_party(bot, monkeypatch):
+    today = datetime.now(timezone.utc).isoformat()
+    item = _mention_item(today)
+    item["body"] = "cc @digitopia376-sketch can you confirm?"
+    monkeypatch.setattr(bot.gh, "get_json", lambda url, headers=None, params=None: {"items": [item]})
+    monkeypatch.setattr(bot, "gh_get", lambda url, params=None: [])
+    sent = []
+    monkeypatch.setattr(bot.notify, "telegram", lambda text: sent.append(text) or True)
+
+    state = {}
+    assert bot.sync_mentions(state, owner="digitopia376-sketch") == 1
+    assert state["seen"] == [9001]
+    assert "nodejs/node#55422" in sent[0]
+
+
+def test_sync_mentions_survives_search_failure(bot, monkeypatch):
+    def boom(url, headers=None, params=None):
+        raise requests.HTTPError("rate limited")
+
+    monkeypatch.setattr(bot.gh, "get_json", boom)
+    monkeypatch.setattr(bot.notify, "telegram", lambda text: True)
+    state = {}
+    assert bot.sync_mentions(state, owner="digitopia376-sketch") == 0

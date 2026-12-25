@@ -12,6 +12,7 @@ from pathlib import Path
 import requests
 
 import gh
+import notify
 import payments
 
 API = "https://api.github.com"
@@ -31,6 +32,9 @@ CFG = json.loads(Path("config.json").read_text())
 STATE_DIR = Path("state")
 SEEN_FILE = STATE_DIR / "seen.json"
 REPOS_FILE = STATE_DIR / "repos.json"
+MENTIONS_FILE = STATE_DIR / "mentions.json"
+MENTION_WINDOW_DAYS = 7
+MENTIONS_KEEP = 500
 
 AMOUNT_PATTERNS = [
     (re.compile(r"(?:US)?\$\s?([\d,]+(?:\.\d+)?)\s?k\b", re.I), 1000),
@@ -644,6 +648,73 @@ def _parse_dt(value):
         return None
 
 
+def sync_mentions(state, owner=None, now=None):
+    """Veille des mentions @owner : commentaire ou corps d'un tiers jamais vu → Telegram.
+
+    `state` = {"seen": [ids déjà notifiés]} ; les ids gardent le dernier état pour ne
+    jamais notifier deux fois. La recherche `mentions:` passe par l'API search (le
+    GITHUB_TOKEN du workflow y a droit) ; l'endpoint /notifications, lui, exige un
+    scope utilisateur que la CI n'a pas.
+    """
+    owner = owner or BOARD_REPO.split("/")[0]
+    handle = f"@{owner}".lower()
+    seen = list(state.get("seen") or [])
+    known = set(seen)
+    now = now or datetime.now(timezone.utc)
+    fresh = 0
+
+    def alert(item, login, body):
+        repo = item.get("repository_url", "").split("/repos/")[-1]
+        notify.telegram(
+            f"🔔 Mention de @{login} sur {repo}#{item.get('number')} : "
+            f"{' '.join(body.split())[:200]} {item.get('html_url', '')}"
+        )
+
+    for kind in ("issue", "pr"):
+        try:
+            data = gh.get_json(
+                f"{API}/search/issues",
+                HEADERS,
+                params={"q": f"mentions:{owner} is:{kind}", "sort": "updated", "order": "desc", "per_page": 20},
+            )
+        except requests.RequestException:
+            return fresh
+        for item in data.get("items", []):
+            try:
+                updated = datetime.fromisoformat(str(item.get("updated_at", "")).replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            if (now - updated).days > MENTION_WINDOW_DAYS:
+                continue
+            body = item.get("body") or ""
+            login = ((item.get("user") or {}).get("login") or "")
+            if handle in body.lower() and login.lower() != owner.lower() and item.get("id") not in known:
+                known.add(item["id"])
+                seen.append(item["id"])
+                fresh += 1
+                alert(item, login, body)
+            try:
+                comments = gh_get(item["comments_url"], {"per_page": 100}) if item.get("comments_url") else []
+            except requests.RequestException:
+                continue
+            for comment in comments if isinstance(comments, list) else []:
+                cid = comment.get("id")
+                if cid in known:
+                    continue
+                body = comment.get("body") or ""
+                if handle not in body.lower():
+                    continue
+                login = ((comment.get("user") or {}).get("login") or "")
+                if login.lower() == owner.lower():
+                    continue
+                known.add(cid)
+                seen.append(cid)
+                fresh += 1
+                alert(item, login, body)
+    state["seen"] = seen[-MENTIONS_KEEP:]
+    return fresh
+
+
 def sync_commissions(seen):
     """Suit la commission courtier : due → déclarée (référence) → vérifiée (/paid)."""
     rate = float(CFG.get("commission_rate", 0.10))
@@ -803,13 +874,16 @@ def main():
     solved = sync_claimed(seen)
     commissions = sync_commissions(seen)
     notified = notify_pending(seen)
+    mentions_state = load(MENTIONS_FILE, {})
+    mentioned = sync_mentions(mentions_state)
+    save(MENTIONS_FILE, mentions_state)
     save(SEEN_FILE, seen)
     save(REPOS_FILE, repos)
     print(
         f"{created} nouvelle(s) bounty(ies) publiée(s), {labels_fixed} label(s) réparé(s), "
         f"{deduped} doublon(s) fermé(s), {rejected} rejetée(s) fermée(s), {tidied} board(s) nettoyé(s), "
         f"{reopened} rouverte(s), {solved} réglée(s), {commissions} commission(s) mise(s) à jour, "
-        f"{notified} annoncée(s) sur Telegram, {len(seen)} au total"
+        f"{notified} annoncée(s) sur Telegram, {mentioned} mention(s) notifiée(s), {len(seen)} au total"
     )
 
 
