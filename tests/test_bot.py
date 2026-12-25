@@ -1537,3 +1537,50 @@ def test_sync_notifications_survives_search_failure(bot, monkeypatch):
     monkeypatch.setattr(bot.gh, "get_json", boom)
     monkeypatch.setattr(bot.notify, "telegram", lambda text: True)
     assert bot.sync_notifications({}, owner="digitopia376-sketch") == 0
+
+
+def test_sync_notifications_api_alerts_and_marks_read(bot, monkeypatch):
+    monkeypatch.setattr(bot, "NOTIF_TOKEN", "ghp_test")
+    items = [
+        {
+            "id": "tid1",
+            "unread": True,
+            "reason": "mention",
+            "repository": {"full_name": "nodejs/node"},
+            "subject": {"title": "Buffer bug", "url": "https://api.github.com/repos/nodejs/node/issues/55422"},
+        },
+        {
+            "id": "tid2",
+            "unread": True,
+            "reason": "review_requested",
+            "repository": {"full_name": "acme/app"},
+            "subject": {"title": "Fix x", "url": "https://api.github.com/repos/acme/app/pulls/7"},
+        },
+    ]
+    monkeypatch.setattr(bot.gh, "get_json", lambda url, headers=None, params=None: items)
+    patched = []
+
+    class R:
+        status_code = 205
+
+    monkeypatch.setattr(bot.requests, "patch", lambda url, headers=None, timeout=None: patched.append(url) or R())
+    sent = []
+    monkeypatch.setattr(bot.notify, "telegram", lambda text: sent.append(text) or True)
+
+    assert bot.sync_notifications({}) == 2
+    assert any("nodejs/node" in s and "mention" in s for s in sent)
+    assert any("https://github.com/nodejs/node/issues/55422" in s for s in sent)
+    assert any("https://github.com/acme/app/pull/7" in s for s in sent)
+    assert len(patched) == 2
+    assert any("threads/tid1" in u for u in patched)
+
+
+def test_sync_notifications_api_survives_failure(bot, monkeypatch):
+    monkeypatch.setattr(bot, "NOTIF_TOKEN", "ghp_test")
+
+    def boom(url, headers=None, params=None):
+        raise requests.HTTPError("403")
+
+    monkeypatch.setattr(bot.gh, "get_json", boom)
+    monkeypatch.setattr(bot.notify, "telegram", lambda text: True)
+    assert bot.sync_notifications({}) == 0

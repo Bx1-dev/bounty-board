@@ -42,6 +42,7 @@ NOTIF_QUERIES = (
     "review-requested:{owner} is:pr",
 )
 NOTIF_IGNORED = ("github-actions[bot]",)
+NOTIF_TOKEN = os.environ.get("NOTIFICATIONS_TOKEN", "")
 
 AMOUNT_PATTERNS = [
     (re.compile(r"(?:US)?\$\s?([\d,]+(?:\.\d+)?)\s?k\b", re.I), 1000),
@@ -655,6 +656,44 @@ def _parse_dt(value):
         return None
 
 
+def _notif_api_headers():
+    return {
+        "Authorization": f"Bearer {NOTIF_TOKEN}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+
+
+def _notif_html_url(subject):
+    """URL API du sujet → URL github.com cliquable."""
+    url = (subject or {}).get("url") or ""
+    return url.replace("https://api.github.com/repos/", "https://github.com/").replace("/pulls/", "/pull/")
+
+
+def _sync_notifications_inbox():
+    """Boîte réelle : GET /notifications (non-lues), alerte Telegram, puis marque lu."""
+    try:
+        items = gh.get_json(f"{API}/notifications", _notif_api_headers(), params={"all": "false", "per_page": 50})
+    except requests.RequestException:
+        return 0
+    alerts = 0
+    for notif in items if isinstance(items, list) else []:
+        if not notif.get("unread", True):
+            continue
+        repo = (notif.get("repository") or {}).get("full_name") or "?"
+        subject = notif.get("subject") or {}
+        reason = notif.get("reason") or ""
+        title = " ".join((subject.get("title") or "").split())[:200]
+        link = _notif_html_url(subject)
+        notify.telegram(f"🔔 [{reason}] {repo} — {title} {link}")
+        alerts += 1
+        try:
+            requests.patch(f"{API}/notifications/threads/{notif['id']}", headers=_notif_api_headers(), timeout=30)
+        except requests.RequestException:
+            pass
+    return alerts
+
+
 def _search_threads(query, owner):
     """Résultats d'une recherche de fils ; une erreur réseau ne casse jamais le scan."""
     try:
@@ -677,6 +716,8 @@ def sync_notifications(state, owner=None):
     passage = amorçage silencieux (aucune alerte de rattrapage).
     """
     owner = owner or BOARD_REPO.split("/")[0]
+    if NOTIF_TOKEN:
+        return _sync_notifications_inbox()
     ignored = {owner.lower(), *NOTIF_IGNORED}
     threads = state.setdefault("threads", {})
     alerts = 0

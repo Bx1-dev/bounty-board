@@ -50,6 +50,7 @@ jobs:
           BINANCE_PAY_ID: ${{ secrets.BINANCE_PAY_ID }}
           PAYPAL: ${{ secrets.PAYPAL }}
           CLAIM_TOKEN: ${{ secrets.CLAIM_TOKEN }}
+          NOTIFICATIONS_TOKEN: ${{ secrets.NOTIFICATIONS_TOKEN }}
       - name: Commit state
         run: |
           git config user.name "bounty-bot"
