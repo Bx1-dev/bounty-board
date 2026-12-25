@@ -39,3 +39,14 @@ def test_watchdog_alerts_when_stale(monkeypatch):
     monkeypatch.setattr(wd.requests, "post", lambda url, json=None, timeout=None: posted.append(json))
     assert wd.main() is True
     assert "no successful scan" in posted[0]["text"]
+
+
+def test_watchdog_survives_api_error(monkeypatch):
+    wd = load_watchdog(monkeypatch)
+    monkeypatch.setattr(wd.time, "sleep", lambda s: None)
+
+    def boom(*a, **k):
+        raise wd.requests.HTTPError("404 Not Found")
+
+    monkeypatch.setattr(wd, "gh", type("G", (), {"get_json": staticmethod(boom)})())
+    assert wd.main() is False

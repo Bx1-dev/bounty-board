@@ -2,6 +2,7 @@
 """Watchdog : alerte Telegram si aucun run bounty-scan réussi depuis plus de 25 min."""
 
 import os
+import time
 from datetime import datetime, timezone
 
 import requests
@@ -36,7 +37,22 @@ def last_success_age_minutes():
 
 
 def main():
-    age = last_success_age_minutes()
+    # L'API GitHub peut renvoyer un 404/5xx passager : le watchdog ne doit JAMAIS tuer le ticker
+    # (sinon la chaîne d'auto-dispatch s'arrête et plus rien ne tourne).
+    age = None
+    last_exc = None
+    for attempt in range(3):
+        try:
+            age = last_success_age_minutes()
+            last_exc = None
+            break
+        except requests.RequestException as exc:
+            last_exc = exc
+            if attempt < 2:
+                time.sleep(5)
+    if last_exc is not None:
+        print(f"watchdog: API en échec ({last_exc}) — on continue sans alerte")
+        return False
     if age is None or age > MAX_AGE_MIN:
         detail = f"in {age:.0f} min" if age is not None else "yet"
         message = f"BOUNTY-BROKER: no successful scan {detail} (threshold {MAX_AGE_MIN} min)."

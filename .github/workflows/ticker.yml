@@ -31,6 +31,7 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt
       - name: Watchdog (alerte si aucun scan depuis 25 min)
+        continue-on-error: true  # un watchdog qui plante ne doit pas couper la chaîne
         run: python watchdog.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
