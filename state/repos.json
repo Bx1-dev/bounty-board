@@ -73,7 +73,8 @@
   "Hobie1Kenobi/agentic-crypto-swarm-prototype": {
     "lang": "Python",
     "stars": 0,
-    "pushed_at": "2026-12-23T13:28:50Z"
+    "pushed_at": "2026-12-23T13:28:50Z",
+    "merged_prs": 0
   },
   "bondprobe/bondprobe": {
     "lang": "TypeScript",

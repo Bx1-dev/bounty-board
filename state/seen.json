@@ -187,7 +187,7 @@
     "commission_dev": "laikhlas009-maker",
     "commission_status": "due",
     "commission_due_at": "2026-12-16T18:27:21Z",
-    "reminded_at": "2026-12-23T20:27:53.022364+00:00",
+    "reminded_at": "2026-12-25T20:32:52.487320+00:00",
     "solved": true,
     "paid": true,
     "paid_evidence": "https://github.com/tenstorrent/tt-metal/issues/69121#issuecomment-7923560521",
@@ -1240,6 +1240,16 @@
     "score": 25.2,
     "url": "https://github.com/alfrexo95/bounty-bot/issues/142",
     "at": "2026-12-25T07:03:19.697935+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7277776037": {
+    "board": 119,
+    "amount": 75.0,
+    "lang": "Python",
+    "score": 81.6,
+    "url": "https://github.com/Hobie1Kenobi/agentic-crypto-swarm-prototype/issues/52",
+    "at": "2026-12-25T20:32:36.811621+00:00",
     "notified": true,
     "auto_claimed": false
   }
