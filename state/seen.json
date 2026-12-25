@@ -1222,5 +1222,25 @@
     "notified": true,
     "verdict": "passed",
     "verdict_reason": "Tarsnap (Tarsnap/tarsnap#1087) : prime « [bug bounty] » $50 ouverte le 24/12 par quellmusik (rapport LLM-disclosed, 0 commentaire, 0 assigné, aucun label) — projet en C : HORS-NICHE (config.languages = Python/Rust/Go/TypeScript/JavaScript). Pas de mainteneur confirmé sur l'issue. → écartée."
+  },
+  "7239657129": {
+    "board": 117,
+    "amount": 50.0,
+    "lang": "Python",
+    "score": 82.8,
+    "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4558",
+    "at": "2026-12-25T07:03:17.695146+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7232918334": {
+    "board": 118,
+    "amount": 50.0,
+    "lang": "Python",
+    "score": 25.2,
+    "url": "https://github.com/alfrexo95/bounty-bot/issues/142",
+    "at": "2026-12-25T07:03:19.697935+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
