@@ -38,8 +38,10 @@ jobs:
           BOARD_REPO: ${{ github.repository }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-      - name: Attendre 2 min
-        run: sleep 120
+      - name: Attendre 5 min
+        # Cadence ralentie (2,5 min → 5,5 min) : ~1965 runs/24 h avant → moitié moins de bruit
+        # et une rafale d'échecs deux fois moins dense (watchdog : seuil 25 min, marge OK).
+        run: sleep 300
       - name: Déclencher bounty-scan, auto-merge puis se réarmer
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

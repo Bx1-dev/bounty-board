@@ -1618,3 +1618,53 @@ def test_warn_token_expiry_alerts_once_per_day(bot, monkeypatch):
     assert bot.warn_token_expiry(state, today=date(2027, 1, 21)) == 1
     assert bot.warn_token_expiry(state, today=date(2027, 1, 1)) == 0  # trop tôt
     assert bot.warn_token_expiry(state, today=date(2027, 2, 1)) == 0  # déjà expiré
+
+
+def test_inbox_skips_workflow_failures(bot, monkeypatch):
+    """Les échecs de workflow ne sont jamais relayés : notify_failure.py s'en charge, dédupliqué."""
+    notifs = [
+        {
+            "id": "111",
+            "unread": True,
+            "reason": "ci_activity",
+            "repository": {"full_name": "owner/board"},
+            "subject": {"title": "Run failed: bounty-scan - main", "url": "https://api.github.com/repos/owner/board/actions/runs/1"},
+        },
+        {
+            "id": "222",
+            "unread": True,
+            "reason": "mention",
+            "repository": {"full_name": "owner/board"},
+            "subject": {"title": "Un dev te mentionne", "url": "https://api.github.com/repos/owner/board/issues/7"},
+        },
+    ]
+    monkeypatch.setattr(bot.gh, "get_json", lambda *a, **k: notifs)
+    monkeypatch.setattr(bot.notify, "telegram", lambda text: sent.append(text) or True)
+    patched = []
+    ok = type("R", (), {"status_code": 200})()
+    monkeypatch.setattr(bot.requests, "patch", lambda url, headers=None, timeout=None: patched.append(url) or ok)
+    sent = []
+    assert bot._sync_notifications_inbox({}) == 1
+    assert len(sent) == 1 and "mention" in sent[0]
+    assert len(patched) == 2  # les deux notifications sont acquittées
+
+
+def test_inbox_does_not_repeat_when_patch_fails(bot, monkeypatch):
+    """PATCH refusé → la notification reste non lue : on ne la ré-annonce pas au scan suivant."""
+    notif = {
+        "id": "333",
+        "unread": True,
+        "reason": "subscribed",
+        "repository": {"full_name": "owner/board"},
+        "subject": {"title": "Nouveau commentaire", "url": "https://api.github.com/repos/owner/board/issues/9"},
+    }
+    monkeypatch.setattr(bot.gh, "get_json", lambda *a, **k: [notif])
+    monkeypatch.setattr(bot.notify, "telegram", lambda text: sent.append(text) or True)
+    monkeypatch.setattr(
+        bot.requests, "patch", lambda url, headers=None, timeout=None: type("R", (), {"status_code": 403})()
+    )
+    sent = []
+    state = {}
+    assert bot._sync_notifications_inbox(state) == 1
+    assert bot._sync_notifications_inbox(state) == 0  # deuxième passage : silence
+    assert len(sent) == 1

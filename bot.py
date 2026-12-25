@@ -47,6 +47,7 @@ TOKEN_EXPIRY = ""  # tous les PAT sont sans expiration depuis 2026-12-25 (bounty
 #  → laisser vide : l'alerte d'expiration dormante ne se déclenche que si une date est posée
 TOKEN_WARN_DAYS = 7
 EXPIRY_FILE = STATE_DIR / "token_expiry.json"
+MAX_INBOX_ALERTS = 10  # plafond de messages Telegram par passage sur la boîte de notifications
 
 AMOUNT_PATTERNS = [
     (re.compile(r"(?:US)?\$\s?([\d,]+(?:\.\d+)?)\s?k\b", re.I), 1000),
@@ -694,12 +695,33 @@ def _notif_html_url(subject):
     return url.replace("https://api.github.com/repos/", "https://github.com/").replace("/pulls/", "/pull/")
 
 
-def _sync_notifications_inbox():
-    """Boîte réelle : GET /notifications (non-lues), alerte Telegram, puis marque lu."""
+def _ack_notification(notif):
+    """Marque la notification comme lue ; retourne True si GitHub a acquitté."""
+    try:
+        resp = requests.patch(f"{API}/notifications/threads/{notif['id']}", headers=_notif_api_headers(), timeout=30)
+    except requests.RequestException:
+        return False
+    return getattr(resp, "status_code", 500) < 300
+
+
+def _is_ci_notification(reason, title):
+    """Échec de workflow : déjà alerté (une fois par heure) par tools/notify_failure.py → jamais relayé ici."""
+    return reason in {"ci_activity", "workflow_run"} or title.lower().startswith("run failed")
+
+
+def _sync_notifications_inbox(state=None):
+    """Boîte réelle : GET /notifications (non-lues), alerte Telegram, puis marque lu.
+
+    Garde-fous anti-spam : les échecs de workflow sont acquittés sans message (l'alerte
+    appartient à tools/notify_failure.py, dédupliquée) ; un fil déjà annoncé n'est jamais
+    ré-annoncé même si le PATCH a échoué ; plafond de MAX_INBOX_ALERTS messages par passage.
+    """
     try:
         items = gh.get_json(f"{API}/notifications", _notif_api_headers(), params={"all": "false", "per_page": 50})
     except requests.RequestException:
         return 0
+    state = state if state is not None else {}
+    announced = state.setdefault("inbox_announced", {})
     alerts = 0
     for notif in items if isinstance(items, list) else []:
         if not notif.get("unread", True):
@@ -709,12 +731,19 @@ def _sync_notifications_inbox():
         reason = notif.get("reason") or ""
         title = " ".join((subject.get("title") or "").split())[:200]
         link = _notif_html_url(subject)
+        thread_id = str(notif.get("id") or "")
+        if _is_ci_notification(reason, title) or (thread_id and thread_id in announced):
+            if _ack_notification(notif):
+                announced.pop(thread_id, None)
+            continue
+        if alerts >= MAX_INBOX_ALERTS:
+            break
         notify.telegram(f"🔔 [{reason}] {repo} — {title} {link}")
         alerts += 1
-        try:
-            requests.patch(f"{API}/notifications/threads/{notif['id']}", headers=_notif_api_headers(), timeout=30)
-        except requests.RequestException:
-            pass
+        if _ack_notification(notif):
+            announced.pop(thread_id, None)
+        elif thread_id:
+            announced[thread_id] = title[:80]  # PATCH refusé : on ne recommencera pas au prochain scan
     return alerts
 
 
@@ -741,7 +770,7 @@ def sync_notifications(state, owner=None):
     """
     owner = owner or BOARD_REPO.split("/")[0]
     if NOTIF_TOKEN:
-        return _sync_notifications_inbox()
+        return _sync_notifications_inbox(state)
     ignored = {owner.lower(), *NOTIF_IGNORED}
     threads = state.setdefault("threads", {})
     alerts = 0

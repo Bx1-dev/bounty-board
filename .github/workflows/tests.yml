@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   pytest:
     runs-on: ubuntu-latest
@@ -23,12 +24,13 @@ jobs:
         run: ruff check .
       - name: Tests (pytest)
         run: python -m pytest -q
-      - name: Notify failure
+      - name: Notify failure (1 alerte/h max par workflow)
         if: failure()
-        run: |
-          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
-            curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" -H "Content-Type: application/json" -d "{\"chat_id\": \"$TELEGRAM_CHAT_ID\", \"text\": \"BOUNTY-BROKER: tests run failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}"
-          fi
+        continue-on-error: true
+        run: python tools/notify_failure.py
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BOARD_REPO: ${{ github.repository }}
+          WORKFLOW_FILE: tests.yml
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
