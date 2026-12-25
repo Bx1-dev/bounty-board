@@ -1,5 +1,5 @@
 name: ticker
-# réveil après incident whitelist actions 2026-12-25
+# réveil après incident whitelist actions 2026-12-25 (retour allow-all)
 # Horloge de secours : le scheduler GitHub (on.schedule) ne déclenche rien sur ce dépôt
 # (0 run « schedule » constaté le 2026-12-16 sur 13 h, malgré cron valide + workflow test */5).
 # Ce workflow s'auto-entretient : watchdog, attente 2 min, dispatch bounty-scan + auto-merge, puis se ré-arme.
