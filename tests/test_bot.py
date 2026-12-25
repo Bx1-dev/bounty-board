@@ -1165,7 +1165,7 @@ def test_close_rejected_annule_la_reclamation_dune_prime_ecartee(bot, monkeypatc
     assert posted[0][0] == f"{base}/comments"
     assert "@dev1" in posted[0][1]["body"]
     assert "void" in posted[0][1]["body"].lower()
-    assert deleted == [f"{base}/labels/claimed"]
+    assert deleted == [f"{base}/labels/claimed", f"{base}/assignees/dev1"]
     assert (f"{base}/labels", {"labels": ["wontfix"]}) in posted
     assert patched == [(base, {"state": "closed"})]
     assert seen["7223544522"]["commission_status"] == "cancelled"
@@ -1308,7 +1308,7 @@ def test_close_rejected_reannule_un_claim_accepte_apres_cloture(bot, monkeypatch
     base = f"{bot.API}/repos/{bot.BOARD_REPO}/issues/87"
     assert "@Ziggibot0" in posted[0][1]["body"]
     assert "void" in posted[0][1]["body"].lower()
-    assert deleted == [f"{base}/labels/claimed"]
+    assert deleted == [f"{base}/labels/claimed", f"{base}/assignees/Ziggibot0"]
     assert (f"{base}/labels", {"labels": ["wontfix"]}) in posted
     assert patched == [(base, {"state": "closed"})]
     assert seen["7225574101"]["commission_status"] == "cancelled"

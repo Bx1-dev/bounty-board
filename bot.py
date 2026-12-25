@@ -568,6 +568,8 @@ def close_rejected(seen):
             gh_post(f"{base}/comments", {"body": body})
             if claimed:
                 gh_delete(f"{base}/labels/claimed")
+                if dev:
+                    gh_delete(f"{base}/assignees/{dev}")
                 gh_post(f"{base}/labels", {"labels": ["wontfix"]})
             gh_patch(base, {"state": "closed"})
         except requests.HTTPError as exc:
@@ -595,12 +597,17 @@ def sync_commissions(seen):
     now = datetime.now(timezone.utc)
     changed = 0
     handled = set()  # plusieurs entrées peuvent pointer sur le même board (miroirs) : une seule relance
+    discarded = {
+        entry.get("board")
+        for entry in seen.values()
+        if entry.get("verdict") in {"passed", "rejected"}
+    }  # prime écartée au tri : jamais de commission, même si un /claim a été accepté
     for entry in seen.values():
         board = entry.get("board")
         if not board or board in handled or entry.get("commission_status") in {"verified", "cancelled"}:
             continue
-        if entry.get("verdict") in {"passed", "rejected"}:
-            continue  # prime écartée au tri : jamais de commission, même si un /claim a été accepté
+        if board in discarded:
+            continue
         handled.add(board)
         commission = round(float(entry.get("amount", 0.0)) * rate, 2)
         if commission <= 0:
