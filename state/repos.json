@@ -37,7 +37,8 @@
   "nick-transition/fitapp": {
     "lang": "Dart",
     "stars": 2,
-    "pushed_at": "2026-07-09T02:22:24Z"
+    "pushed_at": "2026-07-09T02:22:24Z",
+    "merged_prs": 0
   },
   "dev-kp-eloper/BountyScout": {
     "lang": "Python",
