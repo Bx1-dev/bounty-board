@@ -485,7 +485,8 @@
     "commission": 30.0,
     "commission_dev": "Ziggibot0",
     "commission_status": "due",
-    "commission_due_at": "2026-12-24T22:08:02Z"
+    "commission_due_at": "2026-12-24T22:08:02Z",
+    "reminded_at": "2026-12-25T04:10:09.645006+00:00"
   },
   "7063126564": {
     "board": 63,
