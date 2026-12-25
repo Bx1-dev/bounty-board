@@ -191,6 +191,14 @@ def gh_delete(url):
     return response
 
 
+def gh_unassign(url, login):
+    """Retire un assigné (pas d'endpoint /assignees/{login} : body JSON obligatoire)."""
+    response = requests.delete(url, headers=HEADERS, json={"assignees": [login]}, timeout=30)
+    if response.status_code != 404:
+        response.raise_for_status()
+    return response
+
+
 def search_bounties():
     issues = []
     for query in CFG["queries"]:
@@ -557,11 +565,17 @@ def close_rejected(seen):
         if claimed:
             dev = entry.get("commission_dev")
             mention = f"@{dev} " if dev else ""
-            body = (
-                f"⛔ {mention}your claim is void: this bounty was discarded at triage "
-                "(unverified amount, third-party proposal without maintainer confirmation). "
-                "No work is expected and no broker fee is due. Sorry for the noise."
-            )
+            if entry.get("board_closed"):
+                body = (
+                    f"⛔ {mention}your claim is void: this bounty was discarded at triage. "
+                    "Assignee removed, no broker fee is due."
+                )
+            else:
+                body = (
+                    f"⛔ {mention}your claim is void: this bounty was discarded at triage "
+                    "(unverified amount, third-party proposal without maintainer confirmation). "
+                    "No work is expected and no broker fee is due. Sorry for the noise."
+                )
         else:
             body = "⛔ Prime écartée au tri du courtier (montant non vérifié) — fermeture automatique."
         try:
@@ -569,7 +583,7 @@ def close_rejected(seen):
             if claimed:
                 gh_delete(f"{base}/labels/claimed")
                 if dev:
-                    gh_delete(f"{base}/assignees/{dev}")
+                    gh_unassign(f"{base}/assignees", dev)
                 gh_post(f"{base}/labels", {"labels": ["wontfix"]})
             gh_patch(base, {"state": "closed"})
         except requests.HTTPError as exc:

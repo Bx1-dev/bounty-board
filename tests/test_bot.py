@@ -1154,10 +1154,11 @@ def test_close_rejected_annule_la_reclamation_dune_prime_ecartee(bot, monkeypatc
             "reminded_at": "2026-12-24T02:27:10+00:00",
         }
     }
-    posted, patched, deleted = [], [], []
+    posted, patched, deleted, unassigned = [], [], [], []
     monkeypatch.setattr(bot, "gh_post", lambda url, payload: posted.append((url, payload)))
     monkeypatch.setattr(bot, "gh_patch", lambda url, payload: patched.append((url, payload)))
     monkeypatch.setattr(bot, "gh_delete", lambda url: deleted.append(url))
+    monkeypatch.setattr(bot, "gh_unassign", lambda url, login: unassigned.append((url, login)))
 
     assert bot.close_rejected(seen) == 1
 
@@ -1165,7 +1166,8 @@ def test_close_rejected_annule_la_reclamation_dune_prime_ecartee(bot, monkeypatc
     assert posted[0][0] == f"{base}/comments"
     assert "@dev1" in posted[0][1]["body"]
     assert "void" in posted[0][1]["body"].lower()
-    assert deleted == [f"{base}/labels/claimed", f"{base}/assignees/dev1"]
+    assert deleted == [f"{base}/labels/claimed"]
+    assert unassigned == [(f"{base}/assignees", "dev1")]
     assert (f"{base}/labels", {"labels": ["wontfix"]}) in posted
     assert patched == [(base, {"state": "closed"})]
     assert seen["7223544522"]["commission_status"] == "cancelled"
@@ -1298,17 +1300,19 @@ def test_close_rejected_reannule_un_claim_accepte_apres_cloture(bot, monkeypatch
             "commission_status": "due",
         }
     }
-    posted, patched, deleted = [], [], []
+    posted, patched, deleted, unassigned = [], [], [], []
     monkeypatch.setattr(bot, "gh_post", lambda url, payload: posted.append((url, payload)))
     monkeypatch.setattr(bot, "gh_patch", lambda url, payload: patched.append((url, payload)))
     monkeypatch.setattr(bot, "gh_delete", lambda url: deleted.append(url))
+    monkeypatch.setattr(bot, "gh_unassign", lambda url, login: unassigned.append((url, login)))
 
     assert bot.close_rejected(seen) == 1
 
     base = f"{bot.API}/repos/{bot.BOARD_REPO}/issues/87"
     assert "@Ziggibot0" in posted[0][1]["body"]
     assert "void" in posted[0][1]["body"].lower()
-    assert deleted == [f"{base}/labels/claimed", f"{base}/assignees/Ziggibot0"]
+    assert deleted == [f"{base}/labels/claimed"]
+    assert unassigned == [(f"{base}/assignees", "Ziggibot0")]
     assert (f"{base}/labels", {"labels": ["wontfix"]}) in posted
     assert patched == [(base, {"state": "closed"})]
     assert seen["7225574101"]["commission_status"] == "cancelled"
