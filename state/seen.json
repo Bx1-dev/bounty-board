@@ -1251,6 +1251,10 @@
     "url": "https://github.com/Hobie1Kenobi/agentic-crypto-swarm-prototype/issues/52",
     "at": "2026-12-25T20:32:36.811621+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "commission": 7.5,
+    "commission_dev": "laikhlas009-maker",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-25T20:41:17Z"
   }
 }
