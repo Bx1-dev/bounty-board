@@ -1168,7 +1168,11 @@
     "url": "https://github.com/fastify/fastify/issues/7475",
     "at": "2026-12-25T21:16:35.832788+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "commission": 10.0,
+    "commission_dev": "nikhilkumarpanigrahi",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-26T05:32:50Z"
   },
   "7279512895": {
     "board": 123,
