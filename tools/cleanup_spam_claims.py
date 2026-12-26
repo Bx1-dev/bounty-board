@@ -79,7 +79,7 @@ def close_spam_prs():
 def revoke_claims():
     issues = get(
         f"{API}/repos/{BOARD_REPO}/issues",
-        {"state": "open", "labels": "claimed", "per_page": 100},
+        {"state": "all", "labels": "claimed", "per_page": 100},
     )
     revoked = 0
     for issue in issues if isinstance(issues, list) else []:
