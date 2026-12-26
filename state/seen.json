@@ -1424,5 +1424,15 @@
     "at": "2026-12-26T18:13:49.099557+00:00",
     "notified": true,
     "auto_claimed": false
+  },
+  "7295967901": {
+    "board": 148,
+    "amount": 100.0,
+    "lang": "Python",
+    "score": 118.7,
+    "url": "https://github.com/UniflexAI/tinynav/issues/304",
+    "at": "2026-12-26T18:52:06.330696+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
