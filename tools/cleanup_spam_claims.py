@@ -15,8 +15,11 @@ import os
 import re
 import sys
 import time
+from pathlib import Path
 
-import gh
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import gh  # noqa: E402
 
 API = "https://api.github.com"
 TOKEN = os.environ["GITHUB_TOKEN"]
