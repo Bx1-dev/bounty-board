@@ -25,8 +25,7 @@
   "auto_claim_min_amount": 100,
   "auto_claim_repos": [
     "tenstorrent/tt-metal",
-    "bad-antics/lateralus-lang",
-    "fastify/fastify"
+    "bad-antics/lateralus-lang"
   ],
   "fraud_patterns": [
     "delivery team",

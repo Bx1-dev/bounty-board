@@ -43,3 +43,11 @@ def test_rearm_ticker_importe_gh_quand_lance_en_script():
         [sys.executable, "-c", code], cwd=str(ROOT), capture_output=True, text=True, env=env, timeout=60
     )
     assert "IMPORT-OK" in res.stdout, res.stderr
+
+
+def test_merge_union_imbriquee_preserve_le_champ_distant():
+    ms = load_merge_state()
+    remote = {"1": {"board": 133, "verdict": "rejected", "verdict_reason": "digest"}}
+    local = {"1": {"board": 133, "commission": 10.0}}
+    merged = ms.merge(remote, local)
+    assert merged["1"] == {"board": 133, "verdict": "rejected", "verdict_reason": "digest", "commission": 10.0}

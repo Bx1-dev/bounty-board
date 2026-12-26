@@ -297,6 +297,8 @@ def auto_claim(issue, amount):
         return False
     if is_fraud(issue):
         return False
+    if amount < float(CFG.get("auto_claim_min_amount", 0)):
+        return False
     full_name = issue["repository_url"].split("/repos/")[-1]
     repos = {repo.lower() for repo in CFG.get("auto_claim_repos", [])}
     if full_name.lower() not in repos:

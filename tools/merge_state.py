@@ -22,10 +22,21 @@ def stage_blob(stage, path):
 
 
 def merge(remote, local):
-    """Union de deux états de premier niveau ; `local` (commit rejoué) gagne à clé égale."""
+    """Union de deux états ; `local` (commit rejoué) gagne à clé égale.
+
+    À clé égale dont les deux valeurs sont des dicts, on fusionne champ par champ : un champ
+    présent seulement côté distant (ex. `verdict` posé à la main) n'est pas écrasé par le
+    snapshot plus ancien du scan.
+    """
     if isinstance(remote, dict) and isinstance(local, dict):
         merged = dict(remote)
-        merged.update(local)
+        for key, value in local.items():
+            if isinstance(value, dict) and isinstance(merged.get(key), dict):
+                sub = dict(merged[key])
+                sub.update(value)
+                merged[key] = sub
+            else:
+                merged[key] = value
         return merged
     return local if local is not None else remote
 

@@ -1794,3 +1794,12 @@ def test_sync_commissions_ignore_le_claim_du_proprietaire(bot, monkeypatch):
     bot.sync_commissions(seen)
 
     assert "commission_status" not in seen["1"]
+
+
+def test_auto_claim_respecte_le_montant_minimum(bot, monkeypatch):
+    monkeypatch.setitem(bot.CFG, "auto_claim", True)
+    monkeypatch.setitem(bot.CFG, "auto_claim_min_amount", 100)
+    monkeypatch.setitem(bot.CFG, "auto_claim_repos", ["a/b"])
+    issue = {"repository_url": "https://api.github.com/repos/a/b", "number": 7, "labels": [], "assignee": None}
+    monkeypatch.setattr(bot.gh, "post_json", lambda *a, **k: (_ for _ in ()).throw(AssertionError("comment")))
+    assert bot.auto_claim(issue, 25) is False
