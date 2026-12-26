@@ -1,0 +1,12 @@
+[tool.ruff]
+line-length = 100
+select = ["E", "F", "W", "C90", "B", "B950", "I", "N", "UP", "ANN", "ARG", "BLE", "C4", "COM", "DTZ", "EM", "FA", "ISC", "PIE", "PYI", "RET", "RUF", "SIM", "TCH", "TID", "TRY", "YTT"]
+ignore = ["E501", "ANN101", "ANN102"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+
+[tool.ruff.isort]
+known-first-party = ["bot", "claim", "gh", "notify", "payments", "solve", "watchdog"]
