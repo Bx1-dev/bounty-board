@@ -970,6 +970,54 @@ def test_auto_claim_skips_assigned_low_amount_and_flag_off(bot, monkeypatch):
     assert len(calls) == 1
 
 
+def test_withdraw_pending_claims_retires_empty_auto_claim(bot, monkeypatch, tmp_path):
+    pending = tmp_path / "withdraw_pending.json"
+    monkeypatch.setattr(bot, "WITHDRAW_FILE", pending)
+    monkeypatch.setattr(bot, "CLAIM_TOKEN", "claim-token")
+    entry = {"auto_claimed": True, "url": "https://github.com/a/b/issues/7"}
+    pending.write_text(json.dumps([entry["url"]]))
+    comments = [
+        {
+            "user": {"login": "Bx1-dev"},
+            "body": "Claiming this bounty. Working on a fix and will open a pull request.",
+        }
+    ]
+    posted = []
+    import tools.withdraw_empty_auto_claims as w
+
+    monkeypatch.setattr(w.gh, "get_json", lambda url, *a, **k: {"items": []} if "search" in url else comments)
+    monkeypatch.setattr(w.gh, "post_json", lambda url, hdrs, payload: posted.append((url, hdrs, payload)))
+    monkeypatch.setattr(bot.time, "sleep", lambda *_a: None)
+    assert bot.withdraw_pending_claims({"1": entry}) == 1
+    assert posted[0][0].endswith("/repos/a/b/issues/7/comments")
+    assert posted[0][2]["body"] == w.WITHDRAW_BODY
+    assert posted[0][1]["Authorization"] == "Bearer claim-token"
+    assert entry["claim_withdrawn_at"]
+    assert json.loads(pending.read_text()) == []
+
+
+def test_withdraw_pending_claims_keeps_claim_with_open_pr(bot, monkeypatch, tmp_path):
+    pending = tmp_path / "withdraw_pending.json"
+    monkeypatch.setattr(bot, "WITHDRAW_FILE", pending)
+    monkeypatch.setattr(bot, "CLAIM_TOKEN", "claim-token")
+    entry = {"auto_claimed": True, "url": "https://github.com/a/b/issues/7"}
+    pending.write_text(json.dumps([entry["url"]]))
+    posted = []
+    import tools.withdraw_empty_auto_claims as w
+
+    monkeypatch.setattr(
+        w.gh,
+        "get_json",
+        lambda url, *a, **k: {"items": [{"title": "fix", "body": "Fixes #7"}]} if "search" in url else [],
+    )
+    monkeypatch.setattr(w.gh, "post_json", lambda url, hdrs, payload: posted.append(payload))
+    monkeypatch.setattr(bot.time, "sleep", lambda *_a: None)
+    assert bot.withdraw_pending_claims({"1": entry}) == 1
+    assert posted == []
+    assert "claim_withdrawn_at" not in entry
+    assert json.loads(pending.read_text()) == []
+
+
 def test_is_fraud_flags_scam_templates(bot):
     assert bot.is_fraud({"title": "Bounty $500", "body": "Join our delivery team, paid via no KYC wallet"}) is True
     assert bot.is_fraud({"title": "Proposal first bounty", "body": "proposal first — no PR needed"}) is True

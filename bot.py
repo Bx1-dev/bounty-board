@@ -47,6 +47,7 @@ TOKEN_EXPIRY = "2027-01-25"  # PAT fine-grained local « agent-bounty-board » (
 #  → laisser vide : l'alerte d'expiration dormante ne se déclenche que si une date est posée
 TOKEN_WARN_DAYS = 7
 EXPIRY_FILE = STATE_DIR / "token_expiry.json"
+WITHDRAW_FILE = STATE_DIR / "withdraw_pending.json"
 MAX_INBOX_ALERTS = 10  # plafond de messages Telegram par passage sur la boîte de notifications
 
 AMOUNT_PATTERNS = [
@@ -465,6 +466,9 @@ def sync_claimed(seen):
             comments = []
         evidence = payment_evidence(comments)
         claimed = "claimed" in labels
+        owner_login = BOARD_REPO.split("/")[0].lower()
+        assignee_login = ((board_issue.get("assignee") or {}).get("login") or "").lower()
+        owner_claim = claimed and assignee_login == owner_login
         amount = 0.0
         for entry in seen.values():
             if entry.get("board") == board_issue["number"]:
@@ -472,13 +476,15 @@ def sync_claimed(seen):
                 entry["solved"] = True
                 entry["paid"] = bool(evidence)
                 entry["paid_evidence"] = evidence
-                if claimed:
+                if claimed and not owner_claim:
                     entry["commission"] = round(amount * rate, 2)
                 entry["solved_at"] = datetime.now(timezone.utc).isoformat()
                 break
         commission = round(amount * rate, 2)
         if not claimed:
             body = "Source issue closed, bounty paid. No claim on this issue."
+        elif owner_claim:
+            body = "Source issue closed. Owner claim: no broker fee."
         elif evidence:
             body = f"Bounty paid, payment confirmed ({evidence}). Broker fee due: ${commission:g}."
         else:
@@ -960,6 +966,32 @@ def sync_commissions(seen):
     return changed
 
 
+def withdraw_pending_claims(seen):
+    """Retire les commentaires d'auto_claim restés sans PR (file state/withdraw_pending.json).
+
+    Seul CLAIM_TOKEN peut commenter sur un dépôt tiers : le retrait tourne donc dans
+    bounty-scan, pas en local. La file est vidée au fur et à mesure des succès.
+    """
+    urls = load(WITHDRAW_FILE, [])
+    if not urls:
+        return 0
+    from tools.withdraw_empty_auto_claims import headers, withdraw_entry
+
+    hdrs = headers(CLAIM_TOKEN)
+    remaining, done = [], 0
+    for url in urls:
+        entry = next((e for e in seen.values() if isinstance(e, dict) and e.get("url") == url), None)
+        if entry is None or entry.get("claim_withdrawn_at"):
+            continue
+        time.sleep(0.5)
+        if withdraw_entry(entry, hdrs):
+            done += 1
+        else:
+            remaining.append(url)
+    save(WITHDRAW_FILE, remaining)
+    return done
+
+
 def main():
     seen = load(SEEN_FILE, {})
     repos = load(REPOS_FILE, {})
@@ -1035,6 +1067,7 @@ def main():
     reopened = reopen_unsettled(seen)
     solved = sync_claimed(seen)
     commissions = sync_commissions(seen)
+    withdrawn = withdraw_pending_claims(seen)
     notified = notify_pending(seen)
     notif_state = load(NOTIFICATIONS_FILE, {})
     mentioned = sync_notifications(notif_state)
@@ -1048,6 +1081,7 @@ def main():
         f"{created} nouvelle(s) bounty(ies) publiée(s), {labels_fixed} label(s) réparé(s), "
         f"{deduped} doublon(s) fermé(s), {rejected} rejetée(s) fermée(s), {tidied} board(s) nettoyé(s), "
         f"{reopened} rouverte(s), {solved} réglée(s), {commissions} commission(s) mise(s) à jour, "
+        f"{withdrawn} claim(s) vide(s) retiré(s), "
         f"{notified} annoncée(s) sur Telegram, {mentioned} notification(s) GitHub, "
         f"{expiry_warned} alerte expiration, {len(seen)} au total"
     )

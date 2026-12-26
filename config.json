@@ -24,8 +24,7 @@
   "auto_claim": true,
   "auto_claim_min_amount": 100,
   "auto_claim_repos": [
-    "tenstorrent/tt-metal",
-    "bad-antics/lateralus-lang"
+    "tenstorrent/tt-metal"
   ],
   "fraud_patterns": [
     "delivery team",
