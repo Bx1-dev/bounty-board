@@ -135,6 +135,7 @@ class FakeResp:
 
 
 def test_claim_from_pr_body(monkeypatch, tmp_path):
+    """Une PR ouverte sur le board ne donne JAMAIS de claim (exploit laikhlas009-maker)."""
     claim = load_claim(monkeypatch, tmp_path, make_pr_event())
     calls = capture_posts(claim)
     issue = {
@@ -147,11 +148,126 @@ def test_claim_from_pr_body(monkeypatch, tmp_path):
 
     claim.main()
 
+    assert calls == []
+
+
+def test_claim_comment_on_board_pr_ignored(monkeypatch, tmp_path):
+    """Un /claim commenté sur une PR du board n'attribue rien."""
+    event = {
+        "issue": {
+            "number": 25,
+            "title": "Fix #20",
+            "body": "Closes #20\n\n### Summary",
+            "pull_request": {"url": "https://api.github.com/repos/owner/board/pulls/25"},
+        },
+        "comment": {"body": " /claim", "user": {"login": "dev2"}},
+    }
+    claim = load_claim(monkeypatch, tmp_path, event)
+    calls = capture_posts(claim)
+
+    claim.main()
+
+    assert calls == []
+
+
+def test_reconcile_ignore_les_pr_du_board(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, {"ref": "refs/heads/main"})
+    calls = capture_posts(claim)
+    prs = [{"number": 25, "body": "Closes #20\n/claim #20", "user": {"login": "dev2"}}]
+
+    monkeypatch.setattr(claim.requests, "get", lambda url, headers=None, params=None, timeout=None: FakeResp(prs))
+
+    claim.main()
+
+    assert calls == []
+
+
+def _source_issue_event(body="/claim", labels=("bounty",), user="dev1", number=4):
+    event = make_event(body=body, labels=labels, user=user, number=number)
+    event["issue"]["body"] = (
+        "Bounty: $300\nLanguage: Python\nScore: 12.0\n"
+        "Link: https://github.com/owner/src-repo/issues/7\n\n---\nComment `/claim` on this issue."
+    )
+    return event
+
+
+def _fake_github(monkeypatch, claim, search_items=(), comments=()):
+    def fake_get(url, headers=None, params=None, timeout=None):
+        if url.endswith("/search/issues"):
+            return FakeResp({"items": list(search_items)})
+        if url.endswith("/comments"):
+            return FakeResp(list(comments))
+        return FakeResp({})
+
+    monkeypatch.setattr(claim.requests, "get", fake_get)
+
+
+def test_claim_refuse_sans_pr_sur_le_depot_source(monkeypatch, tmp_path):
+    """Sans PR réelle sur le dépôt source, le /claim est refusé (rien n'est attribué)."""
+    claim = load_claim(monkeypatch, tmp_path, _source_issue_event())
+    calls = capture_posts(claim)
+    _fake_github(monkeypatch, claim, search_items=[])
+
+    claim.main()
+
+    assert not any(u.endswith("/assignees") or u.endswith("/labels") for u, _ in calls)
+    body = [c[1]["body"] for c in calls if c[0].endswith("/comments")][0]
+    assert "claim refused" in body
+    assert "owner/src-repo" in body
+    assert "#7" in body
+
+
+def test_claim_refuse_une_pr_qui_ne_reference_pas_lissue(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, _source_issue_event())
+    calls = capture_posts(claim)
+    _fake_github(
+        monkeypatch,
+        claim,
+        search_items=[
+            {
+                "html_url": "https://github.com/owner/src-repo/pull/90",
+                "title": "chore: unrelated",
+                "body": "bump deps",
+            }
+        ],
+    )
+
+    claim.main()
+
+    assert not any(u.endswith("/assignees") or u.endswith("/labels") for u, _ in calls)
+    body = [c[1]["body"] for c in calls if c[0].endswith("/comments")][0]
+    assert "claim refused" in body
+
+
+def test_claim_accepte_avec_pr_sur_le_depot_source(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, _source_issue_event())
+    calls = capture_posts(claim)
+    _fake_github(
+        monkeypatch,
+        claim,
+        search_items=[
+            {
+                "html_url": "https://github.com/owner/src-repo/pull/9",
+                "title": "fix: timezone parsing (#7)",
+                "body": "Closes #7",
+            }
+        ],
+    )
+
+    claim.main()
+
     assert any(u.endswith("/issues/4/assignees") and p == {"assignees": ["dev1"]} for u, p in calls)
     assert any(u.endswith("/issues/4/labels") and p == {"labels": ["claimed"]} for u, p in calls)
-    comment = [c[1]["body"] for c in calls if c[0].endswith("/comments")][0]
-    assert "@dev1" in comment
-    assert "PR #16" in comment
+    body = [c[1]["body"] for c in calls if c[0].endswith("/comments")][0]
+    assert "@dev1" in body
+    assert "https://github.com/owner/src-repo/pull/9" in body
+
+
+def test_source_issue_parse_le_lien(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, _source_issue_event())
+    issue = {"body": "Link: https://github.com/owner/src-repo/issues/7\n"}
+    assert claim.source_issue(issue) == ("owner/src-repo", 7)
+    assert claim.source_issue({"body": "pas de lien"}) is None
 
 
 def test_pr_without_claim_does_nothing(monkeypatch, tmp_path):
@@ -278,58 +394,6 @@ def test_claim_accepts_leading_space(monkeypatch, tmp_path):
     claim.main()
 
     assert any(u.endswith("/labels") and p == {"labels": ["claimed"]} for u, p in calls)
-
-
-def test_bare_claim_comment_on_pr_uses_closes_ref(monkeypatch, tmp_path):
-    event = {
-        "issue": {
-            "number": 25,
-            "title": "Fix #20",
-            "body": "Closes #20\n\n### Summary",
-            "pull_request": {"url": "https://api.github.com/repos/owner/board/pulls/25"},
-        },
-        "comment": {"body": " /claim", "user": {"login": "dev2"}},
-    }
-    claim = load_claim(monkeypatch, tmp_path, event)
-    calls = capture_posts(claim)
-    issue = {
-        "number": 20,
-        "title": "[BOUNTY $925] repo#1 — x",
-        "labels": [{"name": "bounty"}],
-        "assignee": None,
-    }
-    monkeypatch.setattr(claim.requests, "get", lambda url, headers=None, params=None, timeout=None: FakeResp(issue))
-
-    claim.main()
-
-    assert any(u.endswith("/issues/20/assignees") and p == {"assignees": ["dev2"]} for u, p in calls)
-    assert any(u.endswith("/issues/20/labels") and p == {"labels": ["claimed"]} for u, p in calls)
-
-
-def test_reconcile_processes_pr_comment_claim(monkeypatch, tmp_path):
-    claim = load_claim(monkeypatch, tmp_path, {"ref": "refs/heads/main"})
-    calls = capture_posts(claim)
-    prs = [{"number": 25, "body": "Closes #20", "user": {"login": "dev2"}}]
-    comments = [{"body": " /claim", "user": {"login": "dev2"}}]
-    issue = {"number": 20, "title": "[BOUNTY $925] repo#1 — x", "labels": [{"name": "bounty"}], "assignee": None}
-
-    def fake_get(url, headers=None, params=None, timeout=None):
-        if url.endswith("/pulls"):
-            return FakeResp(prs)
-        if url.endswith("/issues"):
-            return FakeResp([])
-        if url.endswith("/issues/25/comments"):
-            return FakeResp(comments)
-        return FakeResp(issue)
-
-    monkeypatch.setattr(claim.requests, "get", fake_get)
-
-    claim.main()
-
-    assert any(u.endswith("/issues/20/labels") and p == {"labels": ["claimed"]} for u, p in calls)
-    comment = [c[1]["body"] for c in calls if c[0].endswith("/issues/20/comments")][0]
-    assert "@dev2" in comment
-    assert "PR #25" in comment
 
 
 def test_claim_envoie_alerte_telegram(monkeypatch, tmp_path):

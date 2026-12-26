@@ -7,7 +7,7 @@ import requests
 
 log = logging.getLogger("bounty-broker")
 RETRY_STATUS = {429, 500, 502, 503, 504}
-_METHODS = {"GET": "get", "POST": "post", "PATCH": "patch", "PUT": "put"}
+_METHODS = {"GET": "get", "POST": "post", "PATCH": "patch", "PUT": "put", "DELETE": "delete"}
 
 
 def request(method, url, headers, retries=3, backoff=1.5, **kwargs):

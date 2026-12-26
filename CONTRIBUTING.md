@@ -2,18 +2,24 @@
 
 ## Claim a bounty
 
-1. Pick an issue on the board with the `bounty` label that is not `claimed` yet.
-2. Comment `/claim` on the issue, or open a pull request whose body contains `/claim #<number>` and `Closes #<number>`.
-3. The bot replies with the broker fee (10%) and the accepted payment methods
+1. Pick an issue on the board with the `bounty` label that is not `claimed` yet, and
+   open the source issue it links to.
+2. Open a pull request on the **source repository**, referencing the source issue
+   (`Closes #<number>`).
+3. Comment `/claim` on the board issue. The bot checks that your pull request exists
+   on the source repository; without it the claim is refused.
+4. The bot replies with the broker fee (10%) and the accepted payment methods
    (Binance UID and/or PayPal link, as configured in `config.json`).
+
+Pull requests opened on this board repository never create a claim: they touch the
+broker's own code, not the bounty project.
 
 One bounty per claimant at a time: the first claimant keeps ownership of the bounty.
 
 ## Open a pull request
 
-- The pull request body must contain `Closes #<number>` (closes the issue on merge) and `/claim #<number>`.
-- The pull request must be mergeable clean and the `tests` workflow must be green.
-- The bot merges the claimant's pull request automatically once both conditions are met.
+- The work pull request goes to the source repository, not to the board.
+- Its body must reference the source issue (`Closes #<number>`).
 
 ## Quality
 

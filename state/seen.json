@@ -45,12 +45,7 @@
     "score": 1000.0,
     "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4428",
     "at": "2026-12-16T00:11:54.699825+00:00",
-    "notified": true,
-    "commission": 300.0,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T00:58:51Z",
-    "reminded_at": "2026-12-25T03:26:01.718295+00:00"
+    "notified": true
   },
   "6916373218": {
     "board": 5,
@@ -59,12 +54,7 @@
     "score": 750.0,
     "url": "https://github.com/alfrexo95/bounty-bot/issues/132",
     "at": "2026-12-16T00:11:57.063439+00:00",
-    "notified": true,
-    "commission": 300.0,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T13:49:42Z",
-    "reminded_at": "2026-12-25T03:26:01.718295+00:00"
+    "notified": true
   },
   "6912919778": {
     "board": 6,
@@ -73,12 +63,7 @@
     "score": 1500.0,
     "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4426",
     "at": "2026-12-16T00:11:58.860695+00:00",
-    "notified": true,
-    "commission": 300.0,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T00:59:31Z",
-    "reminded_at": "2026-12-25T03:26:01.718295+00:00"
+    "notified": true
   },
   "7043549884": {
     "board": 19,
@@ -124,12 +109,7 @@
     "score": 5937.5,
     "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4436",
     "at": "2026-12-16T05:06:42.317991+00:00",
-    "notified": true,
-    "commission": 300.0,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-23T20:26:53Z",
-    "reminded_at": "2026-12-24T02:27:10.164167+00:00"
+    "notified": true
   },
   "7043549558": {
     "board": 23,
@@ -138,12 +118,7 @@
     "score": 5937.5,
     "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4437",
     "at": "2026-12-16T05:06:44.073824+00:00",
-    "notified": true,
-    "commission": 300.0,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-23T20:26:49Z",
-    "reminded_at": "2026-12-24T02:27:10.164167+00:00"
+    "notified": true
   },
   "7043549326": {
     "board": 24,
@@ -152,12 +127,7 @@
     "score": 5937.5,
     "url": "https://github.com/zhangjiayang6835-cyber/bounty-plaza/issues/4435",
     "at": "2026-12-16T05:06:45.915556+00:00",
-    "notified": true,
-    "commission": 300.0,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T08:15:33Z",
-    "reminded_at": "2026-12-25T03:26:01.718295+00:00"
+    "notified": true
   },
   "7056034309": {
     "board": 35,
@@ -183,11 +153,6 @@
     "url": "https://github.com/tenstorrent/tt-metal/issues/69121",
     "at": "2026-12-16T16:10:58.698742+00:00",
     "notified": true,
-    "commission": 500.0,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T18:27:21Z",
-    "reminded_at": "2026-12-25T20:32:52.487320+00:00",
     "solved": true,
     "paid": true,
     "paid_evidence": "https://github.com/tenstorrent/tt-metal/issues/69121#issuecomment-7923560521",
@@ -218,12 +183,7 @@
     "score": 300.0,
     "url": "https://github.com/tenstorrent/tt-metal/issues/65437",
     "at": "2026-12-16T16:11:03.637004+00:00",
-    "notified": true,
-    "commission": 200.0,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T16:55:48Z",
-    "reminded_at": "2026-12-25T03:26:01.718295+00:00"
+    "notified": true
   },
   "6253833549": {
     "board": 39,
@@ -263,12 +223,7 @@
     "score": 4354.1,
     "url": "https://github.com/saidanihocine063-lab/floky-board/issues/35",
     "at": "2026-12-16T21:39:58.780777+00:00",
-    "notified": true,
-    "commission": 200.0,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T16:55:48Z",
-    "reminded_at": null
+    "notified": true
   },
   "7063595845": {
     "board": 37,
@@ -287,11 +242,6 @@
     "url": "https://github.com/saidanihocine063-lab/floky-board/issues/33",
     "at": "2026-12-16T21:40:02.917718+00:00",
     "notified": true,
-    "commission": 500.0,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T18:27:21Z",
-    "reminded_at": "2026-12-23T20:27:53.022364+00:00",
     "commission_decision": "Commission maintenue DUE — décision opérateur 2026-12-24 : frais dus au claim (règle courtier 10 %), la claimante laikhlas009-maker n'étant ni assignée ni payée sur tt-metal#69121."
   },
   "7063594417": {
@@ -301,12 +251,7 @@
     "score": 6531.3,
     "url": "https://github.com/saidanihocine063-lab/floky-board/issues/32",
     "at": "2026-12-16T21:40:05.066211+00:00",
-    "notified": true,
-    "commission": 300.0,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T00:59:31Z",
-    "reminded_at": null
+    "notified": true
   },
   "7063593955": {
     "board": 5,
@@ -315,12 +260,7 @@
     "score": 6531.3,
     "url": "https://github.com/saidanihocine063-lab/floky-board/issues/31",
     "at": "2026-12-16T21:40:07.287834+00:00",
-    "notified": true,
-    "commission": 300.0,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T13:49:42Z",
-    "reminded_at": null
+    "notified": true
   },
   "7063593445": {
     "board": 4,
@@ -329,12 +269,7 @@
     "score": 6531.3,
     "url": "https://github.com/saidanihocine063-lab/floky-board/issues/30",
     "at": "2026-12-16T21:40:09.455004+00:00",
-    "notified": true,
-    "commission": 300.0,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T00:58:51Z",
-    "reminded_at": null
+    "notified": true
   },
   "7063592835": {
     "board": 3,
@@ -375,12 +310,7 @@
     "score": 6531.3,
     "url": "https://github.com/saidanihocine063-lab/floky-board/issues/20",
     "at": "2026-12-16T21:40:17.825744+00:00",
-    "notified": true,
-    "commission": 300.0,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T08:15:33Z",
-    "reminded_at": null
+    "notified": true
   },
   "7063587861": {
     "board": 22,
@@ -389,12 +319,7 @@
     "score": 6531.3,
     "url": "https://github.com/saidanihocine063-lab/floky-board/issues/19",
     "at": "2026-12-16T21:40:19.893333+00:00",
-    "notified": true,
-    "commission": 300.0,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-23T20:26:53Z",
-    "reminded_at": "2026-12-24T02:27:10.164167+00:00"
+    "notified": true
   },
   "7063587404": {
     "board": 23,
@@ -403,12 +328,7 @@
     "score": 6531.3,
     "url": "https://github.com/saidanihocine063-lab/floky-board/issues/18",
     "at": "2026-12-16T21:40:21.992028+00:00",
-    "notified": true,
-    "commission": 300.0,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-23T20:26:49Z",
-    "reminded_at": "2026-12-24T02:27:10.164167+00:00"
+    "notified": true
   },
   "7063586901": {
     "board": 20,
@@ -523,12 +443,7 @@
     "score": 324.4,
     "url": "https://github.com/bad-antics/lateralus-lang/issues/2073",
     "at": "2026-12-16T22:49:54.876320+00:00",
-    "notified": true,
-    "commission": 15.0,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-17T01:17:10Z",
-    "reminded_at": "2026-12-25T03:26:01.718295+00:00"
+    "notified": true
   },
   "7071686014": {
     "board": 69,
@@ -549,11 +464,6 @@
     "at": "2026-12-17T08:04:15.624801+00:00",
     "notified": true,
     "auto_claimed": false,
-    "commission": 5.0,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "cancelled",
-    "commission_due_at": "2026-12-17T09:06:29Z",
-    "reminded_at": "2026-12-23T20:27:53.022364+00:00",
     "verdict": "passed",
     "verdict_reason": "Auto-proposition de doc (auteur blankerLi, NONE) : 'Could you confirm this scope qualifies, and the amount + payment method before I open the PR' — aucun label bounty alors que le programme nofx l'exige, aucun accord mainteneur, 0 commentaire mainteneur. Claim annule, board #70 ferme.",
     "board_closed": 70
@@ -1251,11 +1161,7 @@
     "url": "https://github.com/Hobie1Kenobi/agentic-crypto-swarm-prototype/issues/52",
     "at": "2026-12-25T20:32:36.811621+00:00",
     "notified": true,
-    "auto_claimed": false,
-    "commission": 7.5,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-25T20:41:17Z"
+    "auto_claimed": false
   },
   "7278428520": {
     "board": 121,
@@ -1265,11 +1171,7 @@
     "url": "https://github.com/fastify/fastify/issues/7475",
     "at": "2026-12-25T21:16:35.832788+00:00",
     "notified": true,
-    "auto_claimed": false,
-    "commission": 10.0,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-25T21:27:06Z"
+    "auto_claimed": false
   },
   "7279512895": {
     "board": 123,
@@ -1289,11 +1191,7 @@
     "url": "https://github.com/bad-antics/lateralus-lang/issues/2880",
     "at": "2026-12-26T00:56:50.309258+00:00",
     "notified": true,
-    "auto_claimed": true,
-    "commission": 2.5,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-26T00:59:56Z"
+    "auto_claimed": true
   },
   "7281718190": {
     "board": 126,
@@ -1303,11 +1201,7 @@
     "url": "https://github.com/bad-antics/lateralus-lang/issues/2882",
     "at": "2026-12-26T01:24:43.175561+00:00",
     "notified": true,
-    "auto_claimed": true,
-    "commission": 2.5,
-    "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-26T01:30:40Z"
+    "auto_claimed": true
   },
   "7282172026": {
     "board": 128,

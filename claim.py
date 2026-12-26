@@ -24,6 +24,7 @@ HEADERS = {
 CLAIM_RX = re.compile(r"/claim\s+#?(\d+)", re.I)
 CLOSES_RX = re.compile(r"(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)", re.I)
 CLAIMED_RX = re.compile(r"✅\s*\*\*@([\w-]+)\*\*\s+(?:a réclamé cette prime|claimed this bounty)")
+SOURCE_RX = re.compile(r"https://github\.com/([\w.-]+/[\w.-]+)/issues/(\d+)")
 
 
 def comment(issue_number, body):
@@ -64,6 +65,31 @@ def has_comment(issue_number, *needles):
     return any(needle in (item.get("body") or "") for item in comments for needle in needles)
 
 
+def source_issue(issue):
+    """(dépôt, numéro) de la prime source déclarée dans le corps de l'issue du board."""
+    match = SOURCE_RX.search(issue.get("body") or "")
+    return (match.group(1), int(match.group(2))) if match else None
+
+
+def source_pr_for(login, issue):
+    """URL de la PR de `login` sur le dépôt source qui référence l'issue source, sinon None.
+
+    Une prime du board est un miroir : le travail se livre sur le dépôt source, jamais sur
+    le board (une PR ouverte sur le board ne touche pas au projet et ne résout rien).
+    """
+    ref = source_issue(issue)
+    if not ref:
+        return None
+    repo, number = ref
+    data = gh_get(f"{API}/search/issues", {"q": f"repo:{repo} is:pr author:{login}", "per_page": 100})
+    items = data.get("items", []) if isinstance(data, dict) else []
+    for pr in items:
+        text = f"{pr.get('title') or ''}\n{pr.get('body') or ''}"
+        if re.search(rf"(?<![\w/])#{number}\b", text):
+            return pr.get("html_url")
+    return None
+
+
 def claim_issue(issue, user, source=""):
     """Assigne la prime à `user`, pose le label claimed et réclame la commission."""
     labels = [label["name"] for label in issue.get("labels", [])]
@@ -88,6 +114,22 @@ def claim_issue(issue, user, source=""):
             assign(issue["number"], owner)
         comment(issue["number"], f"Already claimed by @{owner}.")
         return
+
+    ref = source_issue(issue)
+    if ref:
+        repo, number = ref
+        pr_url = source_pr_for(user, issue)
+        if not pr_url:
+            # Anti-squat : sans PR réelle sur le dépôt source, un /claim ne réserve rien.
+            # (laikhlas009-maker & co ouvraient une PR bidon sur le board pour rafler la prime)
+            comment(
+                issue["number"],
+                f"⛔ @{user} — claim refused: no open pull request by @{user} on `{repo}` "
+                f"references {repo}#{number}. Open your PR on the source repository first, "
+                "then comment `/claim` again.",
+            )
+            return
+        source = source or f"PR {pr_url}"
 
     assign(issue["number"], user)
     gh.post_json(
@@ -142,26 +184,12 @@ def reconcile_assignees():
 
 
 def reconcile():
-    """Rattrape les /claim non traités (corps de PR ou commentaires de PR) — idempotent."""
+    """Rattrape les assignations manquantes (idempotent).
+
+    Les PR ouvertes sur le board ne déclenchent plus de claim : une PR sur ce dépôt touche
+    le code du courtier, pas le projet de la prime (cf. `source_pr_for`).
+    """
     reconcile_assignees()
-    prs = gh_get(f"{API}/repos/{BOARD_REPO}/pulls", params={"state": "open", "per_page": 100})
-    for pr in prs:
-        body = pr.get("body") or ""
-        match = CLAIM_RX.search(body)
-        if match:
-            issue = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{match.group(1)}")
-            claim_issue(issue, pr["user"]["login"], source=f"PR #{pr['number']}")
-            continue
-        for item in issue_comments(pr["number"]):
-            cbody = (item.get("body") or "").strip()
-            if not cbody.lower().startswith("/claim"):
-                continue
-            match = CLAIM_RX.search(cbody) or CLOSES_RX.search(body)
-            if not match:
-                continue
-            issue = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{match.group(1)}")
-            claim_issue(issue, item["user"]["login"], source=f"PR #{pr['number']}")
-            break
 
 
 def main():
@@ -172,22 +200,13 @@ def main():
         user = EVENT["comment"]["user"]["login"]
         issue = EVENT["issue"]
         if issue.get("pull_request"):
-            # commentaire posté sur une PR : /claim #N dans le commentaire, le corps de la PR, ou « Closes #N »
-            pr_body = issue.get("body") or ""
-            match = CLAIM_RX.search(body) or CLAIM_RX.search(pr_body) or CLOSES_RX.search(pr_body)
-            if not match:
-                return
-            issue = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{match.group(1)}")
+            # commentaire posté sur une PR du board : jamais un claim (PR = code du courtier)
+            return
         claim_issue(issue, user)
         return
 
     if "pull_request" in EVENT:
-        pr = EVENT["pull_request"]
-        match = CLAIM_RX.search(pr.get("body") or "")
-        if not match:
-            return
-        issue = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{match.group(1)}")
-        claim_issue(issue, pr["user"]["login"], source=f"PR #{pr['number']}")
+        # PR sur le board (corps « /claim #N ») : ignorée — le travail se fait sur le dépôt source.
         return
 
     reconcile()

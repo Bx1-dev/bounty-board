@@ -19,10 +19,13 @@ settled. Everything runs on GitHub Actions — no server.
    `amount / (1 + competitors) × freshness × trust`.
 2. **Publish** — opens an issue on this board (`bounty`, `lang:<x>`, `open`) and
    notifies Telegram.
-3. **Claim** (`claim.py`) — on a `/claim` comment or a PR body (`/claim #N`),
-   assigns the developer, adds `claimed`, and replies with the 10% fee and the
-   accepted payment methods. First claimant owns the bounty. A reconcile mode
-   fixes missed claims and wrong assignees.
+3. **Claim** (`claim.py`) — on a `/claim` comment on a board issue, checks that the
+   claimant has a pull request on the **source** repository referencing the source
+   issue, then assigns the developer, adds `claimed`, and replies with the 10% fee and
+   the accepted payment methods. No source pull request → claim refused. Pull requests
+   opened on this board repo never create a claim (they touch the broker, not the
+   project). First claimant owns the bounty. A reconcile mode fixes missed claims and
+   wrong assignees.
 4. **Settlement** (`sync_claimed`) — when the source issue closes, checks the
    payment proof in its comments, labels `solved`, closes the board issue and
    marks the fee due.
@@ -54,7 +57,7 @@ ID), then the broker confirms with `/paid`.
 | File | Role |
 | --- | --- |
 | `bot.py` | scan, scoring, publishing, settlement sync, fee tracking |
-| `claim.py` | `/claim` handling (comments and PR bodies) |
+| `claim.py` | `/claim` handling on board issues (source PR check) |
 | `merge.py` | auto-merge of the claimant's PR |
 | `payments.py` | payment methods and payment-reference parsing |
 | `watchdog.py` | Telegram alert when no scan succeeded for 25 minutes |
