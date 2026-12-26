@@ -1202,7 +1202,11 @@
     "at": "2026-12-26T00:56:50.309258+00:00",
     "notified": true,
     "auto_claimed": true,
-    "claim_withdrawn_at": "2026-12-26T09:47:09.454507+00:00"
+    "claim_withdrawn_at": "2026-12-26T09:47:09.454507+00:00",
+    "solved": true,
+    "paid": false,
+    "paid_evidence": null,
+    "solved_at": "2026-12-26T20:36:24.336255+00:00"
   },
   "7281718190": {
     "board": 126,
