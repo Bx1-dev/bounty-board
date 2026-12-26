@@ -1239,5 +1239,15 @@
     "at": "2026-12-26T04:42:33.502907+00:00",
     "notified": true,
     "auto_claimed": true
+  },
+  "7284654276": {
+    "board": 133,
+    "amount": 10000.0,
+    "lang": "Python",
+    "score": 10885.4,
+    "url": "https://github.com/turfin-logic/bounty-finder-bot/issues/10",
+    "at": "2026-12-26T05:20:47.801136+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
