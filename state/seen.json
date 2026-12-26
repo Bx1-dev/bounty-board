@@ -1353,5 +1353,25 @@
     "at": "2026-12-26T10:55:00.440185+00:00",
     "notified": true,
     "auto_claimed": false
+  },
+  "7289119475": {
+    "board": 141,
+    "amount": 200.0,
+    "lang": "Python",
+    "score": 237.5,
+    "url": "https://github.com/UniflexAI/tinynav/issues/292",
+    "at": "2026-12-26T11:16:46.982846+00:00",
+    "notified": true,
+    "auto_claimed": false
+  },
+  "7289112310": {
+    "board": 142,
+    "amount": 200.0,
+    "lang": "Python",
+    "score": 237.5,
+    "url": "https://github.com/UniflexAI/tinynav/issues/291",
+    "at": "2026-12-26T11:16:48.544445+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
