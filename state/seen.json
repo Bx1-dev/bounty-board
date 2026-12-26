@@ -1384,5 +1384,15 @@
     "at": "2026-12-26T12:28:21.338688+00:00",
     "notified": true,
     "auto_claimed": false
+  },
+  "7294360837": {
+    "board": 144,
+    "amount": 20000.0,
+    "lang": "Python",
+    "score": 21770.8,
+    "url": "https://github.com/Solizardking/Crust/issues/766",
+    "at": "2026-12-26T17:07:30.781405+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
