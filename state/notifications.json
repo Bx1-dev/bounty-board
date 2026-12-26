@@ -1,45 +1,45 @@
 {
   "threads": {
     "Bx1-dev/bounty-board#24": {
-      "updated_at": "2026-12-25T03:26:08Z",
+      "updated_at": "2026-12-26T02:10:07Z",
       "state": "open",
-      "last_comment": 8054631811,
+      "last_comment": 8082124693,
       "last_review": 0
     },
     "Bx1-dev/bounty-board#19": {
-      "updated_at": "2026-12-25T03:26:06Z",
+      "updated_at": "2026-12-26T03:15:51Z",
       "state": "open",
-      "last_comment": 8054630820,
+      "last_comment": 8083288361,
       "last_review": 0
     },
     "Bx1-dev/bounty-board#20": {
-      "updated_at": "2026-12-25T03:26:06Z",
+      "updated_at": "2026-12-26T03:15:47Z",
       "state": "open",
-      "last_comment": 8054631110,
+      "last_comment": 8083287259,
       "last_review": 0
     },
     "Bx1-dev/bounty-board#6": {
-      "updated_at": "2026-12-25T03:26:05Z",
+      "updated_at": "2026-12-26T02:10:17Z",
       "state": "open",
-      "last_comment": 8054630525,
+      "last_comment": 8082127710,
       "last_review": 0
     },
     "Bx1-dev/bounty-board#5": {
-      "updated_at": "2026-12-25T03:26:04Z",
+      "updated_at": "2026-12-26T02:10:20Z",
       "state": "open",
-      "last_comment": 8054630234,
+      "last_comment": 8082128695,
       "last_review": 0
     },
     "Bx1-dev/bounty-board#4": {
-      "updated_at": "2026-12-25T03:26:03Z",
+      "updated_at": "2026-12-26T02:10:23Z",
       "state": "open",
-      "last_comment": 8054629950,
+      "last_comment": 8082129586,
       "last_review": 0
     },
     "Bx1-dev/bounty-board#3": {
-      "updated_at": "2026-12-25T03:26:02Z",
+      "updated_at": "2026-12-26T03:15:55Z",
       "state": "open",
-      "last_comment": 8054629654,
+      "last_comment": 8083289429,
       "last_review": 0
     },
     "Bx1-dev/bounty-board#1": {
@@ -103,15 +103,15 @@
       "last_review": 0
     },
     "Bx1-dev/bounty-board#22": {
-      "updated_at": "2026-12-25T01:17:28Z",
+      "updated_at": "2026-12-26T02:10:13Z",
       "state": "open",
-      "last_comment": 8051925420,
+      "last_comment": 8082126632,
       "last_review": 0
     },
     "Bx1-dev/bounty-board#23": {
-      "updated_at": "2026-12-25T01:17:26Z",
+      "updated_at": "2026-12-26T02:10:10Z",
       "state": "open",
-      "last_comment": 8051924596,
+      "last_comment": 8082125582,
       "last_review": 0
     },
     "vivirony955/ShopVerse#42": {
@@ -178,6 +178,114 @@
       "updated_at": "2026-12-23T21:57:51Z",
       "state": "closed",
       "last_comment": 7779252653,
+      "last_review": 0
+    },
+    "bad-antics/lateralus-lang#2914": {
+      "updated_at": "2026-12-26T08:50:49Z",
+      "state": "open",
+      "last_comment": 8089054866,
+      "last_review": 0
+    },
+    "Bx1-dev/bounty-board#119": {
+      "updated_at": "2026-12-26T08:47:17Z",
+      "state": "open",
+      "last_comment": 8088994169,
+      "last_review": 0
+    },
+    "Hobie1Kenobi/agentic-crypto-swarm-prototype#52": {
+      "updated_at": "2026-12-26T08:45:01Z",
+      "state": "open",
+      "last_comment": 8088954475,
+      "last_review": 0
+    },
+    "bad-antics/lateralus-lang#2912": {
+      "updated_at": "2026-12-26T08:14:36Z",
+      "state": "open",
+      "last_comment": 8088162829,
+      "last_review": 0
+    },
+    "bad-antics/lateralus-lang#2910": {
+      "updated_at": "2026-12-26T07:55:40Z",
+      "state": "open",
+      "last_comment": 8087979342,
+      "last_review": 0
+    },
+    "Bx1-dev/bounty-board#128": {
+      "updated_at": "2026-12-26T06:47:15Z",
+      "state": "open",
+      "last_comment": 8086916517,
+      "last_review": 0
+    },
+    "bad-antics/lateralus-lang#2896": {
+      "updated_at": "2026-12-26T06:26:42Z",
+      "state": "open",
+      "last_comment": 8086550908,
+      "last_review": 0
+    },
+    "bad-antics/lateralus-lang#2905": {
+      "updated_at": "2026-12-26T06:13:20Z",
+      "state": "open",
+      "last_comment": 8086168004,
+      "last_review": 0
+    },
+    "bad-antics/lateralus-lang#2901": {
+      "updated_at": "2026-12-26T05:57:09Z",
+      "state": "open",
+      "last_comment": 8085798116,
+      "last_review": 0
+    },
+    "bad-antics/lateralus-lang#2884": {
+      "updated_at": "2026-12-26T05:46:51Z",
+      "state": "open",
+      "last_comment": 8085861915,
+      "last_review": 0
+    },
+    "bad-antics/lateralus-lang#2897": {
+      "updated_at": "2026-12-26T05:22:51Z",
+      "state": "open",
+      "last_comment": 8084770501,
+      "last_review": 0
+    },
+    "fastify/fastify#7476": {
+      "updated_at": "2026-12-26T05:05:39Z",
+      "state": "open",
+      "last_comment": 8085160073,
+      "last_review": 0
+    },
+    "Bx1-dev/bounty-board#130": {
+      "updated_at": "2026-12-26T03:27:02Z",
+      "state": "closed",
+      "last_comment": 0,
+      "last_review": 0
+    },
+    "bad-antics/lateralus-lang#2882": {
+      "updated_at": "2026-12-26T01:35:22Z",
+      "state": "open",
+      "last_comment": 8081246901,
+      "last_review": 0
+    },
+    "bad-antics/lateralus-lang#2880": {
+      "updated_at": "2026-12-26T01:09:06Z",
+      "state": "open",
+      "last_comment": 8080930379,
+      "last_review": 0
+    },
+    "bad-antics/lateralus-lang#2863": {
+      "updated_at": "2026-12-25T23:08:51Z",
+      "state": "open",
+      "last_comment": 8078139215,
+      "last_review": 0
+    },
+    "Hobie1Kenobi/agentic-crypto-swarm-prototype#54": {
+      "updated_at": "2026-12-26T08:42:22Z",
+      "state": "open",
+      "last_comment": 0,
+      "last_review": 0
+    },
+    "fastify/fastify#7480": {
+      "updated_at": "2026-12-26T05:02:13Z",
+      "state": "open",
+      "last_comment": 0,
       "last_review": 0
     }
   },
