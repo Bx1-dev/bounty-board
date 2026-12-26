@@ -1702,7 +1702,7 @@ def test_warn_token_expiry_alerts_once_per_day(bot, monkeypatch):
     monkeypatch.setattr(bot.notify, "telegram", lambda text: sent.append(text) or True)
     state = {}
     assert bot.warn_token_expiry(state, today=date(2027, 1, 20)) == 1
-    assert "bounty-broker" in sent[0] and "NOTIFICATIONS_TOKEN" in sent[0]
+    assert "agent-bounty-board" in sent[0] and "Fine-grained tokens" in sent[0]
     assert bot.warn_token_expiry(state, today=date(2027, 1, 20)) == 0  # une seule par jour
     assert bot.warn_token_expiry(state, today=date(2027, 1, 21)) == 1
     assert bot.warn_token_expiry(state, today=date(2027, 1, 1)) == 0  # trop tôt

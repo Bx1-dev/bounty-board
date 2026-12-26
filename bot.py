@@ -43,7 +43,7 @@ NOTIF_QUERIES = (
 )
 NOTIF_IGNORED = ("github-actions[bot]",)
 NOTIF_TOKEN = os.environ.get("NOTIFICATIONS_TOKEN", "")
-TOKEN_EXPIRY = ""  # tous les PAT sont sans expiration depuis 2026-12-25 (bounty-broker-core, VIPER-BOT-PC*)
+TOKEN_EXPIRY = "2027-01-25"  # PAT fine-grained local « agent-bounty-board » (push git), exp. 25/01/2027 03:51 UTC
 #  → laisser vide : l'alerte d'expiration dormante ne se déclenche que si une date est posée
 TOKEN_WARN_DAYS = 7
 EXPIRY_FILE = STATE_DIR / "token_expiry.json"
@@ -699,8 +699,8 @@ def warn_token_expiry(state, today=None):
         return 0
     state["last_warn"] = today.isoformat()
     notify.telegram(
-        f"⚠️ PAT classic « bounty-broker » (NOTIFICATIONS_TOKEN + CLAIM_TOKEN) expire dans {days_left} j "
-        f"le {expiry}. À renouveler : Settings → Developer settings → Tokens (classic)."
+        f"⚠️ PAT local « agent-bounty-board » (push git) expire dans {days_left} j "
+        f"le {expiry}. À renouveler : Settings → Developer settings → Fine-grained tokens."
     )
     return 1
 
