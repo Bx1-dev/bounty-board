@@ -42,6 +42,8 @@
     "wget\\s+[^\\n|]*\\|\\s*(?:sudo\\s+)?(?:ba)?sh\\b",
     "bash\\s+<\\(\\s*curl",
     "seed\\s+phrase",
-    "private\\s+key"
+    "private\\s+key",
+    "\\[BOUNTY PATROL\\]",
+    "Automated Bounty Patrol Findings"
   ]
 }
