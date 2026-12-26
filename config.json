@@ -22,10 +22,11 @@
   "board_url": "https://github.com/Bx1-dev/bounty-board",
   "telegram_new_bounties": false,
   "auto_claim": true,
-  "auto_claim_min_amount": 150,
+  "auto_claim_min_amount": 100,
   "auto_claim_repos": [
     "tenstorrent/tt-metal",
-    "bad-antics/lateralus-lang"
+    "bad-antics/lateralus-lang",
+    "fastify/fastify"
   ],
   "fraud_patterns": [
     "delivery team",
