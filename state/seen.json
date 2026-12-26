@@ -34,9 +34,8 @@
     "notified": true,
     "commission": 92.5,
     "commission_dev": "raoroni",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T12:12:17Z",
-    "reminded_at": "2026-12-25T03:26:01.718295+00:00"
+    "commission_status": "cancelled",
+    "commission_decision": "Annulée le 2026-12-26 : claim révoqué — aucune PR du réclamant sur le dépôt source (règle claim = PR source obligatoire). Bounty remise à disposition."
   },
   "6930616486": {
     "board": 4,
@@ -75,9 +74,8 @@
     "notified": true,
     "commission": 92.5,
     "commission_dev": "raoroni",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T12:13:44Z",
-    "reminded_at": "2026-12-25T03:26:01.718295+00:00"
+    "commission_status": "cancelled",
+    "commission_decision": "Annulée le 2026-12-26 : claim révoqué — aucune PR du réclamant sur le dépôt source (règle claim = PR source obligatoire). Bounty remise à disposition."
   },
   "7043549774": {
     "board": 20,
@@ -89,9 +87,8 @@
     "notified": true,
     "commission": 92.5,
     "commission_dev": "bhandarimanish1-art",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T09:12:10Z",
-    "reminded_at": "2026-12-25T03:26:01.718295+00:00"
+    "commission_status": "cancelled",
+    "commission_decision": "Annulée le 2026-12-26 : claim révoqué — aucune PR du réclamant sur le dépôt source (règle claim = PR source obligatoire). Bounty remise à disposition."
   },
   "7043549668": {
     "board": 21,
@@ -287,9 +284,8 @@
     "notified": true,
     "commission": 92.5,
     "commission_dev": "raoroni",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T12:12:17Z",
-    "reminded_at": null
+    "commission_status": "cancelled",
+    "commission_decision": "Annulée le 2026-12-26 : claim révoqué — aucune PR du réclamant sur le dépôt source (règle claim = PR source obligatoire). Bounty remise à disposition."
   },
   "7063592320": {
     "board": 1,
@@ -346,9 +342,8 @@
     "notified": true,
     "commission": 92.5,
     "commission_dev": "bhandarimanish1-art",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T09:12:10Z",
-    "reminded_at": null
+    "commission_status": "cancelled",
+    "commission_decision": "Annulée le 2026-12-26 : claim révoqué — aucune PR du réclamant sur le dépôt source (règle claim = PR source obligatoire). Bounty remise à disposition."
   },
   "7063586392": {
     "board": 21,
@@ -369,9 +364,8 @@
     "notified": true,
     "commission": 92.5,
     "commission_dev": "raoroni",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T12:13:44Z",
-    "reminded_at": null
+    "commission_status": "cancelled",
+    "commission_decision": "Annulée le 2026-12-26 : claim révoqué — aucune PR du réclamant sur le dépôt source (règle claim = PR source obligatoire). Bounty remise à disposition."
   },
   "7063582141": {
     "board": 35,
@@ -410,9 +404,8 @@
     "notified": true,
     "commission": 30.0,
     "commission_dev": "Ziggibot0",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-24T22:08:02Z",
-    "reminded_at": "2026-12-25T04:10:09.645006+00:00"
+    "commission_status": "cancelled",
+    "commission_decision": "Annulée le 2026-12-26 : claim révoqué — aucune PR du réclamant sur le dépôt source (règle claim = PR source obligatoire). Bounty remise à disposition."
   },
   "7063126564": {
     "board": 63,
@@ -424,9 +417,8 @@
     "notified": true,
     "commission": 30.0,
     "commission_dev": "Ziggibot0",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-24T22:07:52Z",
-    "reminded_at": "2026-12-25T04:07:54.751708+00:00"
+    "commission_status": "cancelled",
+    "commission_decision": "Annulée le 2026-12-26 : claim révoqué — aucune PR du réclamant sur le dépôt source (règle claim = PR source obligatoire). Bounty remise à disposition."
   },
   "7063126304": {
     "board": 64,
@@ -438,9 +430,8 @@
     "notified": true,
     "commission": 20.0,
     "commission_dev": "Ziggibot0",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-24T22:07:46Z",
-    "reminded_at": "2026-12-25T04:07:54.751708+00:00"
+    "commission_status": "cancelled",
+    "commission_decision": "Annulée le 2026-12-26 : claim révoqué — aucune PR du réclamant sur le dépôt source (règle claim = PR source obligatoire). Bounty remise à disposition."
   },
   "7063126083": {
     "board": 65,
