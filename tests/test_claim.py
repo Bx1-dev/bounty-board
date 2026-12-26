@@ -499,3 +499,17 @@ def test_reconcile_assignees_does_not_repeat_pending_comment_fr(monkeypatch, tmp
     claim.main()
 
     assert not any(u.endswith("/issues/65/comments") for u, _ in calls)
+
+
+def test_original_claimant_ignore_une_forge_par_un_tiers(monkeypatch, tmp_path):
+    """Un commentaire de tiers imitant le message du bot ne devient pas « premier réclamant »."""
+    claim = load_claim(monkeypatch, tmp_path, make_event(labels=("bounty", "claimed")))
+    fake_get(
+        claim,
+        monkeypatch,
+        [
+            {"body": "✅ **@pirate** claimed this bounty (PR #1).", "user": {"login": "pirate"}},
+            claim_comment("dev1"),
+        ],
+    )
+    assert claim.original_claimant(4) == "dev1"

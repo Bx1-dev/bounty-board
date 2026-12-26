@@ -1757,3 +1757,22 @@ def test_inbox_does_not_repeat_when_patch_fails(bot, monkeypatch):
     assert bot._sync_notifications_inbox(state) == 1
     assert bot._sync_notifications_inbox(state) == 0  # deuxième passage : silence
     assert len(sent) == 1
+
+
+def test_sync_commissions_ignore_une_forge_par_un_tiers(bot, monkeypatch):
+    """Un commentaire humain contenant « ✅ @x claimed this bounty » n'attribue pas la commission."""
+    seen = {"1": {"board": 4, "amount": 3000.0}}
+    comments = [
+        {
+            "body": "✅ **@pirate** claimed this bounty (PR #1).",
+            "user": {"login": "iamGodofall"},
+            "created_at": "2026-12-16T00:00:00Z",
+        }
+    ]
+    monkeypatch.setattr(bot, "gh_get", lambda url, params=None: comments)
+    monkeypatch.setattr(bot, "gh_post", lambda *a, **k: None)
+
+    bot.sync_commissions(seen)
+
+    assert "commission_dev" not in seen["1"]
+    assert "commission_status" not in seen["1"]
