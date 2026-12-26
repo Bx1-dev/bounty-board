@@ -1256,7 +1256,9 @@
     "url": "https://github.com/turfin-logic/bounty-finder-bot/issues/10",
     "at": "2026-12-26T05:20:47.801136+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "verdict": "rejected",
+    "verdict_reason": "turfin-logic/bounty-finder-bot#10 : digest automatique d'opportunités Bugcrowd (« BOUNTY PATROL »), ce n'est pas une prime GitHub ouverte — montant $10,000 non vérifiable."
   },
   "7284937144": {
     "board": 134,
