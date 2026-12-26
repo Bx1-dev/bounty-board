@@ -510,7 +510,8 @@
     "auto_claimed": true,
     "verdict": "passed",
     "verdict_reason": "Recompense reelle 25 USDC (le $875 du corps = gabarit bounty-plaza, 24.875 USDC net) < min_amount 50 ; repo miroir spam. Ecartee.",
-    "board_closed": 81
+    "board_closed": 81,
+    "claim_withdrawn_at": "2026-12-26T09:47:03.058824+00:00"
   },
   "7226664292": {
     "board": 82,
@@ -739,7 +740,8 @@
     "auto_claimed": true,
     "verdict": "passed",
     "verdict_reason": "Auto-proposition de region pack (rahmadn24, NONE) : montant jamais confirme par un mainteneur, aucun label bounty/assigne. Non verifiee -> ecartee.",
-    "board_closed": 98
+    "board_closed": 98,
+    "claim_withdrawn_at": "2026-12-26T09:47:04.743120+00:00"
   },
   "7217088015": {
     "board": 99,
@@ -752,7 +754,8 @@
     "auto_claimed": true,
     "verdict": "passed",
     "verdict_reason": "paraspell/xcm-tools#2876 : montant board $11 155 111 = FAUX POSITIF d'extraction — le parseur a lu `chainId: 11155111` (Sepolia, EthereumTestnet) du rapport de bug comme un montant en $. Issue sans label « Bug bounty 💰 » ni assigné, 1 seul commentaire (notre claim auto du 23/12 20:27Z, émis avant le plafond parse_amount). Programme ParaSpell : $5–70/rapport, identité on-chain People Chain, agents autonomes exclus. Board #99 fermé le 23/12 21:59Z. → écartée. Rétractation du commentaire impossible : le PAT n'a pas issues:write sur paraspell/xcm-tools.",
-    "board_closed": 99
+    "board_closed": 99,
+    "claim_withdrawn_at": "2026-12-26T09:47:06.359926+00:00"
   },
   "7229651356": {
     "board": 101,
@@ -1186,7 +1189,8 @@
     "url": "https://github.com/bad-antics/lateralus-lang/issues/2863",
     "at": "2026-12-25T22:39:10.225618+00:00",
     "notified": true,
-    "auto_claimed": true
+    "auto_claimed": true,
+    "claim_withdrawn_at": "2026-12-26T09:47:07.934962+00:00"
   },
   "7281408232": {
     "board": 124,
@@ -1196,7 +1200,8 @@
     "url": "https://github.com/bad-antics/lateralus-lang/issues/2880",
     "at": "2026-12-26T00:56:50.309258+00:00",
     "notified": true,
-    "auto_claimed": true
+    "auto_claimed": true,
+    "claim_withdrawn_at": "2026-12-26T09:47:09.454507+00:00"
   },
   "7281718190": {
     "board": 126,
@@ -1206,7 +1211,8 @@
     "url": "https://github.com/bad-antics/lateralus-lang/issues/2882",
     "at": "2026-12-26T01:24:43.175561+00:00",
     "notified": true,
-    "auto_claimed": true
+    "auto_claimed": true,
+    "claim_withdrawn_at": "2026-12-26T09:47:11.036260+00:00"
   },
   "7282172026": {
     "board": 128,
@@ -1235,7 +1241,8 @@
     "url": "https://github.com/bad-antics/lateralus-lang/issues/2884",
     "at": "2026-12-26T02:08:29.458324+00:00",
     "notified": true,
-    "auto_claimed": true
+    "auto_claimed": true,
+    "claim_withdrawn_at": "2026-12-26T09:47:12.574337+00:00"
   },
   "7284133423": {
     "board": 131,
@@ -1245,7 +1252,8 @@
     "url": "https://github.com/bad-antics/lateralus-lang/issues/2896",
     "at": "2026-12-26T04:36:44.306682+00:00",
     "notified": true,
-    "auto_claimed": true
+    "auto_claimed": true,
+    "claim_withdrawn_at": "2026-12-26T09:47:14.160416+00:00"
   },
   "7284168302": {
     "board": 132,
@@ -1255,7 +1263,8 @@
     "url": "https://github.com/bad-antics/lateralus-lang/issues/2897",
     "at": "2026-12-26T04:42:33.502907+00:00",
     "notified": true,
-    "auto_claimed": true
+    "auto_claimed": true,
+    "claim_withdrawn_at": "2026-12-26T09:47:15.642111+00:00"
   },
   "7284654276": {
     "board": 133,
@@ -1278,7 +1287,8 @@
     "url": "https://github.com/bad-antics/lateralus-lang/issues/2901",
     "at": "2026-12-26T05:43:06.363800+00:00",
     "notified": true,
-    "auto_claimed": true
+    "auto_claimed": true,
+    "claim_withdrawn_at": "2026-12-26T09:47:17.284841+00:00"
   },
   "7285201705": {
     "board": 135,
@@ -1288,7 +1298,8 @@
     "url": "https://github.com/bad-antics/lateralus-lang/issues/2905",
     "at": "2026-12-26T06:04:53.246299+00:00",
     "notified": true,
-    "auto_claimed": true
+    "auto_claimed": true,
+    "claim_withdrawn_at": "2026-12-26T09:47:18.896921+00:00"
   },
   "7285910367": {
     "board": 136,
@@ -1308,7 +1319,8 @@
     "url": "https://github.com/bad-antics/lateralus-lang/issues/2910",
     "at": "2026-12-26T07:49:06.005390+00:00",
     "notified": true,
-    "auto_claimed": true
+    "auto_claimed": true,
+    "claim_withdrawn_at": "2026-12-26T09:47:20.405725+00:00"
   },
   "7286621683": {
     "board": 138,
@@ -1318,7 +1330,8 @@
     "url": "https://github.com/bad-antics/lateralus-lang/issues/2912",
     "at": "2026-12-26T07:59:56.707997+00:00",
     "notified": true,
-    "auto_claimed": true
+    "auto_claimed": true,
+    "claim_withdrawn_at": "2026-12-26T09:47:21.951712+00:00"
   },
   "7286851516": {
     "board": 139,
@@ -1328,6 +1341,7 @@
     "url": "https://github.com/bad-antics/lateralus-lang/issues/2914",
     "at": "2026-12-26T08:21:40.614079+00:00",
     "notified": true,
-    "auto_claimed": true
+    "auto_claimed": true,
+    "claim_withdrawn_at": "2026-12-26T09:47:23.616171+00:00"
   }
 }
