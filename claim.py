@@ -88,15 +88,25 @@ def source_pr_for(login, issue):
 
     Une prime du board est un miroir : le travail se livre sur le dépôt source, jamais sur
     le board (une PR ouverte sur le board ne touche pas au projet et ne résout rien).
+
+    On liste les PR ouvertes du dépôt source (REST) au lieu de passer par /search/issues :
+    avec le GITHUB_TOKEN des Actions, la recherche `author:` renvoie 0 résultat.
     """
     ref = source_issue(issue)
     if not ref:
         return None
     repo, number = ref
-    data = gh_get(f"{API}/search/issues", {"q": f"repo:{repo} is:pr author:{login}", "per_page": 100})
-    items = data.get("items", []) if isinstance(data, dict) else []
-    print(f"source_pr_for: repo={repo} number={number} login={login} items={len(items)} total={data.get('total_count') if isinstance(data, dict) else None}")
-    for pr in items:
+    try:
+        prs = gh_get(
+            f"{API}/repos/{repo}/pulls",
+            {"state": "open", "per_page": 100, "sort": "created", "direction": "desc"},
+        )
+    except requests.HTTPError:
+        return None
+    for pr in prs if isinstance(prs, list) else []:
+        author = ((pr.get("user") or {}).get("login") or "").lower()
+        if author != login.lower():
+            continue
         text = f"{pr.get('title') or ''}\n{pr.get('body') or ''}"
         if re.search(rf"(?<![\w/])#{number}\b", text):
             return pr.get("html_url")

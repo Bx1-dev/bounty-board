@@ -194,10 +194,10 @@ def _source_issue_event(body="/claim", labels=("bounty",), user="dev1", number=4
     return event
 
 
-def _fake_github(monkeypatch, claim, search_items=(), comments=()):
+def _fake_github(monkeypatch, claim, open_pulls=(), comments=()):
     def fake_get(url, headers=None, params=None, timeout=None):
-        if url.endswith("/search/issues"):
-            return FakeResp({"items": list(search_items)})
+        if url.endswith("/pulls"):
+            return FakeResp(list(open_pulls))
         if url.endswith("/comments"):
             return FakeResp(list(comments))
         return FakeResp({})
@@ -209,7 +209,7 @@ def test_claim_refuse_sans_pr_sur_le_depot_source(monkeypatch, tmp_path):
     """Sans PR réelle sur le dépôt source, le /claim est refusé (rien n'est attribué)."""
     claim = load_claim(monkeypatch, tmp_path, _source_issue_event())
     calls = capture_posts(claim)
-    _fake_github(monkeypatch, claim, search_items=[])
+    _fake_github(monkeypatch, claim, open_pulls=[])
 
     claim.main()
 
@@ -226,11 +226,12 @@ def test_claim_refuse_une_pr_qui_ne_reference_pas_lissue(monkeypatch, tmp_path):
     _fake_github(
         monkeypatch,
         claim,
-        search_items=[
+        open_pulls=[
             {
                 "html_url": "https://github.com/owner/src-repo/pull/90",
                 "title": "chore: unrelated",
                 "body": "bump deps",
+                "user": {"login": "dev1"},
             }
         ],
     )
@@ -248,11 +249,12 @@ def test_claim_accepte_avec_pr_sur_le_depot_source(monkeypatch, tmp_path):
     _fake_github(
         monkeypatch,
         claim,
-        search_items=[
+        open_pulls=[
             {
                 "html_url": "https://github.com/owner/src-repo/pull/9",
                 "title": "fix: timezone parsing (#7)",
                 "body": "Closes #7",
+                "user": {"login": "dev1"},
             }
         ],
     )
@@ -513,3 +515,26 @@ def test_original_claimant_ignore_une_forge_par_un_tiers(monkeypatch, tmp_path):
         ],
     )
     assert claim.original_claimant(4) == "dev1"
+
+
+def test_claim_ignore_une_pr_dun_autre_auteur(monkeypatch, tmp_path):
+    claim = load_claim(monkeypatch, tmp_path, _source_issue_event())
+    calls = capture_posts(claim)
+    _fake_github(
+        monkeypatch,
+        claim,
+        open_pulls=[
+            {
+                "html_url": "https://github.com/owner/src-repo/pull/11",
+                "title": "fix: something (#7)",
+                "body": "Closes #7",
+                "user": {"login": "someone-else"},
+            }
+        ],
+    )
+
+    claim.main()
+
+    assert not any(u.endswith("/assignees") or u.endswith("/labels") for u, _ in calls)
+    body = [c[1]["body"] for c in calls if c[0].endswith("/comments")][0]
+    assert "claim refused" in body

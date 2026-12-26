@@ -26,8 +26,8 @@ class FakeGitHub:
         self.patches = []
 
     def get(self, url, headers=None, params=None, timeout=None):
-        if url.endswith("/search/issues"):
-            payload = {"items": self.search_items}
+        if url.endswith("/pulls"):
+            payload = self.search_items
         elif url.endswith("/comments"):
             payload = self.comments
         elif url.endswith("/issues/124"):
@@ -113,6 +113,7 @@ def test_claim_complet_puis_refus_du_second_reclamant(monkeypatch, tmp_path, pay
                 "html_url": "https://github.com/bad-antics/lateralus-lang/pull/2901",
                 "title": "fix(time): tz offset handling (#2880)",
                 "body": "Closes #2880",
+                "user": {"login": "dev1"},
             }
         ],
     )
