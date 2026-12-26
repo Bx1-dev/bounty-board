@@ -1215,8 +1215,9 @@
     "auto_claimed": false,
     "commission": 10.0,
     "commission_dev": "Bx1-dev",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-26T05:22:24Z"
+    "commission_status": "cancelled",
+    "commission_due_at": "2026-12-26T05:22:24Z",
+    "commission_decision": "Auto-claim du courtier lui-même (@Bx1-dev) — aucune commission à se facturer."
   },
   "7282345090": {
     "board": 129,
