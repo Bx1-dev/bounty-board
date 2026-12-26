@@ -1172,7 +1172,11 @@
     "commission": 10.0,
     "commission_dev": "nikhilkumarpanigrahi",
     "commission_status": "due",
-    "commission_due_at": "2026-12-26T05:32:50Z"
+    "commission_due_at": "2026-12-26T05:32:50Z",
+    "solved": true,
+    "paid": false,
+    "paid_evidence": null,
+    "solved_at": "2026-12-26T09:43:50.009571+00:00"
   },
   "7279512895": {
     "board": 123,
