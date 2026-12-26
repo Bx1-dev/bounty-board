@@ -25,7 +25,9 @@ jobs:
       - name: Tests (pytest)
         run: python -m pytest -q
       - name: Notify failure (1 alerte/h max par workflow)
-        if: failure()
+        # jamais sur pull_request : le checkout d'une PR non fusionnée peut réécrire
+        # tools/notify_failure.py et lire les secrets Telegram passés à cette étape.
+        if: failure() && github.event_name != 'pull_request'
         continue-on-error: true
         run: python tools/notify_failure.py
         env:

@@ -899,7 +899,9 @@ def sync_commissions(seen):
         owner_login = BOARD_REPO.split("/")[0].lower()
         for item in comments:
             body = item.get("body") or ""
-            match = CLAIMED_RX.search(body)
+            author_login = ((item.get("user") or {}).get("login") or "").lower()
+            from_bot = author_login.endswith("[bot]") or author_login == owner_login
+            match = CLAIMED_RX.search(body) if from_bot else None
             if match and not dev:
                 dev = match.group(1)
                 claimed_at = item.get("created_at")

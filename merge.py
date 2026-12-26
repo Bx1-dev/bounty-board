@@ -40,8 +40,22 @@ SENSITIVE_FILES = {
     "requirements.txt",
     "requirements-dev.txt",
     "ruff.toml",
+    # crochets de démarrage Python / pytest : importés automatiquement depuis la racine
+    # du dépôt au prochain workflow, même sans modifier un fichier protégé.
+    "sitecustomize.py",
+    "usercustomize.py",
+    "conftest.py",
+    "pytest.ini",
+    "pyproject.toml",
+    "tox.ini",
+    "setup.cfg",
 }
 SENSITIVE_DIRS = (".github/", "tools/")
+# Seules ces associations GitHub sont fusionnées automatiquement. Une PR externe (NONE,
+# FIRST_TIME_CONTRIBUTOR, CONTRIBUTOR...) peut ajouter n'importe quel fichier hors liste
+# noire : elle ne doit jamais entrer dans main sans revue humaine — sinon le prochain
+# workflow (bounty-scan, auto-merge) exécute son code avec les secrets du dépôt.
+TRUSTED_ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
 
 MERGE_MUTATION = (
     "mutation($id: ID!) { mergePullRequest(input: {pullRequestId: $id, mergeMethod: SQUASH}) "
@@ -63,10 +77,18 @@ def tests_green(head_sha):
     return runs[-1].get("conclusion") == "success"
 
 
+def trusted_author(item):
+    """Seuls le bot et le propriétaire du board peuvent écrire un commentaire de claim."""
+    login = ((item.get("user") or {}).get("login") or "").lower()
+    return login.endswith("[bot]") or login == BOARD_REPO.split("/")[0].lower()
+
+
 def claimant(issue_number):
     """Premier réclamant enregistré par le bot sur l'issue, sinon None."""
     comments = gh_get(f"{API}/repos/{BOARD_REPO}/issues/{issue_number}/comments", {"per_page": 100})
     for item in comments:
+        if not trusted_author(item):
+            continue
         match = CLAIMED_RX.search(item.get("body") or "")
         if match:
             return match.group(1)
@@ -143,6 +165,9 @@ def main():
             continue
         author = pr["user"]["login"]
         if author.endswith("[bot]"):
+            continue
+        if (pr.get("author_association") or "").upper() not in TRUSTED_ASSOCIATIONS:
+            print(f"merge: PR #{pr['number']} externe ({pr.get('author_association')}) — merge refusé")
             continue
         body = pr.get("body") or ""
         match = CLAIM_RX.search(body) or CLOSES_RX.search(body)

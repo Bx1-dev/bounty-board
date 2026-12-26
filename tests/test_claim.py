@@ -64,7 +64,10 @@ def fake_get(claim, monkeypatch, comments=()):
 
 
 def claim_comment(user, source="PR #16"):
-    return {"body": f"✅ **@{user}** claimed this bounty ({source}).\nBroker fee: **$300** (10%)."}
+    return {
+        "body": f"✅ **@{user}** claimed this bounty ({source}).\nBroker fee: **$300** (10%).",
+        "user": {"login": "github-actions[bot]"},
+    }
 
 
 def test_claim_assigns_labels_and_comments(monkeypatch, tmp_path, pay_config):

@@ -51,9 +51,21 @@ def issue_comments(issue_number):
     return gh_get(f"{API}/repos/{BOARD_REPO}/issues/{issue_number}/comments", params={"per_page": 100})
 
 
+def trusted_author(item):
+    """Vrai si le commentaire vient du bot ou du propriétaire du board.
+
+    Un tiers ne doit pas pouvoir forger un faux « ✅ @x claimed this bounty » en commentaire :
+    ce texte est la source de vérité du premier réclamant (claim, merge, commissions).
+    """
+    login = ((item.get("user") or {}).get("login") or "").lower()
+    return login.endswith("[bot]") or login == BOARD_REPO.split("/")[0].lower()
+
+
 def original_claimant(issue_number):
     """Premier réclamant enregistré par le bot sur l'issue, sinon None."""
     for item in issue_comments(issue_number):
+        if not trusted_author(item):
+            continue
         match = CLAIMED_RX.search(item.get("body") or "")
         if match:
             return match.group(1)

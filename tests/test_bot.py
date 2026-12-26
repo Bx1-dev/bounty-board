@@ -7,6 +7,8 @@ from pathlib import Path
 import pytest
 import requests
 
+BOT_USER = {"login": "github-actions[bot]"}
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
@@ -625,7 +627,7 @@ def test_load_config_public_keys_win_and_missing_private_is_ok(monkeypatch, tmp_
 
 def test_sync_commissions_marks_paid_on_confirmation(bot, monkeypatch):
     comments = [
-        {"body": "✅ **@dev1** claimed this bounty (PR #16).", "created_at": "2026-12-16T00:00:00Z"},
+        {"body": "✅ **@dev1** claimed this bounty (PR #16).", "user": BOT_USER, "created_at": "2026-12-16T00:00:00Z"},
         {"body": "Binance order ID 1234567890", "created_at": "2026-12-16T01:00:00Z"},
         {"body": "/paid", "user": {"login": "owner"}, "created_at": "2026-12-16T02:00:00Z"},
     ]
@@ -646,7 +648,7 @@ def test_sync_commissions_marks_paid_on_confirmation(bot, monkeypatch):
 
 def test_sync_commissions_ignores_paid_by_third_party(bot, monkeypatch):
     comments = [
-        {"body": "✅ **@dev1** claimed this bounty (PR #16).", "created_at": "2026-12-16T00:00:00Z"},
+        {"body": "✅ **@dev1** claimed this bounty (PR #16).", "user": BOT_USER, "created_at": "2026-12-16T00:00:00Z"},
         {"body": "Binance order ID 1234567890", "created_at": "2026-12-16T01:00:00Z"},
         {"body": "/paid", "user": {"login": "mallory"}, "created_at": "2026-12-16T02:00:00Z"},
     ]
@@ -660,7 +662,7 @@ def test_sync_commissions_ignores_paid_by_third_party(bot, monkeypatch):
 
 def test_sync_commissions_reminds_with_binance_uid(bot, monkeypatch, pay_config):
     old = (datetime.now(timezone.utc) - timedelta(hours=30)).isoformat()
-    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16).", "created_at": old}]
+    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16).", "user": BOT_USER, "created_at": old}]
     monkeypatch.setattr(bot, "gh_get", lambda url, params=None: comments)
     posted = []
     monkeypatch.setattr(bot, "gh_post", lambda url, payload: posted.append(payload))
@@ -677,7 +679,7 @@ def test_sync_commissions_reminds_with_binance_uid(bot, monkeypatch, pay_config)
 
 def test_sync_commissions_no_reminder_before_24h(bot, monkeypatch):
     recent = datetime.now(timezone.utc).isoformat()
-    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16).", "created_at": recent}]
+    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16).", "user": BOT_USER, "created_at": recent}]
     monkeypatch.setattr(bot, "gh_get", lambda url, params=None: comments)
     posted = []
     monkeypatch.setattr(bot, "gh_post", lambda url, payload: posted.append(payload))
@@ -870,7 +872,12 @@ def test_notify_ask_et_poll(tmp_path, monkeypatch):
     assert sent[0][1]["reply_markup"]["inline_keyboard"][0][0]["callback_data"] == f"dec:{did}:0"
     assert notify._load_decisions()[did]["status"] == "pending"
 
-    updates["result"] = [{"update_id": 10, "callback_query": {"id": "cb1", "data": f"dec:{did}:1"}}]
+    updates["result"] = [
+        {
+            "update_id": 10,
+            "callback_query": {"id": "cb1", "data": f"dec:{did}:1", "message": {"chat": {"id": 42}}},
+        }
+    ]
     assert notify.poll() == [did]
     decisions = notify._load_decisions()
     assert decisions[did]["choice"] == "Non"
@@ -888,7 +895,7 @@ def test_notify_poll_reponse_texte(tmp_path, monkeypatch):
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:abc")
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "42")
     did = notify.ask("On y va ?", ["Oui", "Non"])
-    updates = {"result": [{"update_id": 20, "message": {"text": "oui go"}}]}
+    updates = {"result": [{"update_id": 20, "message": {"text": "oui go", "chat": {"id": 42}}}]}
 
     def fake_post(url, json=None, timeout=None):
         class Resp:
@@ -900,6 +907,31 @@ def test_notify_poll_reponse_texte(tmp_path, monkeypatch):
     monkeypatch.setattr(notify.requests, "post", fake_post)
     assert notify.poll() == [did]
     assert notify._load_decisions()[did]["choice"] == "oui go"
+
+
+def test_notify_poll_ignore_un_tiers(tmp_path, monkeypatch):
+    """Un message d'un autre chat ne doit pas trancher une décision en attente."""
+    import notify
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(notify, "DECISIONS_FILE", tmp_path / "decisions.json")
+    monkeypatch.setattr(notify, "OFFSET_FILE", tmp_path / "offset.json")
+    monkeypatch.setattr(notify, "ENV_FILE", tmp_path / "none.env")
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:abc")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "42")
+    did = notify.ask("On y va ?", ["Oui", "Non"])
+    updates = {"result": [{"update_id": 30, "message": {"text": "Oui", "chat": {"id": 999}}}]}
+
+    def fake_post(url, json=None, timeout=None):
+        class Resp:
+            def json(self):
+                return {"ok": True, "result": updates["result"]}
+
+        return Resp()
+
+    monkeypatch.setattr(notify.requests, "post", fake_post)
+    assert notify.poll() == []
+    assert notify._load_decisions()[did]["status"] == "pending"
 
 
 def test_auto_claim_posts_comment_on_source_issue(bot, monkeypatch):
@@ -1351,7 +1383,7 @@ def test_tidy_closed_labels_retire_open_et_pose_wontfix_aux_ecartees(bot, monkey
 def test_sync_commissions_relance_une_seule_fois_par_board(bot, monkeypatch):
     """Deux entrées (prime + miroir) pointent sur le même board : une seule relance."""
     old = (datetime.now(timezone.utc) - timedelta(hours=30)).isoformat()
-    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16).", "created_at": old}]
+    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16).", "user": BOT_USER, "created_at": old}]
     monkeypatch.setattr(bot, "gh_get", lambda url, params=None: comments)
     posted = []
     monkeypatch.setattr(bot, "gh_post", lambda url, payload: posted.append(payload))
@@ -1574,7 +1606,7 @@ def test_sync_notifications_ignores_self_and_bot_comments(bot, monkeypatch):
     search = {"items": [_notif_item("2026-12-24T12:00:00Z")]}
     comments = [
         {"id": 101, "user": {"login": "Bx1-dev"}, "body": "my own reply"},
-        {"id": 102, "user": {"login": "github-actions[bot]"}, "body": "bot noise"},
+        {"id": 102, "user": BOT_USER, "body": "bot noise"},
     ]
     monkeypatch.setattr(bot.gh, "get_json", lambda url, headers=None, params=None: search)
     monkeypatch.setattr(bot, "gh_get", lambda url, params=None: comments)

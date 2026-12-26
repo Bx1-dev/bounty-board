@@ -35,12 +35,13 @@ def test_merge_merges_claimant_green_pr(monkeypatch, tmp_path):
         "number": 16,
         "node_id": "PR_16",
         "draft": False,
+        "author_association": "OWNER",
         "user": {"login": "dev1"},
         "body": "Closes #4 /claim #4",
         "head": {"sha": "abc"},
     }
     issue = {"number": 4, "state": "open", "labels": [{"name": "claimed"}], "assignee": None}
-    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16)."}]
+    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16).", "user": {"login": "github-actions[bot]"}}]
     runs = {
         "workflow_runs": [
             {"name": "tests", "head_sha": "abc", "conclusion": "success", "created_at": "2026-12-16T00:00:00Z"}
@@ -77,9 +78,10 @@ def test_merge_merges_claimant_green_pr(monkeypatch, tmp_path):
 
 def test_merge_skips_non_claimant(monkeypatch):
     merge = load_merge(monkeypatch)
-    pr = {"number": 32, "draft": False, "user": {"login": "dev2"}, "body": "Fixes #4", "head": {"sha": "abc"}}
+    pr = {"number": 32, "draft": False,
+        "author_association": "OWNER", "user": {"login": "dev2"}, "body": "Fixes #4", "head": {"sha": "abc"}}
     issue = {"number": 4, "state": "open", "labels": [{"name": "claimed"}], "assignee": None}
-    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16)."}]
+    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16).", "user": {"login": "github-actions[bot]"}}]
 
     def fake_get(url, params=None):
         if url.endswith("/pulls"):
@@ -101,9 +103,10 @@ def test_merge_skips_non_claimant(monkeypatch):
 
 def test_merge_skips_red_or_draft(monkeypatch):
     merge = load_merge(monkeypatch)
-    pr = {"number": 16, "draft": False, "user": {"login": "dev1"}, "body": "Closes #4", "head": {"sha": "abc"}}
+    pr = {"number": 16, "draft": False,
+        "author_association": "OWNER", "user": {"login": "dev1"}, "body": "Closes #4", "head": {"sha": "abc"}}
     issue = {"number": 4, "state": "open", "labels": [{"name": "claimed"}], "assignee": None}
-    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16)."}]
+    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16).", "user": {"login": "github-actions[bot]"}}]
     runs = {"workflow_runs": [{"name": "tests", "head_sha": "abc", "conclusion": "failure"}]}
 
     def fake_get(url, params=None):
@@ -139,12 +142,13 @@ def test_merge_waits_for_commission_and_reminds_once(monkeypatch, tmp_path, pay_
         "number": 16,
         "node_id": "PR_16",
         "draft": False,
+        "author_association": "OWNER",
         "user": {"login": "dev1"},
         "body": "/claim #4",
         "head": {"sha": "abc"},
     }
     issue = {"number": 4, "state": "open", "labels": [{"name": "claimed"}], "assignee": None}
-    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16)."}]
+    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16).", "user": {"login": "github-actions[bot]"}}]
     runs = {"workflow_runs": [{"name": "tests", "head_sha": "abc", "conclusion": "success", "created_at": "x"}]}
 
     def fake_get(url, params=None):
@@ -188,12 +192,13 @@ def test_merge_waits_when_commission_declared(monkeypatch, tmp_path):
         "number": 16,
         "node_id": "PR_16",
         "draft": False,
+        "author_association": "OWNER",
         "user": {"login": "dev1"},
         "body": "/claim #4",
         "head": {"sha": "abc"},
     }
     issue = {"number": 4, "state": "open", "labels": [{"name": "claimed"}], "assignee": None}
-    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16)."}]
+    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16).", "user": {"login": "github-actions[bot]"}}]
     runs = {"workflow_runs": [{"name": "tests", "head_sha": "abc", "conclusion": "success", "created_at": "x"}]}
 
     def fake_get(url, params=None):
@@ -232,12 +237,13 @@ def test_merge_refuses_pr_touching_sensitive_path(monkeypatch, tmp_path):
         "number": 16,
         "node_id": "PR_16",
         "draft": False,
+        "author_association": "OWNER",
         "user": {"login": "dev1"},
         "body": "Closes #4 /claim #4",
         "head": {"sha": "abc"},
     }
     issue = {"number": 4, "state": "open", "labels": [{"name": "claimed"}], "assignee": None}
-    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16)."}]
+    comments = [{"body": "✅ **@dev1** claimed this bounty (PR #16).", "user": {"login": "github-actions[bot]"}}]
     runs = {"workflow_runs": [{"name": "tests", "head_sha": "abc", "conclusion": "success", "created_at": "x"}]}
 
     def fake_get(url, params=None):
@@ -260,3 +266,45 @@ def test_merge_refuses_pr_touching_sensitive_path(monkeypatch, tmp_path):
     monkeypatch.setattr(merge, "gh_get", fake_get)
     monkeypatch.setattr(merge.gh, "post_json", lambda *a, **k: (_ for _ in ()).throw(AssertionError("merge")))
     assert merge.main() == []
+
+
+def test_merge_refuse_une_pr_externe_meme_verte_et_payee(monkeypatch, tmp_path):
+    """Défense en profondeur : une PR d'un compte externe n'est jamais fusionnée automatiquement.
+
+    Avec une simple liste noire, une PR externe peut ajouter un fichier (sitecustomize.py,
+    conftest.py…) exécuté par le prochain workflow avec les secrets du dépôt.
+    """
+    import json
+
+    merge = load_merge(monkeypatch)
+    seen = tmp_path / "seen.json"
+    seen.write_text(json.dumps({"1": {"board": 4, "commission": 300, "commission_status": "verified"}}))
+    monkeypatch.setattr(merge, "SEEN_FILE", seen)
+    pr = {
+        "number": 16,
+        "node_id": "PR_16",
+        "draft": False,
+        "author_association": "NONE",
+        "user": {"login": "dev1"},
+        "body": "Closes #4 /claim #4",
+        "head": {"sha": "abc"},
+    }
+    runs = {"workflow_runs": [{"name": "tests", "head_sha": "abc", "conclusion": "success", "created_at": "x"}]}
+
+    def fake_get(url, params=None):
+        if url.endswith("/pulls"):
+            return [pr]
+        if url.endswith("/actions/runs"):
+            return runs
+        raise AssertionError(f"aucun autre appel attendu : {url}")
+
+    monkeypatch.setattr(merge, "gh_get", fake_get)
+    monkeypatch.setattr(merge.gh, "post_json", lambda *a, **k: (_ for _ in ()).throw(AssertionError("merge")))
+    assert merge.main() == []
+
+
+def test_touches_sensitive_bloque_les_crochets_de_demarrage(monkeypatch):
+    merge = load_merge(monkeypatch)
+    for name in ("sitecustomize.py", "usercustomize.py", "conftest.py", "pyproject.toml"):
+        monkeypatch.setattr(merge, "gh_get", lambda url, params=None, _n=name: [{"filename": _n}])
+        assert merge.touches_sensitive(16) is True, name

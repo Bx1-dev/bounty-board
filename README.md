@@ -32,8 +32,12 @@ settled. Everything runs on GitHub Actions — no server.
 5. **Fee tracking** (`sync_commissions`) — `due` → `declared` (payment reference
    posted in a comment) → `verified` (confirmed with `/paid`). Reminder after
    6 hours, then every 48 hours while the fee is due.
-6. **Auto-merge** (`merge.py`) — merges the claimant's PR once it is non-draft,
-   mergeable clean, with the `tests` workflow green and the fee settled.
+6. **Auto-merge** (`merge.py`) — merges a pull request once it is non-draft,
+   mergeable clean, with the `tests` workflow green, the fee settled, no protected
+   file touched (broker code, workflows, Python startup hooks) — and only if its
+author is an owner, member or collaborator. External PRs are never merged
+automatically: a single unreviewed file (e.g. `sitecustomize.py`) would run inside
+the next workflow with the repository secrets.
 7. **Watchdog** (`watchdog.py`, run by `ticker`) — Telegram alert when no
    `bounty-scan` run has succeeded for 25 minutes.
 8. **Dedupe** — `state/seen.json` (source issue id → board issue number) and

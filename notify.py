@@ -86,6 +86,21 @@ def ask(question, options):
     return did
 
 
+def _from_operator(update):
+    """Vrai si la mise à jour vient du chat opérateur (TELEGRAM_CHAT_ID).
+
+    Un bot Telegram reçoit les messages de n'importe quel compte qui lui écrit : sans ce
+    filtre, un tiers pourrait trancher une décision en attente (bouton ou texte).
+    """
+    expected = _env("TELEGRAM_CHAT_ID")
+    if not expected:
+        return False
+    callback = update.get("callback_query") or {}
+    message = update.get("message") or callback.get("message") or {}
+    origin = (message.get("chat") or {}).get("id")
+    return origin is not None and str(origin) == str(expected)
+
+
 def poll():
     """Lit les réponses Telegram (boutons ou texte) et tranche les décisions en attente."""
     offset = 0
@@ -102,6 +117,8 @@ def poll():
     last_update = offset
     for update in data.get("result", []):
         last_update = max(last_update, update["update_id"] + 1)
+        if not _from_operator(update):
+            continue
         callback = update.get("callback_query")
         if callback:
             _api("answerCallbackQuery", {"callback_query_id": callback["id"]})
