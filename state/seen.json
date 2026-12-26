@@ -1208,7 +1208,11 @@
     "url": "https://github.com/fastify/fastify/issues/7476",
     "at": "2026-12-26T01:57:36.740141+00:00",
     "notified": true,
-    "auto_claimed": false
+    "auto_claimed": false,
+    "commission": 10.0,
+    "commission_dev": "Bx1-dev",
+    "commission_status": "due",
+    "commission_due_at": "2026-12-26T05:22:24Z"
   },
   "7282345090": {
     "board": 129,
