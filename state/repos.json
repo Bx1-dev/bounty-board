@@ -105,7 +105,8 @@
   "firecrawl/firecrawl": {
     "lang": "TypeScript",
     "stars": 223428,
-    "pushed_at": "2026-12-23T17:08:24Z"
+    "pushed_at": "2026-12-23T17:08:24Z",
+    "merged_prs": 0
   },
   "vivirony955/ShopVerse": {
     "lang": "TypeScript",

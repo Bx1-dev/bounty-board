@@ -1281,5 +1281,15 @@
     "at": "2026-12-26T06:04:53.246299+00:00",
     "notified": true,
     "auto_claimed": true
+  },
+  "7285910367": {
+    "board": 136,
+    "amount": 50.0,
+    "lang": "TypeScript",
+    "score": 59.4,
+    "url": "https://github.com/firecrawl/firecrawl/issues/6679",
+    "at": "2026-12-26T07:05:11.717719+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
