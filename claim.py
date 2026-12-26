@@ -161,6 +161,17 @@ def claim_issue(issue, user, source=""):
         {"labels": ["claimed"]},
     )
 
+    owner_login = BOARD_REPO.split("/")[0].lower()
+    if user.lower() == owner_login:
+        # Claim du propriétaire du board : pas de commission à se facturer à soi-même.
+        comment(
+            issue["number"],
+            f"✅ **@{user}** claimed this bounty (owner claim, no broker fee)."
+            + (f" Source PR: {source}." if source else ""),
+        )
+        notify.telegram(f"Claim #{issue['number']}: @{user} took the bounty (owner claim).")
+        return
+
     cfg = payments.load_config()
     rate = float(cfg.get("commission_rate", 0.10))
     match = re.search(r"\$([\d.]+)", issue["title"])

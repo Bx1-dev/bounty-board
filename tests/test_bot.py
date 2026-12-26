@@ -1776,3 +1776,21 @@ def test_sync_commissions_ignore_une_forge_par_un_tiers(bot, monkeypatch):
 
     assert "commission_dev" not in seen["1"]
     assert "commission_status" not in seen["1"]
+
+
+def test_sync_commissions_ignore_le_claim_du_proprietaire(bot, monkeypatch):
+    """Le propriétaire du board ne se facture pas de commission."""
+    seen = {"1": {"board": 4, "amount": 100.0}}
+    comments = [
+        {
+            "body": "✅ **@owner** claimed this bounty (owner claim, no broker fee).",
+            "user": {"login": "github-actions[bot]"},
+            "created_at": "2026-12-16T00:00:00Z",
+        }
+    ]
+    monkeypatch.setattr(bot, "gh_get", lambda url, params=None: comments)
+    monkeypatch.setattr(bot, "gh_post", lambda *a, **k: None)
+
+    bot.sync_commissions(seen)
+
+    assert "commission_status" not in seen["1"]

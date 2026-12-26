@@ -917,6 +917,8 @@ def sync_commissions(seen):
                 confirmed = True
         if not dev:
             continue
+        if dev.lower() == owner_login:
+            continue  # claim du propriétaire du board : aucune commission
         entry["commission"] = commission
         entry["commission_dev"] = dev
         entry.setdefault("commission_status", "due")

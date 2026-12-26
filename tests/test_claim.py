@@ -538,3 +538,16 @@ def test_claim_ignore_une_pr_dun_autre_auteur(monkeypatch, tmp_path):
     assert not any(u.endswith("/assignees") or u.endswith("/labels") for u, _ in calls)
     body = [c[1]["body"] for c in calls if c[0].endswith("/comments")][0]
     assert "claim refused" in body
+
+
+def test_claim_proprietaire_sans_commission(monkeypatch, tmp_path):
+    """Un claim du propriétaire du board n'affiche pas de commission."""
+    claim = load_claim(monkeypatch, tmp_path, make_event(user="owner"))
+    calls = capture_posts(claim)
+
+    claim.main()
+
+    body = [c[1]["body"] for c in calls if c[0].endswith("/comments")][0]
+    assert "claimed this bounty (owner claim, no broker fee)" in body
+    assert "Broker fee" not in body
+    assert "Binance" not in body
