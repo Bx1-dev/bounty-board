@@ -1404,5 +1404,15 @@
     "at": "2026-12-26T17:46:02.444504+00:00",
     "notified": true,
     "auto_claimed": false
+  },
+  "7295150704": {
+    "board": 146,
+    "amount": 100.0,
+    "lang": "JavaScript",
+    "score": 118.7,
+    "url": "https://github.com/fastify/fastify/issues/7493",
+    "at": "2026-12-26T17:57:06.400624+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
