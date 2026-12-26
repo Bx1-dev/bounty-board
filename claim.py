@@ -164,10 +164,11 @@ def claim_issue(issue, user, source=""):
     owner_login = BOARD_REPO.split("/")[0].lower()
     if user.lower() == owner_login:
         # Claim du propriétaire du board : pas de commission à se facturer à soi-même.
+        pr_link = source[3:] if source.startswith("PR ") else source
         comment(
             issue["number"],
             f"✅ **@{user}** claimed this bounty (owner claim, no broker fee)."
-            + (f" Source PR: {source}." if source else ""),
+            + (f" Source PR: {pr_link}." if source else ""),
         )
         notify.telegram(f"Claim #{issue['number']}: @{user} took the bounty (owner claim).")
         return
