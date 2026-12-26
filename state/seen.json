@@ -250,12 +250,10 @@
     "url": "https://github.com/saidanihocine063-lab/floky-board/issues/33",
     "at": "2026-12-16T21:40:02.917718+00:00",
     "notified": true,
-    "commission_decision": "Commission maintenue DUE — décision opérateur 2026-12-24 : frais dus au claim (règle courtier 10 %), la claimante laikhlas009-maker n'étant ni assignée ni payée sur tt-metal#69121.",
+    "commission_decision": "Annulée le 2026-12-26 : claim de @laikhlas009-maker révoqué (PR #42 ouverte sur le board, aucun travail sur tt-metal#69121). Prime réellement attribuée par jberkowitzTT à @jasondavies le 2026-12-09, livrée et payée par Tenstorrent (paiement initié 2026-12-21). Aucun courtage, aucune commission due.",
     "commission": 500.0,
     "commission_dev": "laikhlas009-maker",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T18:27:21Z",
-    "reminded_at": "2026-12-26T02:27:46.647719+00:00"
+    "commission_status": "cancelled"
   },
   "7063594417": {
     "board": 6,
