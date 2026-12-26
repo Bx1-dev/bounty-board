@@ -186,12 +186,7 @@
     "score": 300.0,
     "url": "https://github.com/tenstorrent/tt-metal/issues/65437",
     "at": "2026-12-16T16:11:03.637004+00:00",
-    "notified": true,
-    "commission": 200.0,
-    "commission_dev": "alice",
-    "commission_status": "due",
-    "commission_due_at": "2026-12-16T16:55:48Z",
-    "reminded_at": "2026-12-26T02:08:53.608421+00:00"
+    "notified": true
   },
   "6253833549": {
     "board": 39,
