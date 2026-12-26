@@ -1343,5 +1343,15 @@
     "notified": true,
     "auto_claimed": true,
     "claim_withdrawn_at": "2026-12-26T09:47:23.616171+00:00"
+  },
+  "7288859423": {
+    "board": 140,
+    "amount": 35.0,
+    "lang": "Python",
+    "score": 41.6,
+    "url": "https://github.com/UniflexAI/tinynav/issues/290",
+    "at": "2026-12-26T10:55:00.440185+00:00",
+    "notified": true,
+    "auto_claimed": false
   }
 }
