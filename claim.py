@@ -95,6 +95,7 @@ def source_pr_for(login, issue):
     repo, number = ref
     data = gh_get(f"{API}/search/issues", {"q": f"repo:{repo} is:pr author:{login}", "per_page": 100})
     items = data.get("items", []) if isinstance(data, dict) else []
+    print(f"source_pr_for: repo={repo} number={number} login={login} items={len(items)} total={data.get('total_count') if isinstance(data, dict) else None}")
     for pr in items:
         text = f"{pr.get('title') or ''}\n{pr.get('body') or ''}"
         if re.search(rf"(?<![\w/])#{number}\b", text):
